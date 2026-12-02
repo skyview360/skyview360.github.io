@@ -1,0 +1,32 @@
+name: SkyView checks
+# Every push: static checks. Then, once GitHub Pages has published the push, open SkyView in BOTH apps' previews and
+# make sure it builds without errors. A release should only be approved (tools/approve.sh) when this is green.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 20 * * *'   # daily, to catch a data source breaking either app
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/check.mjs
+  previews:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Wait for GitHub Pages to publish this push
+        if: github.event_name == 'push'
+        run: sleep 150
+      - run: npm i --no-save playwright@1.47 && npx playwright install --with-deps chromium
+      - run: node tests/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: tests/*.png }

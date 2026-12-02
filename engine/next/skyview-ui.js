@@ -1,0 +1,237 @@
+/* SkyView UI: the SkyView screen, its controls (search, flights, World Tour, ride-along, layers, Earth from space) and the radar lookup.
+   One copy, shared: standalone SkyView (skyview360.github.io) and the Weather app (benwintle73.github.io/throttle/weather) both load this file
+   from https://skyview360.github.io/engine/<version>/. Never copy it into another repo: change it here, release a new version.
+   The page that uses it calls SkyView.mount(host) once; host supplies storage, favourites and a few callbacks (see README). */
+(() => {
+  if (window.SkyView) return;
+  const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
+  const VERSION = 'next';
+  let H = null, SB = '', mounted = false, engineP = null;
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const same = (a, b) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+  let store = { get: (k, d) => d, set: () => {} };
+  let rvMapsP = null, rvMapsAt = 0;
+  function rvMaps(){ if (!rvMapsP || Date.now() - rvMapsAt > 120e3){ rvMapsAt = Date.now(); rvMapsP = fetch('https://api.rainviewer.com/public/weather-maps.json').then(r => { if (!r.ok) throw 0; return r.json(); }); rvMapsP.catch(() => { rvMapsP = null; }); } return rvMapsP; }
+  function loadEngine(){
+    if (window.Rain3D) return Promise.resolve();
+    if (!engineP){ engineP = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = BASE + 'skyview-engine.js' + (VERSION === 'next' ? '?t=' + Math.floor(Date.now() / 6e4) : ''); s.onload = ok; s.onerror = e => { engineP = null; bad(e); }; document.head.appendChild(s); }); }
+    return engineP;
+  }
+  const MARKUP = `<div class="r3" id="r3Page">
+  <div id="r3View"></div>
+  <div class="r3-find" id="r3Find" style="display:none"><form id="r3Form" autocomplete="off"><input id="r3Q" type="search" placeholder="Search a town or flight (QF1, VH-OQA)" enterkeyhint="go"><button type="button" class="r3-x" onclick="r3FindClose()">Done</button></form><div id="r3List"></div></div>
+  <div class="r3-top">
+    <div class="r3-head"><b>SkyView</b><small id="r3Time"></small><div class="r3-chips" id="r3Chips"></div></div>
+    <span style="display:flex;gap:8px"><button class="icon-btn r3-spacebtn" id="r3SpaceBtn" aria-label="Earth from space">🛰️</button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <button class="icon-btn" onclick="Rain3D.close()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+  </div>
+  <div class="r3-note" id="r3Note" style="display:none"></div>
+  <div class="r3-tour" id="r3Tour" hidden></div>
+  <div class="r3-ridem" id="r3RideMenu" hidden></div>
+  <div class="r3-ridem r3-spacem" id="r3SpaceMenu" hidden></div>
+  <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step">Starting…</span><em id="r3Err"></em></div>
+  <div class="r3-cmp" id="r3Cmp" aria-label="Compass"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
+  <div class="r3-storm" id="r3Storm" hidden></div>
+  <div class="r3-bot">
+    <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
+    <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
+    <div class="r3-hrow"><button class="r3-mini r3-ride" id="r3RideBtn" aria-label="Ride along"></button><button class="r3-mini r3-planes" id="r3PlanesBtn" aria-label="Live flights" aria-pressed="false"></button><button class="r3-mini r3-ringb" id="r3RingBtn" aria-label="Radar edge ring" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 2.4"><circle cx="12" cy="12" r="8"/></svg></button><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><button class="r3-mini r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg></button><div class="r3-hts" id="r3Hts"><button data-h="high">High</button><button data-h="mid" class="on">Medium</button><button data-h="low">Low</button></div><button class="r3-mini r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
+    <div class="r3-hint">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way</div>
+    <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
+    <p id="r3Credit" hidden></p>
+  </div>
+</div>`;
+  function mount(host){
+    if (mounted) return; mounted = true; H = host; SB = host.supabaseUrl; if (host.store) store = host.store;
+    const wrap = document.createElement('div'); wrap.innerHTML = MARKUP; const page = wrap.firstElementChild; (host.container || document.body).appendChild(page);
+    async function radar3D(lat, lon){
+      const km = store.get('wx_radar_km', 128);
+      if (store.get('wx_radar_src', 'bom') === 'bom') try {   // fit=1: the server picks the radar and range that keep this town well inside the picture
+        const j = await (await fetch(`${SB}/functions/v1/weather-radar?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&km=${km}&fit=1`)).json();
+        if (!j.outside && j.frames && j.frames.length) return { ...j, base: SB };
+      } catch {}
+      const j = await rvMaps(), fr = ((j.radar && j.radar.past) || []).map(f => ({ name: f.path, t: f.time }));
+      if (!fr.length) throw new Error('none');
+      const dLat = km / 111.32, dLon = km / (111.32 * Math.cos(lat * Math.PI / 180));
+      return { id: `rv${lat.toFixed(1)}_${lon.toFixed(1)}`, name: 'RainViewer', km, rv: j.host, base: SB, frames: fr, bounds: [[lat - dLat, lon - dLon], [lat + dLat, lon + dLon]] };
+    }
+    // 3D rain: jump to a favourite or any searched place; a place outside this radar loads the radar that covers it
+    let r3Res = [], r3T, r3Edit = false, r3Fl = [];
+    let r3Recent = store.get('wx_r3_recent', []);
+    const r3Fav = p => H.favs().findIndex(q => same(q, p));
+    const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;
+    const BIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>`;
+    function r3Rows(list, tag){ return list.map((p, i) => { if (p.i != null) i = p.i; const fav = r3Fav(p) >= 0;
+      const act = tag === 'f' && r3Edit ? `<span class="r3-a"><i data-up="${i}" class="${i ? '' : 'off'}">↑</i><i data-del="f${i}" class="del">${BIN}</i></span>`
+        : tag === 'c' && r3Edit ? `<span class="r3-a"><i data-del="c${i}" class="del">${BIN}</i></span>`
+        : `<span class="r3-a"><i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
+      const tn = tourBuild ? tourList.findIndex(q => same(q, p)) : -1;
+      return `<div class="r3-row" data-k="${tag}${i}">${tourBuild ? `<span class="r3-num ${tn < 0 ? 'off' : ''}">${tn < 0 ? '' : tn + 1}</span>` : ''}<span class="r3-n"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span>${act}</div>`; }).join(''); }
+    function r3Draw(){
+      const q = $('r3Q').value.trim();
+      if (q.length >= 2){ const fl = r3Fl.length ? '<h6>Flights</h6>' + r3Fl.map((a, i) => `<div class="r3-row" data-fl="${i}"><span class="r3-n">✈️ ${esc(a[1] || a[8] || a[0].toUpperCase())}<small>${esc([a[8], a[7], a[9] ? 'on the ground' : a[4] != null ? Math.round(a[4] / 100) * 100 + ' ft' : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('') : '';
+        $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : '') + fl + (r3Res.length ? (fl ? '<h6>Places</h6>' : '') + r3Rows(r3Res, 'r') : fl ? '' : '<h6>No places found</h6>'); return; }
+      const edit = `<button class="r3-ed" data-edit>${r3Edit ? 'Done' : 'Edit'}</button>`;
+      $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length || r3Recent.length ? edit : ''}</h6>${H.favs().length ? r3Rows(H.favs(), 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>'}
+        ${r3Recent.length ? `<h6>Recent</h6>${r3Rows(r3Recent, 'c')}` : ''}
+        <h6 class="r3-wh" data-world>World capitals <small>${WORLD_CAPS.length}</small><svg class="${r3WorldOpen ? 'on' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></h6>
+        ${r3WorldOpen ? [...new Set(WORLD_CAPS.map(p => p.region))].map(r => `<p class="r3-reg">${r}</p>${r3Rows(WORLD_CAPS.map((p, i) => ({ ...p, i })).filter(p => p.region === r), 'w')}`).join('') : ''}`;
+    }
+    const WORLD_CAPS = [{r:'Oceania',list:[{name:'Canberra',sub:'Australia',lat:-35.28,lon:149.13},{name:'Wellington',sub:'New Zealand',lat:-41.29,lon:174.78},{name:'Suva',sub:'Fiji',lat:-18.14,lon:178.44},{name:'Port Moresby',sub:'Papua New Guinea',lat:-9.44,lon:147.18},{name:'Apia',sub:'Samoa',lat:-13.83,lon:-171.76}]},{r:'Asia',list:[{name:'Tokyo',sub:'Japan',lat:35.68,lon:139.69},{name:'Seoul',sub:'South Korea',lat:37.57,lon:126.98},{name:'Beijing',sub:'China',lat:39.9,lon:116.41},{name:'Taipei',sub:'Taiwan',lat:25.03,lon:121.57},{name:'Manila',sub:'Philippines',lat:14.6,lon:120.98},{name:'Hanoi',sub:'Vietnam',lat:21.03,lon:105.85},{name:'Bangkok',sub:'Thailand',lat:13.76,lon:100.5},{name:'Kuala Lumpur',sub:'Malaysia',lat:3.14,lon:101.69},{name:'Singapore',sub:'Singapore',lat:1.35,lon:103.82},{name:'Jakarta',sub:'Indonesia',lat:-6.21,lon:106.85},{name:'New Delhi',sub:'India',lat:28.61,lon:77.21},{name:'Kathmandu',sub:'Nepal',lat:27.72,lon:85.32},{name:'Dhaka',sub:'Bangladesh',lat:23.81,lon:90.41},{name:'Colombo',sub:'Sri Lanka',lat:6.93,lon:79.86}]},{r:'Middle East and Africa',list:[{name:'Abu Dhabi',sub:'United Arab Emirates',lat:24.45,lon:54.38},{name:'Riyadh',sub:'Saudi Arabia',lat:24.71,lon:46.68},{name:'Doha',sub:'Qatar',lat:25.29,lon:51.53},{name:'Ankara',sub:'Türkiye',lat:39.93,lon:32.86},{name:'Cairo',sub:'Egypt',lat:30.04,lon:31.24},{name:'Nairobi',sub:'Kenya',lat:-1.29,lon:36.82},{name:'Addis Ababa',sub:'Ethiopia',lat:9.03,lon:38.74},{name:'Abuja',sub:'Nigeria',lat:9.08,lon:7.4},{name:'Pretoria',sub:'South Africa',lat:-25.75,lon:28.19},{name:'Rabat',sub:'Morocco',lat:34.02,lon:-6.83}]},{r:'Europe',list:[{name:'London',sub:'United Kingdom',lat:51.51,lon:-0.13},{name:'Dublin',sub:'Ireland',lat:53.35,lon:-6.26},{name:'Paris',sub:'France',lat:48.86,lon:2.35},{name:'Madrid',sub:'Spain',lat:40.42,lon:-3.7},{name:'Lisbon',sub:'Portugal',lat:38.72,lon:-9.14},{name:'Rome',sub:'Italy',lat:41.9,lon:12.5},{name:'Berlin',sub:'Germany',lat:52.52,lon:13.4},{name:'Amsterdam',sub:'Netherlands',lat:52.37,lon:4.9},{name:'Brussels',sub:'Belgium',lat:50.85,lon:4.35},{name:'Vienna',sub:'Austria',lat:48.21,lon:16.37},{name:'Bern',sub:'Switzerland',lat:46.95,lon:7.45},{name:'Copenhagen',sub:'Denmark',lat:55.68,lon:12.57},{name:'Oslo',sub:'Norway',lat:59.91,lon:10.75},{name:'Stockholm',sub:'Sweden',lat:59.33,lon:18.07},{name:'Helsinki',sub:'Finland',lat:60.17,lon:24.94},{name:'Warsaw',sub:'Poland',lat:52.23,lon:21.01},{name:'Prague',sub:'Czechia',lat:50.08,lon:14.44},{name:'Athens',sub:'Greece',lat:37.98,lon:23.73},{name:'Reykjavík',sub:'Iceland',lat:64.15,lon:-21.94},{name:'Moscow',sub:'Russia',lat:55.76,lon:37.62}]},{r:'Americas',list:[{name:'Washington, D.C.',sub:'United States',lat:38.91,lon:-77.04},{name:'Ottawa',sub:'Canada',lat:45.42,lon:-75.7},{name:'Mexico City',sub:'Mexico',lat:19.43,lon:-99.13},{name:'Havana',sub:'Cuba',lat:23.11,lon:-82.37},{name:'Bogotá',sub:'Colombia',lat:4.71,lon:-74.07},{name:'Lima',sub:'Peru',lat:-12.05,lon:-77.04},{name:'Brasília',sub:'Brazil',lat:-15.79,lon:-47.88},{name:'Santiago',sub:'Chile',lat:-33.45,lon:-70.67},{name:'Buenos Aires',sub:'Argentina',lat:-34.6,lon:-58.38},{name:'Montevideo',sub:'Uruguay',lat:-34.9,lon:-56.16}]}].flatMap(g => g.list.map(p => ({ ...p, region: g.r })));
+    let r3WorldOpen = false;
+    function r3Remember(p){ r3Recent = [{ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }, ...r3Recent.filter(q => !same(q, p))].slice(0, 8); store.set('wx_r3_recent', r3Recent); }
+    const r3Pick = k => ({ f: H.favs(), c: r3Recent, r: r3Res, w: WORLD_CAPS }[k[0]] || [])[+k.slice(1)];
+    function r3Find(){ if (tour && !tour.flying){ tour.paused = true; tourBar(); } $('r3Find').style.display = ''; $('r3Q').value = ''; r3Res = []; r3Edit = false; r3Draw(); }
+    function r3FindClose(){ $('r3Find').style.display = 'none'; $('r3Q').blur(); }
+    $('r3Q').oninput = () => { clearTimeout(r3T); r3T = setTimeout(async () => {
+      const q = $('r3Q').value.trim(); if (q.length < 2){ r3Res = []; r3Fl = []; return r3Draw(); }
+      // looks like a flight number (QF435, JQ773, VOZ091), a registration (VH-VXH) or a transponder code: look for the plane too
+      const flightish = /^[A-Za-z0-9]{2,3}\s?\d{1,4}[A-Za-z]?$|^[A-Za-z]{1,2}-[A-Za-z0-9]{2,5}$|^[0-9a-fA-F]{6}$/.test(q);
+      const fl = flightish ? fetch(`${SB}/functions/v1/weather-flights?find=${encodeURIComponent(q)}`).then(r => r.json()).then(j => j.ac || []).catch(() => []) : Promise.resolve([]);
+      try { const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=7&language=en&format=json`)).json();
+        r3Res = (j.results || []).map(x => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })); } catch { r3Res = []; }
+      r3Fl = flightish ? await fl : []; if ($('r3Q').value.trim() !== q) return;
+      r3Draw(); }, 300); };
+    $('r3Form').onsubmit = e => { e.preventDefault(); if (r3Fl[0]) r3GoPlane(r3Fl[0]); else if (r3Res[0]) r3Go(r3Res[0]); };
+    $('r3List').onclick = e => {
+      { const fr = e.target.closest('[data-fl]'); if (fr){ e.stopPropagation(); return r3GoPlane(r3Fl[+fr.dataset.fl]); } }
+      if (e.target.closest('[data-world]')){ e.stopPropagation(); r3WorldOpen = !r3WorldOpen; r3Draw(); return; }
+      if (e.target.closest('[data-tour]')){ e.stopPropagation(); tourBuild = true; r3Edit = false; r3Draw(); return; }
+      const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear]');
+      if (tb){ e.stopPropagation();
+        if (tb.dataset.tdel != null) tourList.splice(+tb.dataset.tdel, 1);
+        else if (tb.dataset.tclear != null) tourList = [];
+        else if (tb.dataset.tcancel != null) tourBuild = false;
+        else if (tb.dataset.tgo != null && tourList.length){ tourBuild = false; store.set('wx_tour', tourList); r3FindClose(); tourStart(); return; }
+        store.set('wx_tour', tourList); r3Draw(); return; }
+      if (tourBuild && !e.target.closest('[data-edit],[data-star],[data-del],[data-up]')){ const b = e.target.closest('[data-k]'); if (!b) return; e.stopPropagation();
+        const p = r3Pick(b.dataset.k); if (!p) return; const i = tourList.findIndex(q => same(q, p));
+        if (i >= 0) tourList.splice(i, 1); else if (tourList.length < TOUR_MAX) tourList.push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon });
+        else { const n = $('r3Note'); n.textContent = `The tour holds ${TOUR_MAX} places`; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 2000); }
+        store.set('wx_tour', tourList); r3Draw(); return; }
+      const t = e.target.closest('[data-edit],[data-star],[data-del],[data-up]');
+      if (t){ e.stopPropagation();
+        if (t.dataset.edit !== undefined) r3Edit = !r3Edit;
+        else if (t.dataset.star){ const p = r3Pick(t.dataset.star), i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); }
+        else if (t.dataset.del){ const k = t.dataset.del; if (k[0] === 'f') H.favs().splice(+k.slice(1), 1); else { r3Recent.splice(+k.slice(1), 1); store.set('wx_r3_recent', r3Recent); } }
+        else if (t.dataset.up){ const i = +t.dataset.up; if (i > 0){ const s = H.favs(); [s[i - 1], s[i]] = [s[i], s[i - 1]]; } }
+        H.favsChanged(); r3Draw(); return; }
+      const b = e.target.closest('[data-k]'); if (!b || r3Edit) return; r3Go(r3Pick(b.dataset.k));
+    };
+    // move SkyView to a place: stay on this map only if the place sits near its middle (or no better-placed radar exists); otherwise fly to the radar that centres it
+    window.r3RadarFor = (lat, lon) => radar3D(lat, lon); window.r3PlaceName = (lat, lon) => H.placeName(lat, lon);   // SkyView asks for a better-placed radar when you fly to a town near the edge
+    async function r3Move(p){
+      if (window.Rain3D.goTo(p)) return 'here';
+      const b = radar3D(p.lat, p.lon);
+      try { const bb = await b; if (bb && bb.id && bb.id === window.Rain3D.radarId() && window.Rain3D.goTo(p, true)) return 'here'; } catch {}
+      return await window.Rain3D.hopTo({ name: p.name, lat: p.lat, lon: p.lon }, b) ? 'flew' : 'fail';   // on this map: glide over the land; further away: the globe
+    }
+    // a flight you searched for: turn flights on, go to where it is, then open its card and ride along with it
+    async function r3GoPlane(a){
+      if (!a) return; window.r3Planes = true; store.set('wx_planes', true); try { planesBtn(); } catch {}
+      const name = a[1] || a[8] || a[0].toUpperCase(); r3FindClose(); const note = $('r3Note'); note.textContent = `Finding ${name}…`; note.style.display = '';
+      const res = await r3Move({ name, lat: a[2], lon: a[3] }); if (res === 'fail'){ note.textContent = `Couldn’t load the radar there`; setTimeout(() => { note.style.display = 'none'; }, 3000); return; }
+      window.Rain3D.follow(a[0], name); setTimeout(() => { note.style.display = 'none'; }, 2500);
+    }
+    async function r3Go(p){
+      if (!p) return; if (tour){ tour.paused = true; tour.n++; tour.flying = false; tourBar(); } r3Remember(p); r3FindClose(); const note = $('r3Note');
+      const res = await r3Move(p);
+      if (res === 'here'){ note.textContent = `Centred on ${p.name}`; note.style.display = ''; setTimeout(() => { note.style.display = 'none'; }, 2200); return; }
+      if (res === 'fail'){ note.textContent = `Couldn’t load the radar for ${p.name}`; note.style.display = ''; setTimeout(() => { note.style.display = 'none'; }, 3500); }
+    }
+    /* ---------- World Tour: fly between up to 10 places, look around each, move on; touch anything to take over ---------- */
+    const TOUR_MAX = 10, TOUR_STAY = 22;   // seconds of orbit at each place once it has finished loading
+    const PLANE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L3 11l1.5-1.5 7.5.5 4-4.5c.8-.9 2.2-1 3-.2s.7 2.2-.2 3l-4.5 4 .5 7.5L13 21.5l-2.5-7.5"/></svg>`;
+    let tourList = store.get('wx_tour', []), tourBuild = false, tour = null;
+    function tourBuilderHTML(){
+      return `<div class="r3-tb"><h5>World Tour <small>${tourList.length}/${TOUR_MAX} · tap places below to add</small></h5>
+        <div class="r3-tchips">${tourList.length ? tourList.map((p, i) => `<span data-tdel="${i}">${i + 1}. ${esc(p.name)} <i>✕</i></span>`).join('') : '<em>Search for places, or pick favourites and world capitals below</em>'}</div>
+        <div class="r3-tgo"><button data-tcancel>Close</button>${tourList.length ? '<button data-tclear>Clear</button>' : ''}<button class="go" data-tgo ${tourList.length ? '' : 'disabled'}>Start tour</button></div></div>`;
+    }
+    const T_ICON = { pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+      play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',
+      next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg>',
+      stop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' };
+    function tourBar(){
+      const el = $('r3Tour'); if (!tour){ el.hidden = true; return; }
+      const p = tour.list[tour.i], st2 = tour.paused ? 'Paused' : tour.flying ? 'Flying to' : 'Looking around';
+      el.hidden = false;
+      el.innerHTML = `${PLANE.replace('<svg', '<svg style="width:18px;height:18px;flex:none"')}<span class="tl">${st2} <b>${esc(p.name)}</b><small>${tour.i + 1}/${tour.list.length}</small></span>
+        <button data-t="${tour.paused ? 'play' : 'pause'}" aria-label="${tour.paused ? 'Resume tour' : 'Pause tour'}">${T_ICON[tour.paused ? 'play' : 'pause']}</button>
+        <button data-t="next" aria-label="Next place">${T_ICON.next}</button><button data-t="stop" aria-label="End tour">${T_ICON.stop}</button><span class="tbar"><i id="r3TourBar"></i></span>`;
+    }
+    $('r3Tour').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || !tour) return; e.stopPropagation(); const a = b.dataset.t;
+      if (a === 'stop') return tourEnd(); if (a === 'next'){ tour.paused = false; return tourGo(tour.i + 1); }
+      tour.paused = a === 'pause'; if (!tour.paused && !tour.flying) tour.left = Math.max(tour.left, 6); tourBar(); };
+    function tourStart(){ if (!tourList.length) return; tourEnd(); tour = { list: tourList.slice(0, TOUR_MAX), i: 0, paused: false, flying: false, left: 0, n: 0 }; tourGo(0); tourTick(); }
+    function tourEnd(){ if (!tour) return; clearInterval(tour.tick); tour = null; tourBar(); }
+    async function tourGo(i){
+      if (!tour) return; const t = tour, run = ++t.n; t.i = ((i % t.list.length) + t.list.length) % t.list.length; t.flying = true; tourBar();
+      const p = t.list[t.i], note = $('r3Note');
+      try {
+        { const ok = (await r3Move(p)) !== 'fail';
+          if (tour !== t || run !== t.n) return;
+          if (!ok){ note.textContent = `Couldn’t load ${p.name}, skipping`; note.style.display = ''; setTimeout(() => { note.style.display = 'none'; }, 2500); return setTimeout(() => { if (tour === t && run === t.n) tourGo(t.i + 1); }, 1500); } }
+      } catch { if (tour === t && run === t.n) setTimeout(() => tourGo(t.i + 1), 1500); return; }
+      if (tour !== t || run !== t.n) return;
+      t.flying = false; t.left = TOUR_STAY; t.stay = TOUR_STAY; tourBar();
+    }
+    function tourTick(){ tour.tick = setInterval(() => { const t = tour; if (!t) return;
+      if (!$('r3Page').classList.contains('open')) return tourEnd();   // SkyView closed: tour over
+      const bar = document.getElementById('r3TourBar');
+      if (t.flying || t.paused || document.hidden) return;
+      t.left -= .25; if (bar) bar.style.width = (100 * (1 - t.left / t.stay)) + '%';
+      if (t.left <= 0) tourGo(t.i + 1); }, 250); }
+    // take over at any time: dragging, zooming or tapping the view pauses the tour (Resume picks up where it left off)
+    ['pointerdown', 'wheel'].forEach(ev => $('r3View').addEventListener(ev, () => { if (tour && !tour.paused && !tour.flying){ tour.paused = true; tourBar(); } }, { passive: true }));
+    addEventListener('keydown', e => { if (tour && e.key === ' ' && $('r3Page').classList.contains('open') && !e.target.closest('input')){ e.preventDefault(); tour.paused = !tour.paused; tourBar(); } });
+    /* ---------- Ride along: what carries you around a place in SkyView ---------- */
+    const RIDES = [['orbit', '🔄', 'Orbit'], ['plane', '✈️', 'Plane'], ['balloon', '🎈', 'Balloon'], ['ufo', '🛸', 'Spaceship']];
+    window.r3Ride = store.get('wx_ride', 'orbit');
+    function rideBtn(){ const r = RIDES.find(x => x[0] === window.r3Ride) || RIDES[0]; $('r3RideBtn').textContent = r[1]; $('r3RideBtn').setAttribute('aria-label', `Ride along: ${r[2]}`); }
+    function rideMenu(){ const m = $('r3RideMenu'); m.innerHTML = RIDES.map(([k, ic, nm]) => `<button data-ride="${k}" class="${k === window.r3Ride ? 'on' : ''}"><span>${ic}</span>${nm}</button>`).join(''); }
+    $('r3RideBtn').onclick = e => { e.stopPropagation(); const m = $('r3RideMenu'); if (m.hidden){ rideMenu(); m.hidden = false; } else m.hidden = true; };
+    $('r3RideMenu').onclick = e => { const b = e.target.closest('[data-ride]'); if (!b) return; e.stopPropagation();
+      window.r3Ride = b.dataset.ride; store.set('wx_ride', window.r3Ride); rideBtn(); $('r3RideMenu').hidden = true;
+      const r = RIDES.find(x => x[0] === window.r3Ride), n = $('r3Note'); n.textContent = window.r3Ride === 'orbit' ? 'Orbiting' : `Riding the ${r[2].toLowerCase()} · drag to look around`; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 2200); };
+    document.addEventListener('pointerdown', e => { const m = $('r3RideMenu'); if (!m.hidden && !e.target.closest('#r3RideMenu,#r3RideBtn')) m.hidden = true; });
+    rideBtn();
+    // live flights on or off (remembered)
+    window.r3Planes = store.get('wx_planes', false);   // off until you turn them on
+    const planesBtn = () => $('r3PlanesBtn').setAttribute('aria-pressed', String(window.r3Planes !== false));
+    $('r3PlanesBtn').onclick = e => { e.stopPropagation(); window.r3Planes = window.r3Planes === false; store.set('wx_planes', window.r3Planes); planesBtn();
+      const n = $('r3Note'); n.textContent = window.r3Planes ? 'Live flights on' : 'Live flights off'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 1800); };
+    planesBtn();
+    // the radar's edge ring on or off (remembered; off to start with)
+    window.r3Ring = store.get('wx_ring', false);
+    const ringBtn = () => $('r3RingBtn').setAttribute('aria-pressed', String(!!window.r3Ring));
+    $('r3RingBtn').onclick = e => { e.stopPropagation(); window.r3Ring = !window.r3Ring; store.set('wx_ring', window.r3Ring); ringBtn();
+      const n = $('r3Note'); n.textContent = window.r3Ring ? 'Radar edge ring on' : 'Radar edge ring off'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 1800); };
+    ringBtn();
+    // pause the orbit (hold the view still to watch the planes and rain go by); tap again to carry on
+    window.r3Hold = false;
+    const holdBtn = () => { const b = $('r3HoldBtn'); b.classList.toggle('on', !!window.r3Hold); b.setAttribute('aria-label', window.r3Hold ? 'Carry on orbiting' : 'Pause the orbit');
+      b.innerHTML = window.r3Hold ? '<svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'; };
+    $('r3HoldBtn').onclick = e => { e.stopPropagation(); window.r3Hold = !window.r3Hold; holdBtn();
+      const n = $('r3Note'); n.textContent = window.r3Hold ? 'Orbit paused · drag to look around' : 'Orbiting'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 1800); };
+    holdBtn();
+    // Earth from space: the ISS, Tiangong and Hubble as they orbit, or a weather satellite's whole-planet view
+    const SPACES = [['iss', '🛰️', 'ISS'], ['tiangong', '🛰️', 'Tiangong'], ['hubble', '🔭', 'Hubble'], ['himawari', '🌏', 'Himawari-9'], ['goesw', '🌎', 'GOES-West'], ['goese', '🌎', 'GOES-East']];
+    $('r3SpaceBtn').onclick = e => { e.stopPropagation(); const m = $('r3SpaceMenu'); if (!m.hidden){ m.hidden = true; return; } $('r3RideMenu').hidden = true;
+      m.innerHTML = SPACES.map(([k, ic, nm]) => `<button data-sp="${k}"><span>${ic}</span>${nm}</button>`).join(''); m.hidden = false; };
+    $('r3SpaceMenu').onclick = e => { const b = e.target.closest('[data-sp]'); if (!b) return; e.stopPropagation(); $('r3SpaceMenu').hidden = true; if (tour){ tour.paused = true; tourBar(); } window.Rain3D.space(b.dataset.sp); };
+    document.addEventListener('pointerdown', e => { const m = $('r3SpaceMenu'); if (!m.hidden && !e.target.closest('#r3SpaceMenu,#r3SpaceBtn')) m.hidden = true; });
+    window.r3OpenWeather = H.openWeather ? (p => { window.Rain3D && window.Rain3D.close(); H.openWeather(p); }) : null;
+    Object.assign(window, { r3Find, r3FindClose });
+    api.radarFor = radar3D; api.tourEnd = tourEnd;
+    if (H.onMount) H.onMount(page);
+  }
+  // open SkyView at a place: finds the best radar for it, loads the 3D engine, shows it
+  async function open(place, bom){
+    const b = bom || await api.radarFor(place.lat, place.lon);
+    await loadEngine(); window.Rain3D.open(b, { lat: place.lat, lon: place.lon, name: place.name, sub: place.sub || '' });
+  }
+  const api = { version: VERSION, base: BASE, mount, open, loadEngine, radarFor: null, close: () => window.Rain3D && window.Rain3D.close(), tourEnd: () => {} };
+  window.SkyView = api;
+})();

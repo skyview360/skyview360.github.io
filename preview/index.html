@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SkyView360</title>
+<meta name="description" content="The live weather radar, clouds and planes in 3D over the real landscape, anywhere in the world.">
+<meta name="theme-color" content="#070C22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SkyView360">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap">
+<style>
+  :root{--line:rgba(255,255,255,.18);--glass:rgba(255,255,255,.12)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#070C22;color:#fff;font-family:'Outfit',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
+  button{font-family:inherit}
+  .icon-btn{width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0;transition:transform .15s,background .2s}
+  .icon-btn:active{transform:scale(.92)}.icon-btn svg{width:20px;height:20px}.icon-btn.on svg{fill:#fff}
+  :focus-visible{outline:2px solid #8FCBFF;outline-offset:2px}
+  /* home: shown while SkyView is loading, and after you close it */
+  .home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;
+    background:radial-gradient(120% 80% at 50% 30%,#1B3C9C 0%,#0B1640 55%,#070C22 100%)}
+  .home img{width:112px;height:112px;border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .home h1{font-size:34px;font-weight:700;letter-spacing:-.5px}.home h1 span{background:linear-gradient(90deg,#FFD37A,#FF8A5B,#C770FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .home p{max-width:360px;opacity:.78;font-size:15px;line-height:1.45}
+  .home .acts{display:flex;flex-direction:column;gap:10px;width:min(320px,100%);margin-top:6px}
+  .home .acts button,.home .acts a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:16px;border:1px solid var(--line);background:var(--glass);color:#fff;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
+  .home .acts .go{background:linear-gradient(135deg,#4F8CFF,#8A5CFF);border:0}
+  .home .st{font-size:13px;opacity:.7;min-height:18px}
+  .home .ver{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;opacity:.4}
+  body.sv-on .home{visibility:hidden}
+  .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);transform:translateX(-50%);z-index:200;padding:10px 16px;border-radius:999px;background:rgba(14,20,34,.92);font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main class="home" id="home">
+  <img src="icon.svg" alt="">
+  <h1>SkyView<span>360</span></h1>
+  <p>The live rain radar, real satellite clouds and planes in the sky, in 3D over the real landscape. Anywhere in the world.</p>
+  <div class="acts">
+    <button class="go" id="goBtn">Open SkyView</button>
+    <button id="locBtn">Use my location</button>
+    <a id="wxLink" href="https://benwintle73.github.io/throttle/weather/" target="_blank" rel="noopener">Full weather forecast ↗</a>
+  </div>
+  <div class="st" id="st" role="status" aria-live="polite"></div>
+  <div class="ver" id="ver"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* SkyView360 — the standalone app. This page is only a thin shell: the SkyView engine itself is shared with the Weather app and lives in
+   engine/<version>/ in this repo. Production uses the approved release in engine/stable.json; /preview/ uses engine/next/. See README.md. */
+const APP_VERSION = '1.0.0';
+const CHANNEL = /\/preview\//.test(location.pathname) ? 'next' : 'stable';
+const ENGINE = new URL('/engine/', location.origin).href;
+const SB_URL = 'https://nkkhbtrrytctpfwjenrz.supabase.co';
+const DEFAULT_PLACE = { name: 'Melbourne', sub: 'Victoria, Australia', lat: -37.81, lon: 144.96 };
+const NS = CHANNEL === 'next' ? 'svp.' : 'sv.';   // the preview keeps its own settings
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} }
+};
+const $ = id => document.getElementById(id);
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+const status = t => { $('st').textContent = t || ''; };
+function loadOnce(tag, attrs){ return new Promise((ok, bad) => { if (document.querySelector(`[data-lib="${attrs['data-lib']}"]`)) return ok(); const el = document.createElement(tag); Object.assign(el, attrs); el.setAttribute('data-lib', attrs['data-lib']); el.onload = ok; el.onerror = bad; document.head.appendChild(el); }); }
+async function placeName(lat, lon){
+  try { const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)).json();
+    const name = j.locality || j.city || j.principalSubdivision; if (name) return { name, sub: [j.principalSubdivision, j.countryName].filter(Boolean).filter(x => x !== name).join(', ') }; } catch {}
+  return { name: 'My location', sub: `${lat.toFixed(2)}, ${lon.toFixed(2)}` };
+}
+let favs = store.get('wx_saved', []);
+let svP = null;
+function skyview(){
+  if (svP) return svP;
+  svP = (async () => {
+    let dir = CHANNEL;
+    if (dir === 'stable'){ const j = await (await fetch(ENGINE + 'stable.json', { cache: 'no-cache' })).json(); if (!j || !/^\d+\.\d+\.\d+$/.test(j.version)) throw new Error('bad engine version'); dir = j.version; }
+    const base = ENGINE + dir + '/', t = dir === 'next' ? '?t=' + Math.floor(Date.now() / 6e4) : '';
+    $('ver').textContent = `SkyView360 ${APP_VERSION} · engine ${dir}`;
+    await Promise.all([loadOnce('link', { rel: 'stylesheet', href: base + 'skyview.css' + t, 'data-lib': 'svcss' }), loadOnce('script', { src: base + 'skyview-ui.js' + t, 'data-lib': 'svui' })]);
+    SkyView.mount({
+      store, supabaseUrl: SB_URL, placeName,
+      favs: () => favs, favsChanged: () => store.set('wx_saved', favs),
+      openWeather: p => { window.open(`https://benwintle73.github.io/throttle/weather/?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}&name=${encodeURIComponent(p.name || '')}`, '_blank', 'noopener'); },
+      onMount: el => { new MutationObserver(() => { const on = el.classList.contains('open'); document.body.classList.toggle('sv-on', on); if (!on) status(''); }).observe(el, { attributes: true, attributeFilter: ['class'] }); }
+    });
+    return SkyView;
+  })();
+  svP.catch(() => { svP = null; });
+  return svP;
+}
+async function openAt(p){
+  store.set('last', p); status(`Opening SkyView over ${p.name}…`);
+  try { const sv = await skyview(); await sv.open(p); }
+  catch { status(''); toast('SkyView couldn’t load. Check your connection and try again.'); }
+}
+// location only when you ask for it, and only to centre the view
+function locate(){
+  if (!navigator.geolocation){ toast('Location isn’t available on this device'); return; }
+  status('Finding where you are…');
+  navigator.geolocation.getCurrentPosition(async pos => { const { latitude: lat, longitude: lon } = pos.coords; const n = await placeName(lat, lon); store.set('useloc', true); openAt({ ...n, lat, lon, here: true }); },
+    () => { status(''); toast('Couldn’t get your location, showing your last place'); openAt(store.get('last', DEFAULT_PLACE)); }, { timeout: 10000, maximumAge: 600000 });
+}
+$('goBtn').onclick = () => openAt(store.get('last', DEFAULT_PLACE));
+$('locBtn').onclick = locate;
+// start straight in SkyView: a linked place (?lat=&lon=&name=), else your last place (or your location if you chose it before), else Melbourne
+{ const q = new URLSearchParams(location.search), la = parseFloat(q.get('lat')), lo = parseFloat(q.get('lon'));
+  if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) openAt({ name: (q.get('name') || 'Selected place').slice(0, 60), sub: '', lat: la, lon: lo });
+  else if (store.get('useloc', false) && navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then(r => r.state === 'granted' ? locate() : openAt(store.get('last', DEFAULT_PLACE))).catch(() => openAt(store.get('last', DEFAULT_PLACE)));
+  else openAt(store.get('last', DEFAULT_PLACE)); }
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>

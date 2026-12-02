@@ -421,11 +421,13 @@
 
     // towns (added once OpenStreetMap answers): a scatter of low houses sized to the town, plus name labels that take turns
     const labels = [], glows = [];
+    window.r3RedrawLabels = () => labels.forEach(l => { if (l.sp.material.map) drawLabel(l); });   // after the Temps switch changes
     // name tag: town name, plus today's high and low once the forecast arrives
     function drawLabel(l){
       const f = l.big ? 40 : l.small ? 28 : 32, H = f + 22, c = document.createElement('canvas'), x = c.getContext('2d'), fnt = `700 ${f}px -apple-system,system-ui,sans-serif`, sm = `600 ${Math.round(f * .8)}px -apple-system,system-ui,sans-serif`;
       x.font = fnt; const nw = x.measureText(l.name).width; let hw = 0, lw = 0;
-      const hi = l.hi != null ? Math.round(l.hi) + '°' : '', lo = l.lo != null ? Math.round(l.lo) + '°' : '';
+      const noT = window.r3Layers && window.r3Layers.temps === false;   // Temps off: names only
+      const hi = l.hi != null && !noT ? Math.round(l.hi) + '°' : '', lo = l.lo != null && !noT ? Math.round(l.lo) + '°' : '';
       if (hi){ x.font = sm; hw = x.measureText(hi).width; lw = x.measureText(lo).width; }
       const tw = Math.ceil(nw + (hi ? 18 + hw + 10 + lw : 0)) + 28; c.width = tw; c.height = H;
       x.fillStyle = l.home ? 'rgba(10,16,28,.78)' : 'rgba(10,16,28,.6)'; x.beginPath(); x.roundRect(l.home ? 3 : 0, l.home ? 3 : 0, l.home ? tw - 6 : tw, l.home ? H - 6 : H, (H - (l.home ? 6 : 0)) / 2); x.fill();
@@ -508,7 +510,7 @@
         }
       }
       if (lblT === 0){ const miss = [...lblOn.keys()].filter(l => l.hi == null && !l.req); if (miss.length) addTemps(miss); }
-      labels.forEach(l => { const want2 = lblOn.has(l) && !l.gone ? 1 : 0, m = l.sp.material; if (want2 && !m.map) drawLabel(l); m.opacity += (want2 - m.opacity) * Math.min(1, dt * 3.5); l.sp.visible = m.opacity > .02 && !(window.r3Layers && window.r3Layers.labels === false); });   // Layers › Town names
+      labels.forEach(l => { const want2 = lblOn.has(l) && !l.gone ? 1 : 0, m = l.sp.material; if (want2 && !m.map) drawLabel(l); m.opacity += (want2 - m.opacity) * Math.min(1, dt * 3.5); l.sp.visible = m.opacity > .02 && (l.home || l.home0 || !(window.r3Layers && window.r3Layers.labels === false)); });   // Towns off: only the town you're circling keeps its name
     }
 
     // ---- the rain field: each radar picture becomes a soft texture; between pictures the rain is slid along

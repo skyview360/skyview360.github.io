@@ -1282,8 +1282,11 @@
       perf.n++; perf.t += (now - perf.last) / 1000; perf.last = now;
       if (pageEl.classList.contains('flying')){ perf.n = 0; perf.t = 0; } else if (perf.t > 2){ const fps = perf.n / perf.t; perf.n = 0; perf.t = 0; const pr = renderer.getPixelRatio();
         if (volMesh && fps < 45 && volU.steps.value > 28) volU.steps.value -= 4; else if (volMesh && fps > 57 && volU.steps.value < 44) volU.steps.value += 4;
-        else if (gfx === 'auto' && fps < 45 && pr > .61){ renderer.setPixelRatio(Math.max(.6, pr - .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; }
-        else if (gfx === 'auto' && fps > 57 && pr < prMax - .01 && ++perf.good >= 3){ renderer.setPixelRatio(Math.min(prMax, pr + .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; } }   // smooth for a while: sharpen again
+        // Auto: a phone in Low Power Mode draws a steady ~30 fps on purpose; that isn't struggling, so don't blur for it.
+        // Never go below 1 pixel per screen point (labels and roads turn to mush), and sharpen again once it's smooth or simply capped.
+        else { const capped = fps >= 26 && fps <= 34, floor = Math.min(1, prMax);
+          if (gfx === 'auto' && !capped && fps < 45 && pr > floor + .01){ renderer.setPixelRatio(Math.max(floor, pr - .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; }
+          else if (gfx === 'auto' && (fps > 52 || capped) && pr < prMax - .01 && ++perf.good >= 2){ renderer.setPixelRatio(Math.min(prMax, pr + .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; } } }
       if (mode === 'map'){ if (rideK) rideHide(); mapCam(dt); }
       else {
         mT += dt; if (orbA === null) orbA = Math.atan2(dir.z, dir.x) + Math.PI; if (!flight && !pts.size){ orb.spin += ((rideOn() || window.r3Hold || window.r3Auto === false ? 0 : (orb.spinT ?? .12) * (window.r3Speed || 1)) - orb.spin) * Math.min(1, dt * 1.5); orbA += dt * orb.spin; }   // speed changes ease in, never a sudden whirl

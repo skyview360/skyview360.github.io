@@ -17,6 +17,11 @@ for (const h of ['shell/index.html', 'preview/index.html', 'index.html']){
   if (!existsSync(h)){ fail(h + ' missing'); continue; }
   const s = readFileSync(h, 'utf8'); [...s.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m, i) => parse(`${h} script ${i}`, m[1]));
 }
+// the Lab copy (lab/): its own engine copy and page must parse too
+if (existsSync('lab/engine/skyview-ui.js')){
+  for (const f of ['skyview-engine.js', 'skyview-ui.js']) parse('lab/engine/' + f, readFileSync('lab/engine/' + f, 'utf8'));
+  const s = readFileSync('lab/index.html', 'utf8'); [...s.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m, i) => parse(`lab/index.html script ${i}`, m[1]));
+}
 if (existsSync('preview/index.html') && readFileSync('preview/index.html', 'utf8') !== readFileSync('shell/index.html', 'utf8')) fail('preview/index.html differs from shell/index.html (run tools/build.sh)');
 const st = JSON.parse(readFileSync('engine/stable.json', 'utf8')); if (!existsSync(`engine/${st.version}/skyview-engine.js`)) fail(`stable.json points at ${st.version}, which isn't released`);
 console.log(process.exitCode ? 'checks FAILED' : `checks passed (${dirs.join(', ')})`);

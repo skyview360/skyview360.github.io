@@ -1,0 +1,15 @@
+{
+  "name": "SkyView360 Lab",
+  "short_name": "SV360 Lab",
+  "description": "Live rain radar, satellite clouds and planes in 3D over the real landscape.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#070C22",
+  "theme_color": "#070C22",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

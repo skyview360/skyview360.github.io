@@ -202,3 +202,5 @@
 .r3-chips{flex-wrap:nowrap!important;width:calc(100vw - 32px);max-width:620px!important;overflow-x:auto;scrollbar-width:none;position:relative;z-index:2}
 .r3-chips::-webkit-scrollbar{display:none}
 .r3-chips span{flex:none;font-size:11px!important;padding:3px 8px!important}
+.r3-bot{padding-bottom:max(6px,env(safe-area-inset-bottom))!important}
+.r3-bot .r3-hrow{margin-bottom:0!important}

@@ -74,7 +74,7 @@
     <button id="hereBtn">Use my location</button>
     <button id="findBtn" aria-expanded="false">Enter a location</button>
     <button class="acct-home" id="acctBtn">Log in or create account<small>Save your favourites and settings</small></button>
-    <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes" role="listbox"></div></form>
+    <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes"></div></form>
   </div>
   <div class="spin" aria-hidden="true"></div>
   <div class="st" id="st" role="status" aria-live="polite"></div>
@@ -240,6 +240,7 @@ $('findQ').oninput = () => { clearTimeout(findT); findT = setTimeout(async () =>
   const q = $('findQ').value.trim(); if (q.length < 2){ $('findRes').innerHTML = ''; return; }
   const r = await geocode(q); if ($('findQ').value.trim() !== q) return; findRes = r || [];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  status(r == null ? 'Search isn’t answering right now' : r.length ? `${r.length} place${r.length > 1 ? 's' : ''} found` : 'No places found');
   $('findRes').innerHTML = r == null ? '<p>Search isn’t answering right now, try again in a moment</p>' : r.length ? r.map((p, i) => `<button type="button" data-i="${i}">${esc(p.name)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</button>`).join('') : '<p>No places found</p>'; }, 280); };
 $('findRes').onclick = e => { const b = e.target.closest('[data-i]'); if (b){ const p = findRes[+b.dataset.i]; if (p){ $('findForm').hidden = true; openAt(p); } } };
 $('findForm').onsubmit = e => { e.preventDefault(); if (findRes[0]){ $('findForm').hidden = true; openAt(findRes[0]); } };

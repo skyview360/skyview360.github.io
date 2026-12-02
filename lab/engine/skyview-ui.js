@@ -26,7 +26,7 @@
     <span style="display:flex;gap:8px"><button class="icon-btn" id="r3LayBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <a class="icon-btn r3-solo" id="r3Solo" hidden target="_blank" rel="noopener" aria-label="Open in the SkyView360 app" title="Open in the SkyView360 app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></span>
   </div>
-  <div class="r3-note" id="r3Note" style="display:none"></div>
+  <div class="r3-note" id="r3Note" style="display:none" role="status" aria-live="polite"></div>
   <div class="r3-tour" id="r3Tour" hidden></div>
   <div class="r3-ridem r3-spacem" id="r3SpaceMenu" hidden></div>
   <div class="r3-laym r3-set" id="r3LayMenu" hidden role="dialog" aria-label="SkyView settings">
@@ -53,7 +53,7 @@
     <button class="r3-exit" id="r3Exit" onclick="document.getElementById('r3LayMenu').hidden=true;Rain3D.close()">Close SkyView</button>
   </div>
   <button class="r3-cinex" id="r3CineX" hidden>Show controls</button>
-  <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step">Starting…</span><em id="r3Err"></em></div>
+  <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct" aria-hidden="true">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step" role="status" aria-live="polite">Starting…</span><em id="r3Err" role="alert"></em></div>
   <div class="r3-cmp" id="r3Cmp" role="button" tabindex="0" aria-pressed="false" aria-label="Compass. Turn the view to face the way your phone points"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
   <div class="r3-storm" id="r3Storm" hidden></div>
   <div class="r3-bot">

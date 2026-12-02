@@ -269,7 +269,7 @@
     const setLayer = (k, on) => { window.r3Layers[k] = on; store.set('wx_r3_layers', window.r3Layers); if (k === 'temps' && window.r3RedrawLabels) window.r3RedrawLabels(); togPaint(); };
     document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { b.onclick = e => { e.stopPropagation(); const k = b.dataset.tg; setLayer(k, window.r3Layers[k] === false); store.set('wx_r3_mode', ''); layMenu(); }; });
     setTimeout(togPaint, 0);
-    window.r3Auto = store.get('wx_r3_auto', true) !== false; window.r3Speed = +store.get('wx_r3_speed', 1) || 1;
+    window.r3Auto = store.get('wx_r3_auto', !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) !== false;   // reduced motion: no auto-rotate unless you turn it on window.r3Speed = +store.get('wx_r3_speed', 1) || 1;
     const rotPaint = () => { const b = $('r3AutoBtn'); b.setAttribute('aria-pressed', String(window.r3Auto)); b.querySelector('em').textContent = window.r3Auto ? 'On' : 'Off';
       document.querySelectorAll('[data-sp2]').forEach(x => { x.classList.toggle('on', +x.dataset.sp2 === window.r3Speed); x.setAttribute('aria-pressed', String(+x.dataset.sp2 === window.r3Speed)); x.disabled = !window.r3Auto; }); };
     $('r3AutoBtn').onclick = e => { e.stopPropagation(); window.r3Auto = !window.r3Auto; store.set('wx_r3_auto', window.r3Auto); if (window.r3Auto && window.r3Hold){ window.r3Hold = false; holdBtn(); } rotPaint(); };

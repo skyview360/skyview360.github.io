@@ -696,10 +696,12 @@
 
     // thunderstorm-strength cells (about 20 mm/h or heavier) in each picture: where flashes can happen
     const strong = grids.map(g => { const a4 = []; g.forEach((l, i) => { if (l >= 9) a4.push(i); }); return a4; });
-    let flNext = 1, flT = -1; const flPos = new THREE.Vector3();
+    let flNext = 1, flT = -1; const flPos = new THREE.Vector3(), rmQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     function tickLightning(dt){
       const U = cloudMat.uniforms, list = strong[Math.min(Math.round(ft), strong.length - 1)];
-      if (flT >= 0){ flT += dt; const t2 = flT; U.flA.value = t2 < .08 ? 1 : t2 < .16 ? .25 : t2 < .26 ? .9 : Math.max(0, .9 - (t2 - .26) * 5); if (t2 > .5){ flT = -1; U.flA.value = 0; } return; }
+      if (flT >= 0){ flT += dt; const t2 = flT;
+        if (rmQ && rmQ.matches){ U.flA.value = t2 < .25 ? t2 / .25 * .4 : Math.max(0, .4 - (t2 - .25) * .8); if (t2 > .75){ flT = -1; U.flA.value = 0; flNext = Math.max(flNext, 3); } return; }   // reduced motion: one soft glow, no strobe, never more than one every 3 s
+        U.flA.value = t2 < .08 ? 1 : t2 < .16 ? .25 : t2 < .26 ? .9 : Math.max(0, .9 - (t2 - .26) * 5); if (t2 > .5){ flT = -1; U.flA.value = 0; } return; }
       if (realL){ tickRealL(dt); return; }   // real detected strikes replace the made-up storm flashes
       flNext -= dt; if (flNext > 0 || !list || !list.length) return;
       const i = list[Math.floor(Math.random() * list.length)]; flPos.set(i % G - half + Math.random(), TOP + 1, Math.floor(i / G) - half + Math.random());

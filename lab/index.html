@@ -126,6 +126,7 @@ function skyview(){
       store, supabaseUrl: SB_URL, placeName,
       favs: () => favs, favsChanged: () => { store.set('wx_saved', favs); syncSoon(); },
       account: { label: () => user ? `Account · ${user.email}` : 'Log in or create account', open: () => openAcct() },
+      onPlace: p => { store.set('last', p); showLast(); try { if (sessionStorage.getItem('sv_open')) sessionStorage.setItem('sv_open', JSON.stringify(p)); } catch {} },   // a place picked inside SkyView becomes "Open SkyView" and survives a reload
       openWeather: p => { window.open(`https://benwintle73.github.io/throttle/weather/?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}&name=${encodeURIComponent(p.name || '')}`, '_blank', 'noopener'); },
       onMount: el => { new MutationObserver(() => { const on = el.classList.contains('open'); document.body.classList.toggle('sv-on', on); try { if (on) sessionStorage.setItem('sv_open', JSON.stringify(store.get('last', DEFAULT_PLACE))); else sessionStorage.removeItem('sv_open'); } catch {} if (!on){ status(''); document.body.classList.remove('booting'); } }).observe(el, { attributes: true, attributeFilter: ['class'] }); }   // remembered for this tab, so a reload goes straight back in
     });

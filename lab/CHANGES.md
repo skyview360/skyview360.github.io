@@ -4,3 +4,4 @@
 - 3 Dec 2026: Keyboard + screen reader: the 3D view takes focus (arrows turn, up/down or +/− zoom, Shift for bigger turns); height buttons work with Enter/Space and announce which is selected; compass is a real button that announces the direction you're facing; speed and viewing-mode buttons announce their state.
 - 3 Dec 2026: 'Use my location' on the home screen and 'My location' at the top of SkyView's search (asked only when tapped; clear message if location is blocked).
 - 3 Dec 2026: Search panel: results, favourites, recent, world capitals, stars, delete/move and tour chips are now reachable with Tab and work with Enter/Space, with spoken labels; Escape closes search.
+- 3 Dec 2026: A place picked inside SkyView now becomes the home screen's 'Open SkyView' place and is where a reload returns to (before, it always went back to the place you first opened).

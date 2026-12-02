@@ -183,7 +183,7 @@
         { timeout: 10000, maximumAge: 300000 });
     }
     async function r3Go(p){
-      if (!p) return; if (tour){ tour.paused = true; tour.n++; tour.flying = false; tourBar(); } r3Remember(p); r3FindClose(); const note = $('r3Note');
+      if (!p) return; if (tour){ tour.paused = true; tour.n++; tour.flying = false; tourBar(); } r3Remember(p); r3FindClose(); try { H.onPlace && H.onPlace({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); } catch {} const note = $('r3Note');
       const res = await r3Move(p);
       if (res === 'here'){ note.textContent = `Centred on ${p.name}`; note.style.display = ''; setTimeout(() => { note.style.display = 'none'; }, 2200); return; }
       if (res === 'fail'){ note.textContent = `Couldn’t load the radar for ${p.name}`; note.style.display = ''; setTimeout(() => { note.style.display = 'none'; }, 3500); }

@@ -38,7 +38,7 @@
   .find .res button{min-height:46px;justify-content:flex-start!important;padding:0 14px;flex-direction:column;align-items:flex-start!important;font-size:15px!important}
   .find .res button small{font-size:12px;font-weight:400;opacity:.7}.find .res p{font-size:13px;opacity:.7;padding:6px 4px}
   .home .st{font-size:13px;opacity:.7;min-height:18px}
-  .home .ver{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;opacity:.4}
+  .home .ver{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px;opacity:.6}
   body.sv-on .home{visibility:hidden}
   /* opening straight into SkyView: just the logo and a spinner, no buttons flashing up for a moment */
   body.booting .home p,body.booting .home .acts{display:none}
@@ -68,7 +68,7 @@
 <script>
 /* SkyView360 — the standalone app. This page is only a thin shell: the SkyView engine itself is shared with the Weather app and lives in
    engine/<version>/ in this repo. Production uses the approved release in engine/stable.json; /preview/ uses engine/next/. See README.md. */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const CHANNEL = /\/preview\//.test(location.pathname) ? 'next' : 'stable';
 const ENGINE = new URL('/engine/', location.origin).href;
 const SB_URL = 'https://nkkhbtrrytctpfwjenrz.supabase.co';
@@ -95,7 +95,7 @@ function skyview(){
     let dir = CHANNEL;
     if (dir === 'stable'){ const j = await (await fetch(ENGINE + 'stable.json', { cache: 'no-cache' })).json(); if (!j || !/^\d+\.\d+\.\d+$/.test(j.version)) throw new Error('bad engine version'); dir = j.version; }
     const base = ENGINE + dir + '/', t = dir === 'next' ? '?t=' + Math.floor(Date.now() / 6e4) : '';
-    $('ver').textContent = `SkyView360 ${APP_VERSION} · engine ${dir}`;
+    $('ver').textContent = `SkyView360 ${APP_VERSION} · engine ${dir}${CHANNEL === 'next' ? ' (preview)' : ''}`;
     await Promise.all([loadOnce('link', { rel: 'stylesheet', href: base + 'skyview.css' + t, 'data-lib': 'svcss' }), loadOnce('script', { src: base + 'skyview-ui.js' + t, 'data-lib': 'svui' })]);
     SkyView.mount({
       store, supabaseUrl: SB_URL, placeName,
@@ -126,6 +126,7 @@ $('locBtn').onclick = locate;
 { const q = new URLSearchParams(location.search), la = parseFloat(q.get('lat')), lo = parseFloat(q.get('lon'));
   if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) openAt({ name: (q.get('name') || 'Selected place').slice(0, 60), sub: '', lat: la, lon: lo });
   else document.body.classList.remove('booting'); }
+$('ver').textContent = `SkyView360 ${APP_VERSION}${CHANNEL === 'next' ? ' · preview' : ''}`;   // the engine's version is added once it loads
 const showLast = () => { const l = store.get('last', DEFAULT_PLACE); $('lastName').textContent = l.name; };
 showLast();
 // enter a location: search places as you type, tap one to open SkyView there

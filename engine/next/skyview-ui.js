@@ -310,6 +310,9 @@
       else note('', 1);
       if (window.__r3live) window.__r3live(true);
     };
+    // favourite a town straight from its weather card
+    window.r3IsFav = p => r3Fav(p) >= 0;
+    window.r3FavToggle = p => { const i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); H.favsChanged(); return i < 0; };
     window.r3OpenWeather = H.openWeather ? (p => { window.Rain3D && window.Rain3D.close(); H.openWeather(p); }) : null;
     Object.assign(window, { r3Find, r3FindClose });
     api.radarFor = radar3D; api.tourEnd = tourEnd;

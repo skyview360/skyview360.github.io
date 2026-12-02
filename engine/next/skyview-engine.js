@@ -469,13 +469,10 @@
         }
       });
       // the place you chose always has its tag, even a small one the map leaves out
-      // never call it "My location": name it after the nearest town on the map
-      if (!here.name || here.name === 'My location'){ let bt = null, bd = 1e9; for (const l of labels){ const d = Math.hypot(l.x - px, l.z - pz); if (d < bd){ bd = d; bt = l; } } if (bt){ here.name = bt.name; here.exact = true; } }
-      if (here.name){ if (here.exact){ const dup = labels.findIndex(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5); if (dup >= 0){ scene.remove(labels[dup].sp); labels.splice(dup, 1); } }   // precise location: your exact spot, not the town's marker
-        let hl = here.exact ? null : labels.find(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5);
+      if (here.name){ let hl = labels.find(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5);
         if (!hl){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, depthTest: false, transparent: true, sizeAttenuation: false, opacity: 0 }));
           sp.center.set(.5, 0); sp.renderOrder = 5; sp.position.set(px, hAt(px, pz) + .5, pz); scene.add(sp);
-          hl = { sp, big: false, small: false, x: px, z: pz, lat: here.lat, lon: here.lon, name: here.name, exact: !!here.exact }; labels.push(hl); }
+          hl = { sp, big: false, small: false, x: px, z: pz, lat: here.lat, lon: here.lon, name: here.name }; labels.push(hl); }
         labels.forEach(l => { l.home = l.home0 = l === hl; }); drawLabel(hl); addTemps([hl]); }
       const glow = document.createElement('canvas'); glow.width = glow.height = 64; { const x = glow.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
         gr.addColorStop(0, 'rgba(255,214,140,.8)'); gr.addColorStop(.3, 'rgba(255,190,110,.3)'); gr.addColorStop(1, 'rgba(255,170,90,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
@@ -1049,6 +1046,7 @@
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', ev => { const a = ev.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') c.hidden = true;
+          if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); }
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       if (!again){ clearSel(); selP = o; selDraw(); planeRoute(o); }
       c._l = null; c._plane = o; c.hidden = false; const ft = Math.round(o.alt / 100) * 100, m = Math.round(o.alt * .3048 / 10) * 10;
@@ -1162,7 +1160,6 @@
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') hideInfo();
-          if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); }
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       c._l = l; c._plane = null; c.hidden = false;
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
@@ -1327,10 +1324,10 @@
     function goTo(p, force){
       const x = (p.lon - w) / (e - w) * G - half, z = (n - p.lat) / (n - s) * G - half; if (Math.abs(x) > half - 1 || Math.abs(z) > half - 1) return false;
       if (!force && Math.hypot(x, z) > half * .4) return false;   // well off-centre: a better-placed radar may suit it (the caller checks, and flies there)
-      let l = p.exact ? labels.find(q => q.exact && Math.hypot(q.x - x, q.z - z) < .02) : labels.find(q => q.name === p.name && Math.hypot(q.x - x, q.z - z) < 3) || labels.find(q => Math.hypot(q.x - x, q.z - z) < .6);   // exact (precise location): never snap to the town's marker
+      let l = labels.find(q => q.name === p.name && Math.hypot(q.x - x, q.z - z) < 3) || labels.find(q => Math.hypot(q.x - x, q.z - z) < .6);
       if (!l){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, depthTest: false, transparent: true, sizeAttenuation: false, opacity: 0 }));
         sp.center.set(.5, 0); sp.renderOrder = 5; sp.position.set(x, hAt(x, z) + .5, z); scene.add(sp);
-        l = { sp, home: false, home0: false, big: false, small: false, x, z, lat: p.lat, lon: p.lon, name: p.name, exact: !!p.exact }; drawLabel(l); labels.push(l); addTemps([l]); }
+        l = { sp, home: false, home0: false, big: false, small: false, x, z, lat: p.lat, lon: p.lon, name: p.name }; drawLabel(l); labels.push(l); addTemps([l]); }
       setFocus(l); setMode('orbit'); return true;
     }
     function fadeSky(to, secs, wait = 0){ visGo.to = to; visGo.rate = 1 / Math.max(.1, secs); visGo.wait = wait; }
@@ -1374,12 +1371,7 @@
       liveTurn = { from: orbA ?? want, to: orbA + Math.atan2(Math.sin(want - orbA), Math.cos(want - orbA)), t: 0 };
       live.target = live.hd; live.ptarget = live.pitch; live.tilt = false; say('Turn your phone and the view follows. Tap the compass again to stop', 4000);
     }
-    // compass: from where you are (your town, or your exact spot with Precise location on), then the view turns with your phone
-    window.__r3live = setLive;
-    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl) cmpEl.onclick = () => {
-        if (live.on){ setLive(false); return; }
-        try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); } catch {}   // ask inside the tap (iPhone needs that)
-        if (window.r3FromMe) window.r3FromMe(); else setLive(true); }; }
+    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl) cmpEl.onclick = () => setLive(!live.on); }
     // ===== extras: sun and sky, wind, rain arrival, storm tracking, thunder, clip recording =====
     const chipBox = document.getElementById('r3Chips');
     const setChip = (k, html) => { if (!chipBox) return; let c = chipBox.querySelector(`[data-k="${k}"]`); if (!html){ if (c) c.remove(); return; } if (!c){ c = document.createElement('span'); c.dataset.k = k; chipBox.appendChild(c); } c.innerHTML = html; };

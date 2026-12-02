@@ -191,8 +191,9 @@ function paintAcct(){
       <button class="go2" type="submit" ${acctBusy ? 'disabled' : ''}>${acctBusy ? 'One moment…' : make ? 'Create account' : reset ? 'Email me a link' : 'Log in'}</button></form>
       ${make || reset ? '<button class="sec" data-am="in">I have an account: log in</button>' : '<button class="sec" data-am="new">New here? Create an account</button><button class="sec" data-am="reset" style="border:0;background:none;opacity:.8">Forgot password?</button>'}`;
     b.querySelectorAll('[data-am]').forEach(x => { x.onclick = () => { acctMode = x.dataset.am; acctErr = acctMsg = ''; paintAcct(); }; });
-    $('acctForm').onsubmit = async e => { e.preventDefault(); acctBusy = true; acctErr = acctMsg = ''; paintAcct();
-      const email = $('acctEmail') ? $('acctEmail').value.trim() : '', pwEl = $('acctPw'), pw = pwEl ? pwEl.value : '';
+    $('acctForm').onsubmit = async e => { e.preventDefault();
+      const email = $('acctEmail') ? $('acctEmail').value.trim() : '', pwEl = $('acctPw'), pw = pwEl ? pwEl.value : '';   // read before the form redraws
+      acctBusy = true; acctErr = acctMsg = ''; paintAcct();
       try { const c = await sbGet();
         if (make){ const { data, error } = await c.auth.signUp({ email, password: pw, options: { emailRedirectTo: WX_ACCOUNT } }); if (error) throw error;
           if (!data.session){ acctMode = 'in'; acctMsg = 'Nearly there: check your email and tap the link to confirm, then log in here.'; } else toast('Account created'); }

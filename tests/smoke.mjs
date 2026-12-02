@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 const APPS = [
   { name: 'SkyView360 preview', url: 'https://skyview360.github.io/preview/?lat=-37.81&lon=144.96&name=Melbourne', open: null },
+  { name: 'SkyView360 Lab', url: 'https://skyview360.github.io/lab/?lat=-37.81&lon=144.96&name=Melbourne', open: null },
   { name: 'Weather preview', url: 'https://benwintle73.github.io/throttle/weather-dev/', open: async page => page.evaluate(() => go3D()) },
 ];
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

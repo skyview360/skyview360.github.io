@@ -8,3 +8,4 @@
 - 3 Dec 2026: Radar timeline: a play/pause button, and the bar can be dragged or tapped to pick a moment (arrow keys / Home / End with a keyboard; screen readers hear the time and whether it's forecast).
 - 3 Dec 2026: Screen readers hear SkyView's messages (notes, loading steps, errors) and the number of places found on the home search; home results no longer mislabelled as a listbox.
 - 3 Dec 2026: Home screen search on phones: the search box opens right under 'Enter a location', results get room and the screen scrolls instead of running under the footer.
+- 3 Dec 2026: Keyboard: Enter on the 3D view opens the weather card for the town in the middle; Escape closes it and returns to the view. The card is announced as a dialog.

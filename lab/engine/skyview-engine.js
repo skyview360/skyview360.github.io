@@ -1165,7 +1165,9 @@
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') hideInfo();
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
-      c._l = l; c._plane = null; c.hidden = false;
+      c._l = l; c._plane = null; c.hidden = false; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', `Weather for ${l.name}`); c.tabIndex = -1;
+      if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
+      if (townInfo.kb){ townInfo.kb = false; c.focus({ preventScroll: true }); }
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
       const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><h4>${esc(l.name)}</h4>`;
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
@@ -1276,9 +1278,13 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     // keyboard: the 3D view can take focus; arrows turn it, up/down (or + and −) zoom
     el.tabIndex = 0; el.setAttribute('role', 'application'); el.setAttribute('aria-roledescription', '3D map');
-    el.setAttribute('aria-label', '3D view. Left and right arrow keys turn it, up and down arrow keys (or + and −) zoom in and out.');
+    el.setAttribute('aria-label', '3D view. Left and right arrow keys turn it, up and down arrow keys (or + and −) zoom in and out, Enter shows the weather for the town in the middle.');
     el.addEventListener('keydown', ev => {
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return; const k = ev.key;
+      if (k === 'Escape'){ const c = document.getElementById('r3Info'); if (c && !c.hidden){ ev.preventDefault(); hideInfo(); } hidePop(); return; }
+      if (k === 'Enter'){   // details for the town in the middle of the view
+        ev.preventDefault(); const l = labels.find(isFocus) || labels.filter(q => q.sp.visible).sort((a, b) => Math.hypot(a.x - fc.x, a.z - fc.z) - Math.hypot(b.x - fc.x, b.z - fc.z))[0];
+        if (l){ townInfo.kb = true; townInfo(l); } return; }
       const turn = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, zin = k === 'ArrowUp' || k === '+' || k === '=', zout = k === 'ArrowDown' || k === '-' || k === '_';
       if (!turn && !zin && !zout) return; ev.preventDefault(); if (live.on) setLive(false); hidePop();
       if (mode === 'map') resumeOrbit(); if (mode !== 'orbit') return;

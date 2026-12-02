@@ -1260,8 +1260,8 @@
     let altT = 0;
     function tickAlt(dt){ if (!hts || (altT += dt) < .2) return; altT = 0;
       hts.querySelectorAll('button').forEach(b => { const live = b.classList.contains('on'); htLabel(b, live ? altM(cam.position.y) : Math.round(HTS[b.dataset.h][1] / TOP * 2000 / 50) * 50); }); }
-    function setHeight(k){ const v = HTS[k]; if (!v) return; orb.follow = true; orb.tR = v[0]; orb.tY = v[1]; hts.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.h === k)); }
-    if (hts){ hts.onclick = null; hts.onpointerdown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); setHeight(b.dataset.h); } }; setHeight((hts.querySelector('.on') || {}).dataset?.h || 'mid'); }
+    function setHeight(k){ const v = HTS[k]; if (!v) return; orb.follow = true; orb.tR = v[0]; orb.tY = v[1]; hts.querySelectorAll('button').forEach(b => { const on = b.dataset.h === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+    if (hts){ hts.onclick = e => { const b = e.target.closest('button'); if (b && e.detail === 0) setHeight(b.dataset.h); }; hts.onpointerdown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); setHeight(b.dataset.h); } }; setHeight((hts.querySelector('.on') || {}).dataset?.h || 'mid'); }
     function zoomOrbit(f){ const g = orb.follow ? hAt(fc.x, fc.z) : hAt(orb.x, orb.z), R2 = Math.max(.03, Math.min(90, orb.R * f)), k = R2 / orb.R;
       orb.R = orb.tR = R2; orb.Y = orb.tY = g + Math.max(.015, Math.min(120, (orb.Y - g) * k)); }
     // let go and it goes straight back to circling, around whatever you were looking at, at the height you left it
@@ -1273,6 +1273,18 @@
     const up = ev => { if (downAt && performance.now() - downAt[2] < 500) tapAt(ev.clientX, ev.clientY); downAt = null; pts.delete(ev.pointerId); prev2 = null; if (!pts.size){ if (window.r3Auto === false) orb.spin = 0;   // auto-rotate off: it only moves while you're touching it
       else if (mode === 'orbit' && orbVel.t && performance.now() - orbVel.t < 120) orb.spinT = Math.max(-.45, Math.min(.45, orbVel.v * .5)); orbVel.v = 0; orbVel.t = 0; resumeOrbit(); } };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    // keyboard: the 3D view can take focus; arrows turn it, up/down (or + and −) zoom
+    el.tabIndex = 0; el.setAttribute('role', 'application'); el.setAttribute('aria-roledescription', '3D map');
+    el.setAttribute('aria-label', '3D view. Left and right arrow keys turn it, up and down arrow keys (or + and −) zoom in and out.');
+    el.addEventListener('keydown', ev => {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return; const k = ev.key;
+      const turn = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, zin = k === 'ArrowUp' || k === '+' || k === '=', zout = k === 'ArrowDown' || k === '-' || k === '_';
+      if (!turn && !zin && !zout) return; ev.preventDefault(); if (live.on) setLive(false); hidePop();
+      if (mode === 'map') resumeOrbit(); if (mode !== 'orbit') return;
+      if (turn){ orbA = (orbA ?? 0) + turn * (ev.shiftKey ? .45 : .15); orb.spin = 0; }
+      else zoomOrbit(zin ? .82 : 1.22);
+      lastMove = performance.now();
+    });
     el.addEventListener('wheel', ev => { ev.preventDefault(); if (mode === 'stand'){ standGrab(); standWalk(-ev.deltaY * .0008); return; } if (mode === 'orbit'){ zoomOrbit(Math.exp(ev.deltaY * .002)); lastMove = performance.now(); return; } if (mode !== 'map') setMode('map'); dist = Math.max(minDist(), Math.min(160, dist * Math.exp(ev.deltaY * .002))); }, { passive: false });
     function mapCam(dt){
       if (glide){ const k2 = 1 - Math.exp(-dt * 3); tgt.x += (glide.x - tgt.x) * k2; tgt.z += (glide.z - tgt.z) * k2; dist += (glide.d - dist) * k2; if (Math.hypot(glide.x - tgt.x, glide.z - tgt.z) < .05) glide = null; }
@@ -1377,7 +1389,7 @@
     const say = (t, ms = 3000) => { const note = document.getElementById('r3Note'); note.textContent = t; note.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { note.style.display = 'none'; }, ms); };
     async function setLive(on){
       const cmpEl = document.getElementById('r3Cmp');
-      if (!on){ live.on = false; live.target = null; live.ptarget = null; live.tilt = false; liveTurn = null; orb.spinT = .12; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); cmpEl && cmpEl.classList.remove('live'); return; }
+      if (!on){ live.on = false; live.target = null; live.ptarget = null; live.tilt = false; liveTurn = null; orb.spinT = .12; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); cmpEl && cmpEl.classList.remove('live'); cmpEl && cmpEl.setAttribute('aria-pressed', 'false'); return; }
       try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function'){ const p2 = await DeviceOrientationEvent.requestPermission(); if (p2 !== 'granted') throw 0; } }
       catch { say('Motion access is needed — allow it in Settings › Safari › Motion & Orientation', 4500); return; }
       // read the phone for a moment and average, so a wobbly hand or a jumpy compass doesn't throw it off
@@ -1387,13 +1399,13 @@
       if (!sm.h.length){ removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); say('This phone isn’t giving a compass reading'); return; }
       const sx = sm.h.reduce((a2, h) => a2 + Math.sin(h), 0), cx3 = sm.h.reduce((a2, h) => a2 + Math.cos(h), 0); live.hd = Math.atan2(sx, cx3);
       const beta = sm.b.length ? sm.b.slice().sort((p, q) => p - q)[sm.b.length >> 1] : 90; live.pitch = Math.max(-.6, Math.min(1.2, (beta - 90) * Math.PI / 180));
-      live.on = true; cmpEl && cmpEl.classList.add('live');
+      live.on = true; cmpEl && cmpEl.classList.add('live'); cmpEl && cmpEl.setAttribute('aria-pressed', 'true');
       if (mode !== 'orbit') setMode('orbit'); orb.follow = true; orb.spinT = 0; orb.spin = 0;
       const want = Math.atan2(Math.cos(live.hd), -Math.sin(live.hd));   // camera sits behind the town, looking across it the way you face
       liveTurn = { from: orbA ?? want, to: orbA + Math.atan2(Math.sin(want - orbA), Math.cos(want - orbA)), t: 0 };
       live.target = live.hd; live.ptarget = live.pitch; live.tilt = false; say('Turn your phone and the view follows. Tap the compass again to stop', 4000);
     }
-    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl) cmpEl.onclick = () => setLive(!live.on); }
+    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl){ cmpEl.onclick = () => setLive(!live.on); cmpEl.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); setLive(!live.on); } }; } }
     // ===== extras: sun and sky, wind, rain arrival, storm tracking, thunder, clip recording =====
     const chipBox = document.getElementById('r3Chips');
     const setChip = (k, html) => { if (!chipBox) return; let c = chipBox.querySelector(`[data-k="${k}"]`); if (!html){ if (c) c.remove(); return; } if (!c){ c = document.createElement('span'); c.dataset.k = k; chipBox.appendChild(c); } c.innerHTML = html; };
@@ -1438,7 +1450,7 @@
     let sunV = new THREE.Vector3(0, 1, 0), moonV = new THREE.Vector3(0, -1, 0);
     const cmp = document.getElementById('r3Cmp'), dial = cmp && cmp.querySelector('.r3-dial'), cmpTxt = cmp && cmp.querySelector('b'); let lastHd = 999;
     function tickCompass(){ if (!cmp) return; const f = look.clone().sub(cam.position), hd = (Math.atan2(f.x, -f.z) * 180 / Math.PI + 360) % 360;   // which way the camera faces (0 = north)
-      if (Math.abs(hd - lastHd) < .5) return; lastHd = hd; dial.style.transform = `rotate(${-hd}deg)`; dial.style.setProperty('--hd', hd + 'deg'); cmpTxt.textContent = ['N','NE','E','SE','S','SW','W','NW'][Math.round(hd / 45) % 8]; }
+      if (Math.abs(hd - lastHd) < .5) return; lastHd = hd; dial.style.transform = `rotate(${-hd}deg)`; dial.style.setProperty('--hd', hd + 'deg'); const c8 = ['N','NE','E','SE','S','SW','W','NW'][Math.round(hd / 45) % 8]; if (cmpTxt.textContent !== c8){ cmpTxt.textContent = c8; cmp.setAttribute('aria-label', `Compass: facing ${['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(hd / 45) % 8]}. Turn the view to face the way your phone points`); } }
     function placeOrbs(){ tickCompass(); realSky.position.copy(cam.position); realSky.cycle(performance.now() / 1000);
       // shown in their true compass direction, with height in the sky squeezed down so they sit in view as you circle
       const low = v => { const el = Math.asin(Math.max(-1, Math.min(1, v.y))), e2 = el > 0 && !live.on ? el * .42 : el, h = Math.hypot(v.x, v.z) || 1; return new THREE.Vector3(v.x / h * Math.cos(e2), Math.sin(e2), v.z / h * Math.cos(e2)); };

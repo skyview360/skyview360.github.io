@@ -1,3 +1,4 @@
 # SkyView360 Lab changes
 
 - 3 Dec 2026: Lab created as a copy of shell/ + engine/next (engine 1.2.2+).
+- 3 Dec 2026: Keyboard + screen reader: the 3D view takes focus (arrows turn, up/down or +/− zoom, Shift for bigger turns); height buttons work with Enter/Space and announce which is selected; compass is a real button that announces the direction you're facing; speed and viewing-mode buttons announce their state.

@@ -46,7 +46,7 @@
     <p class="r3-set-help" style="margin-top:-4px!important">Off: the view only turns while you drag it, and stops when you let go.</p>
     <h6>Viewing mode</h6><div class="r3-lm-modes" id="r3ModeList"></div>
     <h6>More</h6><div class="r3-set-row"><button class="r3-sbtn r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Record a clip</span></button><button class="r3-sbtn r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg><span>Thunder sound</span></button><label class="r3-sbtn r3-gfxw"><span>Graphics</span><button class="r3-gfx" id="r3Gfx" aria-label="Graphics quality"></button></label></div>
-    <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way. Lightning is drawn from heavy radar rain, not detected strikes.</p>
+    <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way. With a keyboard: Tab to the view, then arrow keys turn and zoom. Lightning is drawn from heavy radar rain, not detected strikes.</p>
     <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
     <p id="r3Credit" hidden></p>
     <button class="r3-exit r3-acctb" id="r3Acct" hidden></button>
@@ -54,12 +54,12 @@
   </div>
   <button class="r3-cinex" id="r3CineX" hidden>Show controls</button>
   <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step">Starting…</span><em id="r3Err"></em></div>
-  <div class="r3-cmp" id="r3Cmp" aria-label="Compass"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
+  <div class="r3-cmp" id="r3Cmp" role="button" tabindex="0" aria-pressed="false" aria-label="Compass. Turn the view to face the way your phone points"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
   <div class="r3-storm" id="r3Storm" hidden></div>
   <div class="r3-bot">
     <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
     <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
-    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts"><button data-h="low">Low</button><button data-h="mid" class="on">Medium</button><button data-h="high">High</button><button data-h="max">Max</button></div></div>
+    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts" role="group" aria-label="View height"><button data-h="low" aria-pressed="false">Low</button><button data-h="mid" class="on" aria-pressed="true">Medium</button><button data-h="high" aria-pressed="false">High</button><button data-h="max" aria-pressed="false">Max</button></div></div>
   </div>
 </div>`;
   function mount(host){
@@ -239,14 +239,14 @@
       cine: ['🎬', 'Cinematic', { rain: true, clouds: true, labels: false, wind: false }, null] };
     window.r3Layers = Object.assign({ rain: true, clouds: true, temps: true, labels: true, wind: true }, store.get('wx_r3_layers', {}) || {});
     const layMenu = () => { const cur = store.get('wx_r3_mode', '');
-      $('r3ModeList').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join(''); };
+      $('r3ModeList').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}"><span>${m[0]}</span>${m[1]}</button>`).join(''); };
     const togPaint = () => document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { const on = window.r3Layers[b.dataset.tg] !== false; b.setAttribute('aria-pressed', String(on)); b.querySelector('em').textContent = on ? 'On' : 'Off'; });
     const setLayer = (k, on) => { window.r3Layers[k] = on; store.set('wx_r3_layers', window.r3Layers); if (k === 'temps' && window.r3RedrawLabels) window.r3RedrawLabels(); togPaint(); };
     document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { b.onclick = e => { e.stopPropagation(); const k = b.dataset.tg; setLayer(k, window.r3Layers[k] === false); store.set('wx_r3_mode', ''); layMenu(); }; });
     setTimeout(togPaint, 0);
     window.r3Auto = store.get('wx_r3_auto', true) !== false; window.r3Speed = +store.get('wx_r3_speed', 1) || 1;
     const rotPaint = () => { const b = $('r3AutoBtn'); b.setAttribute('aria-pressed', String(window.r3Auto)); b.querySelector('em').textContent = window.r3Auto ? 'On' : 'Off';
-      document.querySelectorAll('[data-sp2]').forEach(x => { x.classList.toggle('on', +x.dataset.sp2 === window.r3Speed); x.disabled = !window.r3Auto; }); };
+      document.querySelectorAll('[data-sp2]').forEach(x => { x.classList.toggle('on', +x.dataset.sp2 === window.r3Speed); x.setAttribute('aria-pressed', String(+x.dataset.sp2 === window.r3Speed)); x.disabled = !window.r3Auto; }); };
     $('r3AutoBtn').onclick = e => { e.stopPropagation(); window.r3Auto = !window.r3Auto; store.set('wx_r3_auto', window.r3Auto); if (window.r3Auto && window.r3Hold){ window.r3Hold = false; holdBtn(); } rotPaint(); };
     document.querySelectorAll('[data-sp2]').forEach(x => { x.onclick = e => { e.stopPropagation(); window.r3Speed = +x.dataset.sp2; store.set('wx_r3_speed', window.r3Speed); rotPaint(); }; });
     rotPaint();

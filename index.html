@@ -71,7 +71,6 @@
   <p>The live rain radar, real satellite clouds and planes in the sky, in 3D over the real landscape. Anywhere in the world.</p>
   <div class="acts">
     <button class="go" id="goBtn">Open SkyView<small id="lastName"></small></button>
-    <button id="locBtn">Use my location</button>
     <button id="findBtn" aria-expanded="false">Enter a location</button>
     <button class="acct-home" id="acctBtn">Log in or create account<small>Save your favourites and settings</small></button>
     <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes" role="listbox"></div></form>
@@ -102,10 +101,17 @@ const $ = id => document.getElementById(id);
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
 const status = t => { $('st').textContent = t || ''; };
 function loadOnce(tag, attrs){ return new Promise((ok, bad) => { if (document.querySelector(`[data-lib="${attrs['data-lib']}"]`)) return ok(); const el = document.createElement(tag); Object.assign(el, attrs); el.setAttribute('data-lib', attrs['data-lib']); el.onload = ok; el.onerror = bad; document.head.appendChild(el); }); }
+async function osmName(lat, lon){   // backup place names: OpenStreetMap Nominatim (light use, attributed in Sources)
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
+  try { const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`, { signal: ac.signal })).json();
+    const a = j.address || {}, name = a.suburb || a.town || a.city || a.village || a.hamlet || a.municipality || a.county;
+    if (name) return { name, sub: [a.state, a.country].filter(Boolean).filter(x => x !== name).join(', ') }; } catch {} finally { clearTimeout(t); }
+  return null;
+}
 async function placeName(lat, lon){
-  try { const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)).json();
+  try { const ac = new AbortController(); setTimeout(() => ac.abort(), 4000); const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`, { signal: ac.signal })).json();
     const name = j.locality || j.city || j.principalSubdivision; if (name) return { name, sub: [j.principalSubdivision, j.countryName].filter(Boolean).filter(x => x !== name).join(', ') }; } catch {}
-  return { name: 'My location', sub: `${lat.toFixed(2)}, ${lon.toFixed(2)}` };
+  return (await osmName(lat, lon)) || { name: 'My location', sub: `${lat.toFixed(2)}, ${lon.toFixed(2)}` };
 }
 let favs = store.get('wx_saved', []);
 let svP = null;
@@ -142,7 +148,7 @@ function locate(){
     () => { status(''); toast('Couldn’t get your location, showing your last place'); openAt(store.get('last', DEFAULT_PLACE)); }, { timeout: 10000, maximumAge: 600000 });
 }
 $('goBtn').onclick = () => openAt(store.get('last', DEFAULT_PLACE));
-$('locBtn').onclick = locate;
+
 
 /* ---------- account: the Weather app's login (Supabase), so favourites and recent searches are the same in both apps.
    Only SkyView's own keys are touched in the shared profile (weather_profiles.data); everything else the Weather app keeps is left as it is. ---------- */

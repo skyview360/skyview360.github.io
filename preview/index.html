@@ -49,8 +49,8 @@
   .toast.show{opacity:1}
 
   /* account: the same login as the Weather app; favourite places sync between the two */
-  .acct-btn{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:16px;z-index:5;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:#fff;font:600 14px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
-  body.sv-on .acct-btn{display:none}
+  .acct-home{flex-direction:column;gap:2px!important}.acct-home small{font-size:12px;font-weight:500;opacity:.75}
+  .acct-btnx{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:16px;z-index:5;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:#fff;font:600 14px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
   .acct{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
   .acct[hidden]{display:none}
   .acct-in{width:min(400px,100%);background:#141B2E;border:1px solid var(--line);border-radius:22px;padding:18px;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -73,13 +73,13 @@
     <button class="go" id="goBtn">Open SkyView<small id="lastName"></small></button>
     <button id="locBtn">Use my location</button>
     <button id="findBtn" aria-expanded="false">Enter a location</button>
+    <button class="acct-home" id="acctBtn">Log in or create account<small>Save your favourites and settings</small></button>
     <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes" role="listbox"></div></form>
   </div>
   <div class="spin" aria-hidden="true"></div>
   <div class="st" id="st" role="status" aria-live="polite"></div>
   <div class="ver" id="ver"></div>
 </main>
-<button class="acct-btn" id="acctBtn" aria-label="Account">Sign in</button>
 <div class="acct" id="acct" hidden role="dialog" aria-label="Account"><div class="acct-in">
   <div class="acct-h"><b>Account</b><button class="acct-x" id="acctClose">Done</button></div>
   <div id="acctBody"></div>
@@ -96,7 +96,7 @@ const DEFAULT_PLACE = { name: 'Melbourne', sub: 'Victoria, Australia', lat: -37.
 const NS = CHANNEL === 'next' ? 'svp.' : 'sv.';   // the preview keeps its own settings
 const store = {
   get(k, d){ try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v){ try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} if (k === 'wx_r3_recent' && typeof syncSoon === 'function') syncSoon(); }
+  set(k, v){ try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} if ((k === 'wx_r3_recent' || /^wx_r3_|^wx_planes$/.test(k)) && typeof syncSoon === 'function') syncSoon(); }
 };
 const $ = id => document.getElementById(id);
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -120,7 +120,7 @@ function skyview(){
     SkyView.mount({
       store, supabaseUrl: SB_URL, placeName,
       favs: () => favs, favsChanged: () => { store.set('wx_saved', favs); syncSoon(); },
-      account: { label: () => user ? `Account · ${user.email}` : 'Sign in to sync favourites', open: () => openAcct() },
+      account: { label: () => user ? `Account · ${user.email}` : 'Log in or create account', open: () => openAcct() },
       openWeather: p => { window.open(`https://benwintle73.github.io/throttle/weather/?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}&name=${encodeURIComponent(p.name || '')}`, '_blank', 'noopener'); },
       onMount: el => { new MutationObserver(() => { const on = el.classList.contains('open'); document.body.classList.toggle('sv-on', on); try { if (on) sessionStorage.setItem('sv_open', JSON.stringify(store.get('last', DEFAULT_PLACE))); else sessionStorage.removeItem('sv_open'); } catch {} if (!on){ status(''); document.body.classList.remove('booting'); } }).observe(el, { attributes: true, attributeFilter: ['class'] }); }   // remembered for this tab, so a reload goes straight back in
     });
@@ -148,7 +148,7 @@ $('locBtn').onclick = locate;
    Only SkyView's own keys are touched in the shared profile (weather_profiles.data); everything else the Weather app keeps is left as it is. ---------- */
 const SB_KEY = 'sb_publishable_1bZLkfdxFTM4w3SWqPklDw_l3leLxxl';   // public key (row-level security protects each account's data)
 const WX_ACCOUNT = 'https://benwintle73.github.io/throttle/weather/';
-let sb = null, user = null, acctErr = '', acctBusy = false, syncT = 0;
+let sb = null, user = null, acctErr = '', acctMsg = '', acctMode = 'in', acctBusy = false, syncT = 0;
 const sameP = (a, b) => a && b && Math.abs(a.lat - b.lat) < .01 && Math.abs(a.lon - b.lon) < .01;
 async function sbGet(){
   if (sb) return sb;
@@ -162,33 +162,43 @@ async function pull(){
   const { data, error } = await sb.from('weather_profiles').select('data').eq('user_id', user.id).maybeSingle(); if (error) throw error;
   const r = (data && data.data) || {};
   const rf = r.wx_saved || [], lf = favs; favs = [...rf, ...lf.filter(p => !rf.some(q => sameP(p, q)))]; store.set('wx_saved', favs);
+  SV_SET.forEach(k => { if (r[k] !== undefined && store.get(k, undefined) === undefined) store.set(k, r[k]); });   // settings: this device's own choice wins; a new device takes the account's
   const rr = r.wx_r3_recent || [], lr = store.get('wx_r3_recent', []) || []; store.set('wx_r3_recent', [...lr, ...rr.filter(p => !lr.some(q => sameP(p, q)))].slice(0, 12));
   await push();
 }
 async function push(){
   if (!sb || !user) return;
   const { data, error } = await sb.from('weather_profiles').select('data').eq('user_id', user.id).maybeSingle(); if (error) throw error;
-  const d = Object.assign({}, (data && data.data) || {}, { wx_saved: favs, wx_r3_recent: store.get('wx_r3_recent', []) || [] });
+  const d = Object.assign({}, (data && data.data) || {}, { wx_saved: favs, wx_r3_recent: store.get('wx_r3_recent', []) || [] }, svSettings());
   const { error: e2 } = await sb.from('weather_profiles').upsert({ user_id: user.id, data: d, updated_at: new Date().toISOString() }); if (e2) throw e2;
   store.set('lastsync', Date.now()); paintAcct();
 }
+const SV_SET = ['wx_r3_layers', 'wx_r3_auto', 'wx_r3_speed', 'wx_planes', 'wx_r3_mode'];   // SkyView settings that follow your account
+function svSettings(){ const o = {}; SV_SET.forEach(k => { const v = store.get(k, undefined); if (v !== undefined) o[k] = v; }); return o; }
 function syncSoon(){ if (!user) return; clearTimeout(syncT); syncT = setTimeout(() => push().catch(() => {}), 1200); }
 function paintAcct(){
-  $('acctBtn').textContent = user ? 'Account' : 'Sign in';
+  $('acctBtn').innerHTML = user ? `Account<small>Signed in · favourites and settings sync</small>` : 'Log in or create account<small>Save your favourites and settings</small>';
   const b = $('acctBody'); if (!b) return; const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   if (user){ const ls = store.get('lastsync', 0);
-    b.innerHTML = `<p>Signed in as <b>${esc(user.email)}</b>. Your favourite places and recent searches sync with the Weather app.</p><p style="opacity:.65;font-size:12.5px">${ls ? 'Last synced ' + new Date(ls).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }) : 'Not synced yet'}</p>
-      <button class="go2" id="acctSync">Sync now</button><button class="sec" id="acctOut">Sign out</button>`;
+    b.innerHTML = `<p>Logged in as <b>${esc(user.email)}</b>. Your favourite places, recent searches and SkyView settings are saved to your account and shared with the Weather app.</p><p style="opacity:.65;font-size:12.5px">${ls ? 'Last synced ' + new Date(ls).toLocaleString('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }) : 'Not synced yet'}</p>
+      <button class="go2" id="acctSync">Sync now</button><button class="sec" id="acctOut">Log out</button>`;
     $('acctSync').onclick = async () => { try { await pull(); toast('Synced'); } catch { toast('Couldn’t sync right now'); } };
-    $('acctOut').onclick = async () => { try { await sb.auth.signOut(); } catch {} user = null; paintAcct(); toast('Signed out'); };
+    $('acctOut').onclick = async () => { try { await sb.auth.signOut(); } catch {} user = null; paintAcct(); toast('Logged out'); };
   } else {
-    b.innerHTML = `<p>Use your Weather app account. Your favourite places then follow you between Weather and SkyView360.</p>${acctErr ? `<p class="err">${esc(acctErr)}</p>` : ''}
-      <form id="acctForm" autocomplete="on"><input id="acctEmail" type="email" placeholder="Email" autocomplete="username" required><input id="acctPw" type="password" placeholder="Password" autocomplete="current-password" required>
-      <button class="go2" type="submit" ${acctBusy ? 'disabled' : ''}>${acctBusy ? 'Signing in…' : 'Sign in'}</button></form>
-      <p style="margin:12px 0 0;font-size:13px">New, or forgot your password? <a href="${WX_ACCOUNT}" target="_blank" rel="noopener">Do that in the Weather app</a> (tap the person icon), then sign in here.</p>`;
-    $('acctForm').onsubmit = async e => { e.preventDefault(); acctBusy = true; acctErr = ''; paintAcct();
-      try { const c = await sbGet(); const { error } = await c.auth.signInWithPassword({ email: $('acctEmail').value.trim(), password: $('acctPw').value }); if (error) throw error; toast('Signed in'); }
-      catch (er) { acctErr = /invalid/i.test(er && er.message || '') ? 'That email and password don’t match an account.' : 'Couldn’t sign in right now. Check your connection.'; }
+    const make = acctMode === 'new', reset = acctMode === 'reset';
+    b.innerHTML = `<p>${make ? 'Create an account to keep your favourite places and settings, on every device. The same account works in the Weather app.' : reset ? 'We’ll email you a link to set a new password.' : 'Log in to keep your favourite places and settings. Same account as the Weather app.'}</p>${acctErr ? `<p class="err">${esc(acctErr)}</p>` : ''}${acctMsg ? `<p>${esc(acctMsg)}</p>` : ''}
+      <form id="acctForm" autocomplete="on"><input id="acctEmail" type="email" placeholder="Email" autocomplete="username" required>${reset ? '' : `<input id="acctPw" type="password" placeholder="${make ? 'Choose a password (8+ characters)' : 'Password'}" autocomplete="${make ? 'new-password' : 'current-password'}" minlength="${make ? 8 : 1}" required>`}
+      <button class="go2" type="submit" ${acctBusy ? 'disabled' : ''}>${acctBusy ? 'One moment…' : make ? 'Create account' : reset ? 'Email me a link' : 'Log in'}</button></form>
+      ${make || reset ? '<button class="sec" data-am="in">I have an account: log in</button>' : '<button class="sec" data-am="new">New here? Create an account</button><button class="sec" data-am="reset" style="border:0;background:none;opacity:.8">Forgot password?</button>'}`;
+    b.querySelectorAll('[data-am]').forEach(x => { x.onclick = () => { acctMode = x.dataset.am; acctErr = acctMsg = ''; paintAcct(); }; });
+    $('acctForm').onsubmit = async e => { e.preventDefault(); acctBusy = true; acctErr = acctMsg = ''; paintAcct();
+      const email = $('acctEmail') ? $('acctEmail').value.trim() : '', pwEl = $('acctPw'), pw = pwEl ? pwEl.value : '';
+      try { const c = await sbGet();
+        if (make){ const { data, error } = await c.auth.signUp({ email, password: pw, options: { emailRedirectTo: WX_ACCOUNT } }); if (error) throw error;
+          if (!data.session){ acctMode = 'in'; acctMsg = 'Nearly there: check your email and tap the link to confirm, then log in here.'; } else toast('Account created'); }
+        else if (reset){ const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: WX_ACCOUNT }); if (error) throw error; acctMode = 'in'; acctMsg = 'Check your email for the link (it opens the Weather app to set the new password), then log in here.'; }
+        else { const { error } = await c.auth.signInWithPassword({ email, password: pw }); if (error) throw error; toast('Logged in'); } }
+      catch (er) { const m = (er && er.message) || ''; acctErr = /invalid login|invalid credentials/i.test(m) ? 'That email and password don’t match an account.' : /already registered|already exists/i.test(m) ? 'There’s already an account with that email: log in instead.' : /password/i.test(m) ? m : 'Couldn’t do that right now. Check your connection and try again.'; }
       acctBusy = false; paintAcct(); };
   }
 }

@@ -1261,7 +1261,10 @@
     let skipF = false; const loop = now => { raf = requestAnimationFrame(loop); if (gfx === 'battery' && (skipF = !skipF)) return; try { loopBody(now); } catch (err) { r3Report(err); } };   // battery: every other frame (about 30 fps)   // a fault in one frame is reported on screen, and the view keeps going
     const loopBody = now => {
       const dt = Math.min(.05, (now - last) / 1000); last = now;
-      { const on = !!window.r3Ring; if (ringMesh) ringMesh.visible = on; for (const m3 of edgeTexts) m3.visible = on; }   // the radar's edge ring: off unless you turn it on
+      { const on = !!window.r3Ring; if (ringMesh) ringMesh.visible = on; for (const m3 of edgeTexts) m3.visible = on; }
+      { const Ly = window.r3Layers || {}, set = (o, on, dflt) => { if (!o) return; if (!on){ o.visible = false; o._lyOff = true; } else if (o._lyOff){ o.visible = dflt; o._lyOff = false; } };   // layer switches from the Layers panel
+        set(rain, Ly.rain !== false, true); set(clouds, Ly.clouds !== false, !volMesh); set(sheet, Ly.clouds !== false, true); set(wLines, Ly.wind !== false, true);
+        if (Ly.labels === false){ labels.forEach(l => { l.sp.visible = false; }); labels._off = true; } else if (labels._off){ labels.forEach(l => { l.sp.visible = !l.gone; }); labels._off = false; } }   // the radar's edge ring: off unless you turn it on
       for (const m3 of edgeTexts){ const dd = cam.position.distanceTo(m3.geometry.boundingSphere ? m3.geometry.boundingSphere.center : (m3.geometry.computeBoundingSphere(), m3.geometry.boundingSphere.center)); const ta = Math.atan2(fc.z, fc.x), da = Math.abs(Math.atan2(Math.sin(m3.userData.mid - ta), Math.cos(m3.userData.mid - ta))), near = Math.hypot(fc.x, fc.z) > half * .6 ? Math.min(1, Math.max(0, (da - .35) / .2)) : 1;
         m3.material.opacity = Math.max(0, Math.min(1, (dd - 6) / 10)) * near;   // fades out when you're right up against it, or when it would sit on top of your town
         const out = cam.position.x * Math.cos(m3.userData.mid) + cam.position.z * Math.sin(m3.userData.mid) > half - 1.6, fl = out ? -1 : 1; if (m3.material.map.repeat.x !== fl){ m3.material.map.repeat.x = fl; m3.material.map.offset.x = out ? 1 : 0; } }

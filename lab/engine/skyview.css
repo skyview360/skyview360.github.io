@@ -255,3 +255,6 @@
 .r3tl-pp svg{width:13px;height:13px}
 .r3tl i#r3TlI{pointer-events:auto;cursor:pointer;touch-action:none;border:10px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box;margin:-10px 0;box-sizing:content-box}
 .r3tl i#r3TlI:focus{outline:none}.r3tl i#r3TlI:focus-visible{box-shadow:0 0 0 2px #8FCBFF}
+.r3tl i#r3TlI{flex:1 1 auto;width:auto;min-width:44px;max-width:150px}
+.r3tl em{min-width:66px;text-align:center}   /* fixed width: the bar no longer jumps as the tag changes Past / Now / Forecast */
+@media (max-width:440px){ .r3tl{gap:6px}.r3tl>span{font-size:11.5px}.r3tl em{font-size:10px;padding:2px 5px;letter-spacing:.3px;min-width:62px}.r3tl-pp{width:24px;height:24px} }

@@ -238,3 +238,10 @@
 /* holding a finger on the map shouldn't select text or pop up Copy / Look Up */
 .r3,.r3 *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 .r3 input,.r3 textarea{-webkit-user-select:text!important;user-select:text!important}
+/* town card: where the numbers come from, and how sure the forecast is */
+.r3-info-src{display:flex;flex-direction:column;gap:4px;margin:8px 0 2px;font-size:12px;opacity:.9;line-height:1.45}
+.r3-tag{display:inline-block;font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:2px 6px;border-radius:6px;margin-right:6px;vertical-align:1px}
+.r3-tag.obs{background:rgba(123,224,160,.22);color:#9DF2BD}.r3-tag.mod{background:rgba(140,190,255,.2);color:#B9D7FF}.r3-tag.fc{background:rgba(199,112,255,.2);color:#E2B8FF}
+.r3-cf{display:inline-flex;align-items:flex-end;gap:2px;height:9px;margin:0 2px;font-style:normal;vertical-align:0}
+.r3-cf b{display:block;width:3px;border-radius:1px;background:rgba(255,255,255,.28)}.r3-cf b:nth-child(1){height:4px}.r3-cf b:nth-child(2){height:6.5px}.r3-cf b:nth-child(3){height:9px}
+.r3-cf3 b{background:#7BE0A0}.r3-cf2 b:nth-child(-n+2){background:#FFD37A}.r3-cf1 b:nth-child(1){background:#FF8A8A}

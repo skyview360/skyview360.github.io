@@ -1185,7 +1185,26 @@
           <div><small>UV now</small><b>${Math.round(cu.uv_index ?? 0)}</b><span>${(cu.uv_index ?? 0) >= 8 ? 'very high' : (cu.uv_index ?? 0) >= 6 ? 'high' : (cu.uv_index ?? 0) >= 3 ? 'moderate' : 'low'}</span></div>
           <div><small>Sunrise</small><b>${hm(d.sunrise[0])}</b></div><div><small>Sunset</small><b>${hm(d.sunset[0])}</b></div>
         </div><div class="r3-info-hrs">${hrs}</div>
+        <div class="r3-info-src" id="r3InfoSrc"><span><i class="r3-tag mod">Model</i>for this spot · updated ${Math.max(0, Math.round((Date.now() - l.wx.at) / 60e3)) || 'just'}${Math.round((Date.now() - l.wx.at) / 60e3) ? ' min ago' : ' now'}</span></div>
         <div class="r3-pop-b"><button data-a="wx">Full forecast</button><button data-a="x">Close</button></div>`;
+      infoExtras(l, c);
+    }
+    // the town card's extras: the nearest real station reading (observed) and how sure the forecast is (5 weather models compared)
+    async function infoExtras(l, c){
+      const SB = 'https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/';
+      const obsP = l.obs && Date.now() - l.obs.at < 10 * 60e3 ? Promise.resolve(l.obs.v) : fetch(`${SB}weather-obs?lat=${l.lat.toFixed(3)}&lon=${l.lon.toFixed(3)}`).then(r => r.ok ? r.json() : null).then(v => { l.obs = { at: Date.now(), v }; return v; }).catch(() => null);
+      const M = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'gem_seamless', 'ukmo_seamless'];
+      const cfP = omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${l.lat.toFixed(2)}&longitude=${l.lon.toFixed(2)}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=${M.join(',')}&timezone=auto&forecast_days=3`, 3 * 3600e3).catch(() => null);
+      const [o, cf] = await Promise.all([obsP, cfP]); if (c._l !== l || c.hidden) return; const box = c.querySelector('#r3InfoSrc'); if (!box) return;
+      let html = '';
+      if (o && !o.none && o.temp != null){ const tz = l.wx && l.wx.j && l.wx.j.timezone; let at = ''; try { at = new Date(o.time).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: tz || undefined }); } catch {}
+        html += `<span title="${esc(o.source || '')}"><i class="r3-tag obs">Observed</i>${(+o.temp).toFixed(1)}° at ${esc(o.name)}${o.km >= 2 ? ` (${o.km} km)` : ''}${at ? ' · ' + at : ''}</span>`; }
+      if (cf && cf.daily){ const dy = cf.daily, lv = i => { const hi = [], lo = [], rn = []; M.forEach(m => { const a = dy['temperature_2m_max_' + m], b = dy['temperature_2m_min_' + m], r = dy['precipitation_sum_' + m]; if (a && a[i] != null) hi.push(a[i]); if (b && b[i] != null) lo.push(b[i]); if (r && r[i] != null) rn.push(r[i]); });
+          if (hi.length < 3) return 0; const sp = v => Math.max(...v) - Math.min(...v), wet = rn.filter(v => v >= 1).length, ag = rn.length ? Math.max(wet, rn.length - wet) / rn.length : 1, tS = Math.max(sp(hi), lo.length >= 3 ? sp(lo) : 0);
+          return tS <= 3 && ag >= .8 ? 3 : tS > 6 || ag < .6 ? 1 : 2; };
+        const W = { 3: 'confident', 2: 'fairly sure', 1: 'could change' }, bars = v => `<i class="r3-cf r3-cf${v}"><b></b><b></b><b></b></i>`, a0 = lv(0), a1 = lv(1);
+        if (a0 || a1) html += `<span title="How closely 5 weather models (European, US, German, Canadian, UK) agree"><i class="r3-tag fc">Forecast</i>${a0 ? `today ${bars(a0)} ${W[a0]}` : ''}${a0 && a1 ? ' · ' : ''}${a1 ? `tomorrow ${bars(a1)} ${W[a1]}` : ''}</span>`; }
+      if (html) box.insertAdjacentHTML('afterbegin', html);
     }
     let glide = null, lastMove = 0, resumeT = 0;
     const minDist = () => nearTown(tgt) || dist < 3 ? .03 : .3;
@@ -1309,7 +1328,7 @@
       glows.forEach(g => { const d2 = Math.hypot(cam.position.x - g.position.x, cam.position.z - g.position.z) + (cam.position.y - g.position.y) * 2; g.material.opacity = g.userData.op * Math.max(0, Math.min(1, (d2 - 1.5) / 4)); });
       { const dh = Math.hypot(cam.position.x - fc.x, cam.position.z - fc.z), op = Math.max(0, Math.min(1, (dh - 1) / 3)); pin.material.opacity = .7 * op; pin.visible = dot.visible = op > .02; }
       { const hg = cam.position.y - hAt(cam.position.x, cam.position.z), nn = Math.max(.0008, Math.min(2.5, hg * .08)); if (Math.abs(cam.near - nn) > nn * .2){ cam.near = nn; cam.updateProjectionMatrix(); } }
-      scene.fog.far = 170 + cam.position.y * 2; scene.fog.near = 60 + cam.position.y;
+      tickWxFx(dt); scene.fog.far = (170 + cam.position.y * 2) * (1 - fogK * .55); scene.fog.near = (60 + cam.position.y) * (1 - fogK * .8);
       cloudMat.uniforms.fogN.value = mat.uniforms.fogN.value = scene.fog.near; cloudMat.uniforms.fogF.value = mat.uniforms.fogF.value = scene.fog.far;
       cloudMat.uniforms.scale.value = renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
       if (volMesh){ volU.t.value = now / 1000; volU.sun.value.copy(sunV); const cp = cam.position, inside = Math.abs(cp.x) < VE && Math.abs(cp.z) < VE && cp.y > volU.yR.value.x - cam.near * 2 && cp.y < volU.yR.value.y + cam.near * 2;
@@ -1437,17 +1456,19 @@
       const top = col(0), mid = col(1), hor = col(2); paintSky('#' + top.getHexString(), '#' + mid.getHexString(), '#' + hor.getHexString());
       const fogc = mixC(hor, mid, .35); scene.fog.color.copy(fogc); skyU.hor.value.copy(fogc); scene.background.copy(fogc); cloudMat.uniforms.fogC.value.copy(fogc); mat.uniforms.fogC.value.copy(fogc); far.material.color.copy(fogc);
       (sd.v.y > -.05 ? sunL.position.copy(sd.v.clone().multiplyScalar(100).setY(Math.max(8, sd.v.y * 100))) : sunL.position.copy(moonV.clone().multiplyScalar(100).setY(Math.max(30, moonV.y * 100))));   // light from the moon's side at night sunL.intensity = .55 + 1.25 * day; sunL.color.copy(day > .05 ? mixC(C('#ffffff'), C('#FFB27A'), tw) : C('#B8C8F0'));
-      ambL.intensity = 1.05 + .55 * day; ambL.color.copy(mixC(C('#9FB2E6'), C('#ffffff'), day)); litU.value = .5 + .5 * Math.max(day, tw * .6);   // at night the land stays softly lit, as if by moonlight
-      stars.material.opacity = Math.max(0, .85 - day * 1.6) * .6; realSky.setOpacity(Math.max(0, 1 - day * 1.8));
+      ambL.intensity = 1.05 + .55 * day; ambL.color.copy(mixC(mixC(C('#9FB2E6'), C('#ffffff'), day), C('#FFD2A8'), tw * day * .55)); litU.value = .5 + .5 * Math.max(day, tw * .6);   // at night the land stays softly lit, as if by moonlight
+      const clr = wxNow && wxNow.cloud_cover != null ? 1 - Math.min(.92, wxNow.cloud_cover / 100 * .95) : 1;   // cloud over this place hides the stars
+      stars.material.opacity = Math.max(0, .85 - day * 1.6) * .6 * clr; realSky.setOpacity(Math.max(0, 1 - day * 1.8) * clr);
     }
     // -- wind: real wind for this place slants the rain and drifts faint streaks across the ground
     const WN = 360, wPos = new Float32Array(WN * 6), wP = Array.from({ length: WN }, () => ({ x: (Math.random() - .5) * 60, z: (Math.random() - .5) * 60, y: .8 + Math.random() * 3.5, life: Math.random() * 4 }));
     const wGeo = new THREE.BufferGeometry(); wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
     const wLines = new THREE.LineSegments(wGeo, new THREE.LineBasicMaterial({ color: 0xE6F0FF, transparent: true, opacity: 0, depthWrite: false })); wLines.frustumCulled = false; scene.add(wLines);
     const wv = new THREE.Vector2(); let wKmh = 0;
-    const getWx = (tries) => omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${here.lat.toFixed(3)}&longitude=${here.lon.toFixed(3)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover&wind_speed_unit=kmh&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    const getWx = (tries) => omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${here.lat.toFixed(3)}&longitude=${here.lon.toFixed(3)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,weather_code,temperature_2m,relative_humidity_2m,precipitation&wind_speed_unit=kmh&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
       if (j.timezone){ placeTZ = j.timezone; lastLabel = ''; startClock(j.timezone, j.utc_offset_seconds); }   // redraw the timeline in local time
       const c = j.current; if (!c) return; wKmh = c.wind_speed_10m;
+      wxNow = c; applyWxFx();
       if (c.cloud_cover != null && !cloudField && !satU.value){ cLoc.fill(1, zone.length * 2); locAttr.needsUpdate = true; deckGo.to = cc01(c.cloud_cover); buildVol(); }   // until the area forecast arrives: this town's cover everywhere
       const to = (c.wind_direction_10m + 180) * Math.PI / 180; wv.set(Math.sin(to), -Math.cos(to));
       windU.value.copy(wv).multiplyScalar(Math.min(.12, wKmh / 400)); wLines.material.opacity = Math.min(.32, .08 + wKmh / 140);
@@ -1455,6 +1476,25 @@
       setChip('wind', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></svg>${Math.round(wKmh)} km/h ${pts}${c.wind_gusts_10m > wKmh + 10 ? ` · gusts ${Math.round(c.wind_gusts_10m)}` : ''}`);
     }).catch(() => { if (tries > 0 && st) setTimeout(() => getWx(tries - 1), 2500); });   // retry: the local time depends on this
     getWx(3);
+    // ---- weather effects from this place's current conditions: ground fog, frost, cloud hiding the stars ----
+    let wxNow = null, fogK = 0, fogGo = 0, frostGo = 0;
+    const fogTex = (() => { const N = 256, c2 = document.createElement('canvas'); c2.width = c2.height = N; const x = c2.getContext('2d'), id = x.createImageData(N, N), d = id.data;
+      for (let y = 0; y < N; y++) for (let x2 = 0; x2 < N; x2++){ let v = 0, a = .5, f = 1 / 32; for (let o = 0; o < 4; o++){ v += a * (Math.sin(x2 * f * 6.283 + o * 1.7) * Math.cos(y * f * 6.283 + o * 2.3) * .5 + .5) * (.6 + .4 * vn(x2 * f * 3 + o, y * f * 3)); a *= .5; f *= 2; }
+        const k = (y * N + x2) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.max(0, Math.min(255, (v - .18) * 330)); }
+      x.putImageData(id, 0, 0); const t3 = new THREE.CanvasTexture(c2); t3.wrapS = t3.wrapT = THREE.RepeatWrapping; t3.repeat.set(5, 5); return t3; })();
+    const fogEdge = (() => { const c2 = document.createElement('canvas'); c2.width = c2.height = 128; const x = c2.getContext('2d'), g = x.createRadialGradient(64, 64, 20, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.7, '#bbb'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c2); })();   // soft round edge
+    const gH0 = hAt(px, pz), fogs = [.35, .9, 1.6].map((dy, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(G * 1.5, G * 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: fogTex.clone(), alphaMap: fogEdge, color: 0xE9EEF3, transparent: true, opacity: 0, depthWrite: false, fog: true }));
+      m.material.map.repeat.set(4 + i, 4 + i); m.material.map.needsUpdate = true; m.position.set(0, gH0 + dy, 0); m.renderOrder = 1; m.visible = false; scene.add(m); return m; });
+    function applyWxFx(){ const c = wxNow; if (!c) return;
+      const code = c.weather_code, wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+      fogGo = code === 45 || code === 48 ? 1 : (c.relative_humidity_2m >= 97 && c.wind_speed_10m < 12 && !wet ? .5 : 0);
+      const sd = sunDir(here.lat, here.lon, Date.now()), early = sd.el < .35 && sd.v.x > 0;   // night, or the sun still low in the east (morning)
+      frostGo = c.temperature_2m != null && c.temperature_2m <= 2 && !wet && (sd.el < 0 || early) ? Math.min(1, (2.5 - c.temperature_2m) / 4) : 0; }
+    function tickWxFx(dt){
+      fogK += (fogGo - fogK) * Math.min(1, dt * .6);
+      fogs.forEach((m, i) => { const o = fogK * [.5, .38, .24][i]; m.visible = o > .01; m.material.opacity = o; if (m.visible){ m.material.map.offset.x += dt * (.002 + wv.x * wKmh * 1e-4) * (i + 1); m.material.map.offset.y += dt * wv.y * wKmh * 1e-4 * (i + 1); } m.material.color.copy(scene.fog.color).lerp(new THREE.Color(0xEEF2F6), .6); });
+      const fr = frostGo; [ground, outer].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });
+    }
     // cloud cover across the whole area: forecasts on a 5 x 5 grid of spots, blended smoothly, so it's overcast where the towns around are overcast
     const cc01 = v => Math.max(0, Math.min(1, (v - 15) / 80));   // 15% or less: clear; 95%+: full cover
     let cloudField = null;

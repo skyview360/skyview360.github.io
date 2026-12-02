@@ -91,7 +91,21 @@
         : `<span class="r3-a"><i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
       const tn = tourBuild ? tourList.findIndex(q => same(q, p)) : -1;
       return `<div class="r3-row" data-k="${tag}${i}">${tourBuild ? `<span class="r3-num ${tn < 0 ? 'off' : ''}">${tn < 0 ? '' : tn + 1}</span>` : ''}<span class="r3-n"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span>${act}</div>`; }).join(''); }
-    function r3Draw(){
+    // the search list is drawn from plain markup: make every tappable bit reachable and announced for keyboards and screen readers
+    function r3Draw(){ r3Draw0(); const L = $('r3List'), nm = el => { const r = el.closest('.r3-row'), b = r && r.querySelector('.r3-n b'); return b ? b.textContent : ''; };
+      L.querySelectorAll('.r3-row,[data-star],[data-del],[data-up],[data-world],[data-tdel]').forEach(el => { el.setAttribute('role', 'button'); el.tabIndex = 0; });
+      L.querySelectorAll('[data-del]').forEach(el => el.setAttribute('aria-label', `Remove ${nm(el)}`));
+      L.querySelectorAll('[data-up]').forEach(el => { el.setAttribute('aria-label', `Move ${nm(el)} up`); if (el.classList.contains('off')) el.setAttribute('aria-disabled', 'true'); });
+      L.querySelectorAll('[data-star]').forEach(el => el.setAttribute('aria-label', `${el.classList.contains('on') ? 'Remove' : 'Add'} ${nm(el)} ${el.classList.contains('on') ? 'from' : 'to'} favourites`));
+      L.querySelectorAll('[data-tdel]').forEach(el => el.setAttribute('aria-label', `Take ${el.textContent.replace(/✕/, '').trim()} out of the tour`));
+      L.querySelectorAll('[data-world]').forEach(el => el.setAttribute('aria-expanded', String(r3WorldOpen)));
+      if (r3Kf){ const f = L.querySelector(r3Kf); r3Kf = null; if (f) f.focus(); }   // keep the keyboard where it was after a redraw
+    }
+    let r3Kf = null;
+    $('r3List').addEventListener('keydown', e => { const t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('role') === 'button'){ e.preventDefault();
+      const k = ['data-star', 'data-del', 'data-up', 'data-world', 'data-tdel', 'data-k', 'data-fl'].find(a => t.hasAttribute(a)); if (k) r3Kf = `[${k}="${t.getAttribute(k)}"]`; t.click(); } });
+    $('r3Find').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); r3FindClose(); } });
+    function r3Draw0(){
       const q = $('r3Q').value.trim();
       if (q.length >= 2){ const fl = r3Fl.length ? '<h6>Flights</h6>' + r3Fl.map((a, i) => `<div class="r3-row" data-fl="${i}"><span class="r3-n">✈️ ${esc(a[1] || a[8] || a[0].toUpperCase())}<small>${esc([a[8], a[7], a[9] ? 'on the ground' : a[4] != null ? Math.round(a[4] / 100) * 100 + ' ft' : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('') : '';
         $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : '') + fl + (r3Res.length ? (fl ? '<h6>Places</h6>' : '') + r3Rows(r3Res, 'r') : fl ? '' : '<h6>No places found</h6>'); return; }

@@ -71,7 +71,6 @@
   <p>The live rain radar, real satellite clouds and planes in the sky, in 3D over the real landscape. Anywhere in the world.</p>
   <div class="acts">
     <button class="go" id="goBtn">Open SkyView<small id="lastName"></small></button>
-    <button id="locBtn">Use my location</button>
     <button id="findBtn" aria-expanded="false">Enter a location</button>
     <button class="acct-home" id="acctBtn">Log in or create account<small>Save your favourites and settings</small></button>
     <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes" role="listbox"></div></form>
@@ -142,7 +141,7 @@ function locate(){
     () => { status(''); toast('Couldn’t get your location, showing your last place'); openAt(store.get('last', DEFAULT_PLACE)); }, { timeout: 10000, maximumAge: 600000 });
 }
 $('goBtn').onclick = () => openAt(store.get('last', DEFAULT_PLACE));
-$('locBtn').onclick = locate;
+
 
 /* ---------- account: the Weather app's login (Supabase), so favourites and recent searches are the same in both apps.
    Only SkyView's own keys are touched in the shared profile (weather_profiles.data); everything else the Weather app keeps is left as it is. ---------- */

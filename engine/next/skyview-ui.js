@@ -23,7 +23,7 @@
   <div class="r3-find" id="r3Find" style="display:none"><form id="r3Form" autocomplete="off"><input id="r3Q" type="search" placeholder="Search a town or flight (QF1, VH-OQA)" enterkeyhint="go"><button type="button" class="r3-x" onclick="r3FindClose()">Done</button></form><div id="r3List"></div></div>
   <div class="r3-top">
     <div class="r3-head"><b class="r3-brand">SkyView<span>360</span></b><small id="r3Time"></small><div class="r3-chips" id="r3Chips"></div></div>
-    <span style="display:flex;gap:8px"><button class="icon-btn" id="r3LayBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <span style="display:flex;gap:8px"><button class="icon-btn" id="r3LayBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" id="r3MeBtn" aria-label="Show where I am" title="Show where I am"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.4"/><path d="M12 8.5v6M8.5 11h7M12 14.5l-3 6M12 14.5l3 6"/></svg></button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <a class="icon-btn r3-solo" id="r3Solo" hidden target="_blank" rel="noopener" aria-label="Open in the SkyView360 app" title="Open in the SkyView360 app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></span>
   </div>
   <div class="r3-note" id="r3Note" style="display:none"></div>
@@ -40,6 +40,9 @@
       <button class="r3-tog" data-tg="rain" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1-.3-8A5.5 5.5 0 0 1 17 7.5a3.5 3.5 0 0 1 0 7.5z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg><span>Rain</span><em></em></button>
       <button class="r3-tog" data-tg="wind" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg><span>Wind</span><em></em></button>
     </div>
+    <h6>Location</h6>
+    <div class="r3-rot"><button class="r3-tog" id="r3PreciseBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg><span>Precise location</span><em></em></button></div>
+    <p class="r3-set-help" style="margin-top:-4px!important">Off: the person button and compass take you to the town you're in. On: exactly where you are.</p>
     <h6>Auto-rotate</h6>
     <div class="r3-rot"><button class="r3-tog" id="r3AutoBtn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Auto-rotate</span><em></em></button>
       <div class="r3-spd" role="group" aria-label="Rotation speed"><button data-sp2="0.5">Slow</button><button data-sp2="1">Normal</button><button data-sp2="2">Fast</button></div></div>
@@ -272,13 +275,47 @@
     // host option account: { label(): 'Sign in' | 'Signed in as …', open() } adds an Account button to Settings
     if (H.account){ const ab = $('r3Acct'); ab.hidden = false; const paint = () => { ab.textContent = H.account.label(); }; paint(); ab.onclick = e => { e.stopPropagation(); $('r3LayMenu').hidden = true; H.account.open(); };
       $('r3LayBtn').addEventListener('click', paint); }   // e.g. 'Back to the weather' in the Weather app
+    // ---- where am I: town (default) or precise, from the person button and the compass
+    const preciseOn = () => store.get('wx_r3_precise', false) === true;
+    const precPaint = () => { const b = $('r3PreciseBtn'); b.setAttribute('aria-pressed', String(preciseOn())); b.querySelector('em').textContent = preciseOn() ? 'On' : 'Off'; };
+    $('r3PreciseBtn').onclick = e => { e.stopPropagation(); store.set('wx_r3_precise', !preciseOn()); precPaint(); }; precPaint();
+    const note = (t, ms = 2500) => { const n = $('r3Note'); n.textContent = t; n.style.display = ''; clearTimeout(note.t); note.t = setTimeout(() => { n.style.display = 'none'; }, ms); };
+    const within = (p, ms) => Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(new Error('timeout')), ms))]);
+    const kmBetween = (a1, o1, a2, o2) => { const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r; return Math.hypot(x, y) * 6371; };
+    async function findMe(){
+      if (!navigator.geolocation) throw new Error('none');
+      const precise = preciseOn();
+      const pos = await new Promise((ok, bad) => navigator.geolocation.getCurrentPosition(ok, bad, precise ? { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 } : { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }));
+      let lat = pos.coords.latitude, lon = pos.coords.longitude, n = { name: 'My location', sub: '' };
+      try { n = await within(H.placeName(lat, lon), 5000); } catch {}
+      if (precise) return { name: 'My location', sub: n.name, lat: +lat.toFixed(5), lon: +lon.toFixed(5), here: true };
+      try {   // town: the centre of the town you're in
+        const j = await within(fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n.name)}&count=10&language=en&format=json`).then(r => r.json()), 5000);
+        const best = (j.results || []).map(x => [x, kmBetween(lat, lon, x.latitude, x.longitude)]).sort((a1, b1) => a1[1] - b1[1])[0];
+        if (best && best[1] < 25) return { name: best[0].name, sub: [best[0].admin1, best[0].country].filter(Boolean).join(', '), lat: best[0].latitude, lon: best[0].longitude, here: true };
+      } catch {}
+      return { ...n, lat: +lat.toFixed(2), lon: +lon.toFixed(2), here: true };
+    }
+    const findFail = e => note(e && e.code === 1 ? 'Location is off for this app: allow it in your phone’s settings' : 'Couldn’t find where you are right now', 3500);
+    $('r3MeBtn').onclick = async e => { e.stopPropagation(); note(preciseOn() ? 'Finding exactly where you are…' : 'Finding your town…', 15000);
+      try { const p = await findMe(); note(`📍 ${p.name}`, 2000); await open(p); } catch (er) { findFail(er); } };
+    window.r3FromMe = async () => {   // compass: move to you first if you're somewhere else, then follow the phone
+      note('Finding where you are…', 15000);
+      let p = null; try { p = await findMe(); } catch (er) { note('Using this place (couldn’t find where you are)', 2500); }
+      const far = p && curPlace && kmBetween(p.lat, p.lon, curPlace.lat, curPlace.lon) > (preciseOn() ? 1.5 : 8);
+      if (far){ await open(p); await new Promise(r => setTimeout(r, 2500)); }
+      else note('', 1);
+      if (window.__r3live) window.__r3live(true);
+    };
     window.r3OpenWeather = H.openWeather ? (p => { window.Rain3D && window.Rain3D.close(); H.openWeather(p); }) : null;
     Object.assign(window, { r3Find, r3FindClose });
     api.radarFor = radar3D; api.tourEnd = tourEnd;
     if (H.onMount) H.onMount(page);
   }
   // open SkyView at a place: finds the best radar for it, loads the 3D engine, shows it
+  let curPlace = null;
   async function open(place, bom){
+    curPlace = place;
     // host option standaloneUrl: a small button that opens this place in the standalone SkyView360 app (Weather uses it)
     const so = $('r3Solo'); if (so && H && H.standaloneUrl){ so.hidden = false; so.href = `${H.standaloneUrl}?lat=${(+place.lat).toFixed(4)}&lon=${(+place.lon).toFixed(4)}&name=${encodeURIComponent((place.name || '').slice(0, 60))}`; }
     const b = bom || await api.radarFor(place.lat, place.lon);

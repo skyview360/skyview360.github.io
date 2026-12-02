@@ -1363,7 +1363,12 @@
       liveTurn = { from: orbA ?? want, to: orbA + Math.atan2(Math.sin(want - orbA), Math.cos(want - orbA)), t: 0 };
       live.target = live.hd; live.ptarget = live.pitch; live.tilt = false; say('Turn with your phone — the view follows. Tap the compass again to go back', 3500);
     }
-    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl) cmpEl.onclick = () => setLive(!live.on); }
+    // compass: from where you are (your town, or your exact spot with Precise location on), then the view turns with your phone
+    window.__r3live = setLive;
+    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl) cmpEl.onclick = () => {
+        if (live.on){ setLive(false); return; }
+        try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); } catch {}   // ask inside the tap (iPhone needs that)
+        if (window.r3FromMe) window.r3FromMe(); else setLive(true); }; }
     // ===== extras: sun and sky, wind, rain arrival, storm tracking, thunder, clip recording =====
     const chipBox = document.getElementById('r3Chips');
     const setChip = (k, html) => { if (!chipBox) return; let c = chipBox.querySelector(`[data-k="${k}"]`); if (!html){ if (c) c.remove(); return; } if (!c){ c = document.createElement('span'); c.dataset.k = k; chipBox.appendChild(c); } c.innerHTML = html; };

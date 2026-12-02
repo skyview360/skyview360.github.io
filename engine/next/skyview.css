@@ -227,3 +227,4 @@
 .r3-top{padding-top:calc(env(safe-area-inset-top) + 26px)!important;background:linear-gradient(#0B1220e6 0%,#0B1220aa 55%,transparent)!important;padding-bottom:28px!important}
 .r3-cmp{top:calc(env(safe-area-inset-top) + 96px)!important}
 .r3-set{top:calc(max(14px,env(safe-area-inset-top)) + 70px)!important}
+#r3MeBtn svg{width:22px;height:22px}

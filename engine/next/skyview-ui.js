@@ -23,14 +23,30 @@
   <div class="r3-find" id="r3Find" style="display:none"><form id="r3Form" autocomplete="off"><input id="r3Q" type="search" placeholder="Search a town or flight (QF1, VH-OQA)" enterkeyhint="go"><button type="button" class="r3-x" onclick="r3FindClose()">Done</button></form><div id="r3List"></div></div>
   <div class="r3-top">
     <div class="r3-head"><b>SkyView</b><small id="r3Time"></small><div class="r3-chips" id="r3Chips"></div></div>
-    <span style="display:flex;gap:8px"><button class="icon-btn r3-spacebtn" id="r3SpaceBtn" aria-label="Earth from space">🛰️</button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <span style="display:flex;gap:8px"><button class="icon-btn r3-spacebtn" id="r3SpaceBtn" aria-label="Earth from space">🛰️</button><button class="icon-btn" id="r3LayBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <a class="icon-btn r3-solo" id="r3Solo" hidden target="_blank" rel="noopener" aria-label="Open in the SkyView360 app" title="Open in the SkyView360 app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
     <button class="icon-btn" onclick="Rain3D.close()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
   </div>
   <div class="r3-note" id="r3Note" style="display:none"></div>
   <div class="r3-tour" id="r3Tour" hidden></div>
   <div class="r3-ridem r3-spacem" id="r3SpaceMenu" hidden></div>
-  <div class="r3-laym" id="r3LayMenu" hidden role="dialog" aria-label="Layers and viewing modes"></div>
+  <div class="r3-laym r3-set" id="r3LayMenu" hidden role="dialog" aria-label="SkyView settings">
+    <div class="r3-set-h"><b>Settings</b><button class="r3-set-x" id="r3SetX">Done</button></div>
+    <h6>Show</h6>
+    <div class="r3-togs" role="group" aria-label="Show or hide">
+      <button class="r3-tog" id="r3PlanesBtn" aria-label="Planes" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg><span>Planes</span><em></em></button>
+      <button class="r3-tog" data-tg="clouds" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 19a5 5 0 0 1-.5-9.98A6.5 6.5 0 0 1 19 9.5a4.75 4.75 0 0 1-.25 9.5z"/></svg><span>Clouds</span><em></em></button>
+      <button class="r3-tog" data-tg="temps" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg><span>Temps</span><em></em></button>
+      <button class="r3-tog" data-tg="labels" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 21V10l5-4 5 4v11M13 21V7l4-3 4 3v14M3 21h18"/></svg><span>Towns</span><em></em></button>
+      <button class="r3-tog" data-tg="rain" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1-.3-8A5.5 5.5 0 0 1 17 7.5a3.5 3.5 0 0 1 0 7.5z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg><span>Rain</span><em></em></button>
+      <button class="r3-tog" data-tg="wind" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg><span>Wind</span><em></em></button>
+    </div>
+    <h6>Viewing mode</h6><div class="r3-lm-modes" id="r3ModeList"></div>
+    <h6>More</h6><div class="r3-set-row"><button class="r3-sbtn r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Record a clip</span></button><button class="r3-sbtn r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg><span>Thunder sound</span></button><label class="r3-sbtn r3-gfxw"><span>Graphics</span><button class="r3-gfx" id="r3Gfx" aria-label="Graphics quality"></button></label></div>
+    <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way. Lightning is drawn from heavy radar rain, not detected strikes.</p>
+    <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
+    <p id="r3Credit" hidden></p>
+  </div>
   <button class="r3-cinex" id="r3CineX" hidden>Show controls</button>
   <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step">Starting…</span><em id="r3Err"></em></div>
   <div class="r3-cmp" id="r3Cmp" aria-label="Compass"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
@@ -38,16 +54,7 @@
   <div class="r3-bot">
     <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
     <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
-    <div class="r3-togs" role="group" aria-label="Show or hide">
-      <button class="r3-tog" id="r3PlanesBtn" aria-label="Planes" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg><span>Planes</span><em></em></button>
-      <button class="r3-tog" data-tg="clouds" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 19a5 5 0 0 1-.5-9.98A6.5 6.5 0 0 1 19 9.5a4.75 4.75 0 0 1-.25 9.5z"/></svg><span>Clouds</span><em></em></button>
-      <button class="r3-tog" data-tg="temps" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg><span>Temps</span><em></em></button>
-      <button class="r3-tog" data-tg="labels" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 21V10l5-4 5 4v11M13 21V7l4-3 4 3v14M3 21h18"/></svg><span>Towns</span><em></em></button>
-    </div>
-    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><button class="r3-mini r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg></button><div class="r3-hts" id="r3Hts"><button data-h="high">High</button><button data-h="mid" class="on">Medium</button><button data-h="low">Low</button></div><button class="r3-mini r3-lay" id="r3LayBtn" aria-label="Layers and viewing modes" title="Layers and viewing modes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button><button class="r3-mini r3-gfx" id="r3Gfx" aria-label="Graphics quality"></button><button class="r3-mini r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
-    <div class="r3-hint">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way</div>
-    <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
-    <p id="r3Credit" hidden></p>
+    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts"><button data-h="high">High</button><button data-h="mid" class="on">Medium</button><button data-h="low">Low</button></div></div>
   </div>
 </div>`;
   function mount(host){
@@ -223,18 +230,17 @@
       storm: ['⛈️', 'Storm Watch', { rain: true, clouds: true, labels: false, wind: true }, false],
       cine: ['🎬', 'Cinematic', { rain: true, clouds: true, labels: false, wind: false }, null] };
     window.r3Layers = Object.assign({ rain: true, clouds: true, temps: true, labels: true, wind: true }, store.get('wx_r3_layers', {}) || {});
-    const layMenu = () => { const L = window.r3Layers, cur = store.get('wx_r3_mode', '');
-      $('r3LayMenu').innerHTML = `<h6>Viewing mode</h6><div class="r3-lm-modes">${Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}<button data-md="space"><span>🌏</span>Earth from space</button></div>
-        <h6>Layers</h6>${LAYERS.map(([k, n]) => `<label><input type="checkbox" data-ly="${k}" ${L[k] !== false ? 'checked' : ''}><span>${n}</span></label>`).join('')}
-        <p>Planes, clouds, temperatures and towns also have quick switches above the bottom bar. Lightning is drawn from heavy radar rain, not detected strikes.</p>`; };
+    const layMenu = () => { const cur = store.get('wx_r3_mode', '');
+      $('r3ModeList').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('') + '<button data-md="space"><span>🌏</span>Earth from space</button>'; };
     const togPaint = () => document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { const on = window.r3Layers[b.dataset.tg] !== false; b.setAttribute('aria-pressed', String(on)); b.querySelector('em').textContent = on ? 'On' : 'Off'; });
     const setLayer = (k, on) => { window.r3Layers[k] = on; store.set('wx_r3_layers', window.r3Layers); if (k === 'temps' && window.r3RedrawLabels) window.r3RedrawLabels(); togPaint(); };
-    document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { b.onclick = e => { e.stopPropagation(); const k = b.dataset.tg; setLayer(k, window.r3Layers[k] === false); store.set('wx_r3_mode', ''); }; });
+    document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { b.onclick = e => { e.stopPropagation(); const k = b.dataset.tg; setLayer(k, window.r3Layers[k] === false); store.set('wx_r3_mode', ''); layMenu(); }; });
     setTimeout(togPaint, 0);
     const cine = on => { page.classList.toggle('r3-cine', on); $('r3CineX').hidden = !on; if (on){ window.r3Hold = false; holdBtn(); } };
     $('r3LayBtn').onclick = e => { e.stopPropagation(); const m = $('r3LayMenu'); if (!m.hidden){ m.hidden = true; return; } layMenu(); m.hidden = false; };
     $('r3LayMenu').onclick = e => { e.stopPropagation();
-      const ly = e.target.closest('[data-ly]'); if (ly){ setLayer(ly.dataset.ly, ly.checked); store.set('wx_r3_mode', ''); layMenu(); return; }
+      if (e.target.closest('#r3SetX')){ $('r3LayMenu').hidden = true; return; }
+      if (!e.target.closest('[data-md]')) return;
       const md = e.target.closest('[data-md]'); if (!md) return; const k = md.dataset.md; $('r3LayMenu').hidden = true;
       if (k === 'space'){ $('r3SpaceBtn').click(); return; }
       const m = MODES[k]; Object.entries(m[2]).forEach(([lk, lv]) => setLayer(lk, lv)); store.set('wx_r3_mode', k);

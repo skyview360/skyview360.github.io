@@ -176,3 +176,20 @@
 .r3-tog[aria-pressed=true]{border-color:#7FD4FF;box-shadow:0 0 0 1px rgba(127,212,255,.35) inset}
 .r3-tog:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (max-width:420px){ .r3-tog{padding:0 9px 0 8px;gap:5px;font-size:12px} .r3-tog em{display:none} .r3-tog[aria-pressed=false]{text-decoration:line-through} }
+/* Settings panel (gear, top right): show switches, viewing modes, record/sound/graphics, how to use, sources */
+.r3-set{top:calc(max(14px,env(safe-area-inset-top)) + 58px)!important;bottom:auto!important;right:max(12px,env(safe-area-inset-right))!important;width:min(380px,calc(100vw - 24px))!important;max-height:calc(100vh - 140px)!important;max-height:calc(100svh - 140px)!important;overscroll-behavior:contain}
+.r3-set-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.r3-set-h b{font-size:17px}
+.r3-set-x{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:600 13px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
+.r3-set .r3-togs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.r3-set .r3-tog{justify-content:flex-start}
+.r3-set .r3-tog em{display:inline-block!important;margin-left:auto}
+.r3-set .r3-tog[aria-pressed=false]{text-decoration:none!important}
+.r3-set-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.r3-sbtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:600 13px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
+.r3-sbtn svg{width:18px;height:18px}
+.r3-gfxw .r3-gfx{min-height:28px;border-radius:999px;border:1px solid rgba(127,212,255,.6);background:rgba(79,195,247,.2);color:#fff;cursor:pointer}
+.r3-set-help{font-size:13px!important;opacity:.85!important;line-height:1.4;margin:0 0 8px!important}
+.r3-set .r3-src{display:inline-block;margin:0;padding:6px 0;background:none;border:0;color:#9FD8FF;font:600 13px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
+.r3-set #r3Credit{font-size:11.5px;opacity:.8;line-height:1.45;margin:4px 0 0}
+.r3-set #r3Credit a{color:#9FD8FF}

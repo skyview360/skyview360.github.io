@@ -24,6 +24,7 @@
   <div class="r3-top">
     <div class="r3-head"><b>SkyView</b><small id="r3Time"></small><div class="r3-chips" id="r3Chips"></div></div>
     <span style="display:flex;gap:8px"><button class="icon-btn r3-spacebtn" id="r3SpaceBtn" aria-label="Earth from space">🛰️</button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <a class="icon-btn r3-solo" id="r3Solo" hidden target="_blank" rel="noopener" aria-label="Open in the SkyView360 app" title="Open in the SkyView360 app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
     <button class="icon-btn" onclick="Rain3D.close()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
   </div>
   <div class="r3-note" id="r3Note" style="display:none"></div>
@@ -213,6 +214,8 @@
   }
   // open SkyView at a place: finds the best radar for it, loads the 3D engine, shows it
   async function open(place, bom){
+    // host option standaloneUrl: a small button that opens this place in the standalone SkyView360 app (Weather uses it)
+    const so = $('r3Solo'); if (so && H && H.standaloneUrl){ so.hidden = false; so.href = `${H.standaloneUrl}?lat=${(+place.lat).toFixed(4)}&lon=${(+place.lon).toFixed(4)}&name=${encodeURIComponent((place.name || '').slice(0, 60))}`; }
     const b = bom || await api.radarFor(place.lat, place.lon);
     await loadEngine(); window.Rain3D.open(b, { lat: place.lat, lon: place.lon, name: place.name, sub: place.sub || '' });
   }

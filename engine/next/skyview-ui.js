@@ -291,7 +291,7 @@
       if (!n || !n.name || n.name === 'My location'){ try { const ac = new AbortController(); setTimeout(() => ac.abort(), 6000);
         const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`, { signal: ac.signal })).json(), a = j.address || {}, nm = a.suburb || a.town || a.city || a.village || a.hamlet;
         if (nm) n = { name: nm, sub: [a.state, a.country].filter(Boolean).join(', ') }; } catch {} }
-      if (precise) return { name: 'My location', sub: n.name, lat: +lat.toFixed(5), lon: +lon.toFixed(5), here: true };
+      if (precise) return { name: n.name || 'My location', sub: n.sub || '', lat: +lat.toFixed(5), lon: +lon.toFixed(5), here: true };
       try {   // town: the centre of the town you're in
         const j = await within(fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n.name)}&count=10&language=en&format=json`).then(r => r.json()), 5000);
         const best = (j.results || []).map(x => [x, kmBetween(lat, lon, x.latitude, x.longitude)]).sort((a1, b1) => a1[1] - b1[1])[0];

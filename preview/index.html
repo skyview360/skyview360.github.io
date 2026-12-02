@@ -31,6 +31,12 @@
   .home .acts{display:flex;flex-direction:column;gap:10px;width:min(320px,100%);margin-top:6px}
   .home .acts button,.home .acts a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:16px;border:1px solid var(--line);background:var(--glass);color:#fff;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer}
   .home .acts .go{background:linear-gradient(135deg,#4F8CFF,#8A5CFF);border:0}
+  .home .acts .go{flex-direction:column;gap:0}.home .acts .go small{font-size:12px;font-weight:500;opacity:.85}.home .acts .go small:empty{display:none}
+  .find input{width:100%;min-height:50px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:16px;padding:0 16px;outline:none}
+  .find input:focus{border-color:#8FCBFF}
+  .find .res{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:40vh;overflow:auto;text-align:left}
+  .find .res button{min-height:46px;justify-content:flex-start!important;padding:0 14px;flex-direction:column;align-items:flex-start!important;font-size:15px!important}
+  .find .res button small{font-size:12px;font-weight:400;opacity:.7}.find .res p{font-size:13px;opacity:.7;padding:6px 4px}
   .home .st{font-size:13px;opacity:.7;min-height:18px}
   .home .ver{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;opacity:.4}
   body.sv-on .home{visibility:hidden}
@@ -49,9 +55,10 @@
   <h1>SkyView<span>360</span></h1>
   <p>The live rain radar, real satellite clouds and planes in the sky, in 3D over the real landscape. Anywhere in the world.</p>
   <div class="acts">
-    <button class="go" id="goBtn">Open SkyView</button>
+    <button class="go" id="goBtn">Open SkyView<small id="lastName"></small></button>
     <button id="locBtn">Use my location</button>
-    <a id="wxLink" href="https://benwintle73.github.io/throttle/weather/" target="_blank" rel="noopener">Full weather forecast ↗</a>
+    <button id="findBtn" aria-expanded="false">Enter a location</button>
+    <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes" role="listbox"></div></form>
   </div>
   <div class="spin" aria-hidden="true"></div>
   <div class="st" id="st" role="status" aria-live="polite"></div>
@@ -102,7 +109,7 @@ function skyview(){
   return svP;
 }
 async function openAt(p){
-  store.set('last', p); status(`Opening SkyView over ${p.name}…`);
+  store.set('last', p); document.body.classList.add('booting'); try { showLast(); } catch {} status(`Opening SkyView over ${p.name}…`);
   try { const sv = await skyview(); await sv.open(p); }
   catch { status(''); document.body.classList.remove('booting'); toast('SkyView couldn’t load. Check your connection and try again.'); }
 }
@@ -115,11 +122,29 @@ function locate(){
 }
 $('goBtn').onclick = () => openAt(store.get('last', DEFAULT_PLACE));
 $('locBtn').onclick = locate;
-// start straight in SkyView: a linked place (?lat=&lon=&name=), else your last place (or your location if you chose it before), else Melbourne
+// the home screen is the opening screen; a link to a place (?lat=&lon=&name=) still opens straight in SkyView
 { const q = new URLSearchParams(location.search), la = parseFloat(q.get('lat')), lo = parseFloat(q.get('lon'));
   if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) openAt({ name: (q.get('name') || 'Selected place').slice(0, 60), sub: '', lat: la, lon: lo });
-  else if (store.get('useloc', false) && navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then(r => r.state === 'granted' ? locate() : openAt(store.get('last', DEFAULT_PLACE))).catch(() => openAt(store.get('last', DEFAULT_PLACE)));
-  else openAt(store.get('last', DEFAULT_PLACE)); }
+  else document.body.classList.remove('booting'); }
+const showLast = () => { const l = store.get('last', DEFAULT_PLACE); $('lastName').textContent = l.name; };
+showLast();
+// enter a location: search places as you type, tap one to open SkyView there
+async function geocode(q){
+  try { const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`)).json();
+    if (j && j.results) return j.results.map(x => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })); } catch {}
+  try { const j = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en`)).json();   // backup: OpenStreetMap search
+    return (j.features || []).map(f => ({ name: f.properties.name, sub: [f.properties.state, f.properties.country].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] })).filter(p => p.name); } catch {}
+  return null;
+}
+let findRes = [], findT = 0;
+$('findBtn').onclick = () => { const f = $('findForm'), open = f.hidden; f.hidden = !open; $('findBtn').setAttribute('aria-expanded', String(open)); if (open) $('findQ').focus(); };
+$('findQ').oninput = () => { clearTimeout(findT); findT = setTimeout(async () => {
+  const q = $('findQ').value.trim(); if (q.length < 2){ $('findRes').innerHTML = ''; return; }
+  const r = await geocode(q); if ($('findQ').value.trim() !== q) return; findRes = r || [];
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('findRes').innerHTML = r == null ? '<p>Search isn’t answering right now, try again in a moment</p>' : r.length ? r.map((p, i) => `<button type="button" data-i="${i}">${esc(p.name)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</button>`).join('') : '<p>No places found</p>'; }, 280); };
+$('findRes').onclick = e => { const b = e.target.closest('[data-i]'); if (b){ const p = findRes[+b.dataset.i]; if (p){ $('findForm').hidden = true; openAt(p); } } };
+$('findForm').onsubmit = e => { e.preventDefault(); if (findRes[0]){ $('findForm').hidden = true; openAt(findRes[0]); } };
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>

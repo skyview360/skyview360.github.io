@@ -700,6 +700,7 @@
     function tickLightning(dt){
       const U = cloudMat.uniforms, list = strong[Math.min(Math.round(ft), strong.length - 1)];
       if (flT >= 0){ flT += dt; const t2 = flT; U.flA.value = t2 < .08 ? 1 : t2 < .16 ? .25 : t2 < .26 ? .9 : Math.max(0, .9 - (t2 - .26) * 5); if (t2 > .5){ flT = -1; U.flA.value = 0; } return; }
+      if (realL){ tickRealL(dt); return; }   // real detected strikes replace the made-up storm flashes
       flNext -= dt; if (flNext > 0 || !list || !list.length) return;
       const i = list[Math.floor(Math.random() * list.length)]; flPos.set(i % G - half + Math.random(), TOP + 1, Math.floor(i / G) - half + Math.random());
       U.flP.value.copy(flPos); flT = 0; thunder(flPos); flNext = .8 + Math.random() * (list.length > 40 ? 2 : 5);
@@ -1627,6 +1628,37 @@
     let actx = null, noise = null; const soundOn = () => { try { return localStorage.getItem('wx_r3_sound') !== '0'; } catch { return true; } };
     el.addEventListener('pointerdown', () => { if (actx || !soundOn()) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); const n2 = actx.sampleRate * 4, b2 = actx.createBuffer(1, n2, actx.sampleRate), d2 = b2.getChannelData(0); let last2 = 0;
       for (let i = 0; i < n2; i++){ const w2 = Math.random() * 2 - 1; last2 = (last2 + .02 * w2) / 1.02; d2[i] = last2 * 3.5; } noise = b2; } catch {} }, { once: false });
+    // ---- real detected lightning (weather-lightning function: Xweather or Weatherbit, when a key is set) ----
+    // strikes from the last 15 minutes are marked where they hit (fading as they age); new ones flash in the cloud above
+    let realL = null, realLAt = 0, realQ = [];
+    const LN = 600, lPos = new Float32Array(LN * 3), lCol = new Float32Array(LN * 3), lGeo = new THREE.BufferGeometry();
+    lGeo.setAttribute('position', new THREE.BufferAttribute(lPos, 3)); lGeo.setAttribute('color', new THREE.BufferAttribute(lCol, 3)); lGeo.setDrawRange(0, 0);
+    const lDot = (() => { const c2 = document.createElement('canvas'); c2.width = c2.height = 32; const x = c2.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,220,120,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c2); })();
+    const lPts = new THREE.Points(lGeo, new THREE.PointsMaterial({ map: lDot, size: 18, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    lPts.frustumCulled = false; lPts.renderOrder = 6; scene.add(lPts);
+    const llToXZ = (la, lo) => [(lo - w) / (e - w) * G - half, (n - la) / (n - s) * G - half];
+    async function getRealL(){
+      if (!st || document.hidden) return; realLAt = Date.now();
+      try { const [[s0, w0], [n0, e0]] = bom.bounds, r = await fetch(`https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/weather-lightning?lat=${((s0 + n0) / 2).toFixed(3)}&lon=${((w0 + e0) / 2).toFixed(3)}`); if (!r.ok) return;
+        const j = await r.json(); if (!st || j.none || !j.strikes) return;
+        const now = Date.now(), seen = new Set((realL ? realL.list : []).map(q => q.k));
+        const list = j.strikes.map(([la, lo, ago, cg]) => { const [x, z] = llToXZ(la, lo); return { k: la + ',' + lo + ',' + Math.round((now - ago * 1000) / 1000), x, z, t: now - ago * 1000, cg }; }).filter(q => Math.abs(q.x) < G * .75 && Math.abs(q.z) < G * .75);
+        list.filter(q => !seen.has(q.k) && now - q.t < 180e3).forEach(q => realQ.push(q));   // new and recent: flash them
+        realL = { src: j.src, list }; paintRealL();
+        const cr = document.getElementById('r3Credit'); if (cr && !cr.textContent.includes('Lightning:')) cr.textContent += ` · Lightning: ${j.src} (detected strikes)`;
+      } catch {}
+    }
+    function paintRealL(){ if (!realL) return; const now = Date.now(), L = realL.list.filter(q => now - q.t < 15 * 60e3).slice(0, LN);
+      L.forEach((q, i) => { const a = 1 - (now - q.t) / (15 * 60e3); lPos.set([q.x, hAt(q.x, q.z) + .25, q.z], i * 3); lCol.set([a, a * .92, a * .55], i * 3); });
+      lGeo.setDrawRange(0, L.length); lGeo.attributes.position.needsUpdate = lGeo.attributes.color.needsUpdate = true;
+      setChip('lightning', L.length ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>${L.length} lightning strike${L.length === 1 ? '' : 's'} · last 15 min` : ''); }
+    let realPaint = 0;
+    function tickRealL(dt){
+      if ((realPaint += dt) > 10){ realPaint = 0; paintRealL(); }
+      if (!realQ.length) return; flNext -= dt; if (flNext > 0) return;
+      const q = realQ.shift(); flPos.set(q.x, TOP + 1, q.z); cloudMat.uniforms.flP.value.copy(flPos); flT = 0; thunder(flPos); flNext = .6 + Math.random() * 1.6;
+    }
+    getRealL(); const realLTimer = setInterval(() => { if (st) getRealL(); else clearInterval(realLTimer); }, 120e3);
     function thunder(at){
       if (!actx || !noise || !soundOn() || visU.value < .5) return; const km = Math.hypot(at.x - fc.x, at.z - fc.z) * cellKm; if (km > 45) return;
       const src = actx.createBufferSource(), lp = actx.createBiquadFilter(), gn = actx.createGain(), t0 = actx.currentTime + Math.min(6, km / 3.4 * .5);

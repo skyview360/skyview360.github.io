@@ -14,3 +14,4 @@
 - 3 Dec 2026: Ground fog fix (no crosshatch; fades with height), same as engine 1.3.1.
 - 3 Dec 2026: Roads are their own layer and fade out below about 2,000 m (close up they looked like wide white rivers).
 - 3 Dec 2026: Settings › Roads (on by default): off hides roads completely; on, they still fade out up close.
+- 3 Dec 2026: Valley fog: fills low ground around the town, thins up the slopes, drifts with the wind (only when foggy).

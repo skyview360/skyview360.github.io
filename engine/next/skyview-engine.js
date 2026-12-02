@@ -1555,7 +1555,7 @@
           float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
           void main(){ vec2 q = vW * .35 - uWind * uT; float wisp = n(q) * .55 + n(q * 2.3 + 7.0) * .3 + n(q * 5.1 - 3.0) * .15;
-            float edge = 1.0 - smoothstep(uR * .55, uR, distance(vW, uC));
+            float edge = 1.0 - smoothstep(uR * .45, uR, distance(vW, uC) + (n(vW * .12 + 3.0) - .5) * uR * .5);   // ragged, not a neat circle
             float a = smoothstep(0.0, 1.0, vD) * mix(.45, 1.0, wisp) * edge * uOp; if (a < .004) discard; gl_FragColor = vec4(uCol, a); }` });
       const m = new THREE.Mesh(g2, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.visible = false; scene.add(m); return m; })();
     window.r3FogPreview = v => { fogGo = fogK = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; };   // for testing the look: r3FogPreview(1) in the console

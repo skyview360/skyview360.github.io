@@ -341,7 +341,10 @@
     // if the phone takes the 3D view's memory back (the picture freezes), rebuild this map where you were
     renderer.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); if (stopped) return; r3Report('3D view was dropped by the phone, rebuilding'); const me = st; setTimeout(() => { if (st && st === me && !stopped) open(bom, { lat: fc.lat ?? here.lat, lon: fc.lon ?? here.lon, name: fc.name || here.name }); }, 400); });
     // cap the pixels drawn: a big desktop window at full Retina sharpness is 4-8x a phone's work
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / Math.max(1, W * H)))); renderer.setSize(W, H); host.appendChild(renderer.domElement);
+    // graphics mode (sv_gfx): auto = adapt to the device; battery = fewer pixels, 30 fps; high = full sharpness, no downgrades
+    const gfx = (() => { try { return localStorage.getItem('sv_gfx') || 'auto'; } catch { return 'auto'; } })();
+    const prMax = gfx === 'battery' ? Math.min(devicePixelRatio, 1, Math.sqrt(1.2e6 / Math.max(1, W * H))) : gfx === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / Math.max(1, W * H)));
+    renderer.setPixelRatio(prMax); renderer.setSize(W, H); host.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#46597A', 60, 170);
     // sky: a dome around the camera, shaded by how high you look; its horizon is exactly the fog colour so land melts into sky with no seam (wide desktop windows see the horizon)
     const skyU = { top: { value: new THREE.Color('#0A1428') }, mid: { value: new THREE.Color('#23314E') }, hor: { value: new THREE.Color('#46597A') } };
@@ -1254,8 +1257,8 @@
     document.getElementById('r3Play').textContent = '❚❚';
     document.getElementById('r3Credit').textContent = `${bom.rv ? 'Radar: RainViewer' : `Radar: ${bom.name} (${bom.km} km) © Bureau of Meteorology`} · Imagery © Esri, Maxar, Earthstar Geographics · Roads and places © OpenStreetMap contributors (OpenFreeMap) · Elevation © Mapzen/AWS Terrain · Heights exaggerated · Flashes mark storm-strength rain, not measured lightning · about ${Math.round(km)} km per square on the radar`;
     show(ft);
-    const perf = { n: 0, t: 0, last: performance.now() }; let hidN = 0; const pageEl = document.getElementById('r3Page');
-    const loop = now => { raf = requestAnimationFrame(loop); try { loopBody(now); } catch (err) { r3Report(err); } };   // a fault in one frame is reported on screen, and the view keeps going
+    const perf = { n: 0, t: 0, last: performance.now(), good: 0 }; let hidN = 0; const pageEl = document.getElementById('r3Page');
+    let skipF = false; const loop = now => { raf = requestAnimationFrame(loop); if (gfx === 'battery' && (skipF = !skipF)) return; try { loopBody(now); } catch (err) { r3Report(err); } };   // battery: every other frame (about 30 fps)   // a fault in one frame is reported on screen, and the view keeps going
     const loopBody = now => {
       const dt = Math.min(.05, (now - last) / 1000); last = now;
       { const on = !!window.r3Ring; if (ringMesh) ringMesh.visible = on; for (const m3 of edgeTexts) m3.visible = on; }   // the radar's edge ring: off unless you turn it on
@@ -1274,7 +1277,8 @@
       perf.n++; perf.t += (now - perf.last) / 1000; perf.last = now;
       if (pageEl.classList.contains('flying')){ perf.n = 0; perf.t = 0; } else if (perf.t > 2){ const fps = perf.n / perf.t; perf.n = 0; perf.t = 0; const pr = renderer.getPixelRatio();
         if (volMesh && fps < 45 && volU.steps.value > 28) volU.steps.value -= 4; else if (volMesh && fps > 57 && volU.steps.value < 44) volU.steps.value += 4;
-        else if (fps < 45 && pr > .61){ renderer.setPixelRatio(Math.max(.6, pr - .25)); renderer.setSize(host.clientWidth, host.clientHeight); } }
+        else if (gfx === 'auto' && fps < 45 && pr > .61){ renderer.setPixelRatio(Math.max(.6, pr - .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; }
+        else if (gfx === 'auto' && fps > 57 && pr < prMax - .01 && ++perf.good >= 3){ renderer.setPixelRatio(Math.min(prMax, pr + .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; } }   // smooth for a while: sharpen again
       if (mode === 'map'){ if (rideK) rideHide(); mapCam(dt); }
       else {
         mT += dt; if (orbA === null) orbA = Math.atan2(dir.z, dir.x) + Math.PI; if (!flight && !pts.size){ orb.spin += ((rideOn() || window.r3Hold ? 0 : (orb.spinT ?? .12)) - orb.spin) * Math.min(1, dt * 1.5); orbA += dt * orb.spin; }   // speed changes ease in, never a sudden whirl

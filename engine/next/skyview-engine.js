@@ -83,7 +83,7 @@
   // map tiles wrap round the world: past 180° east (Fiji, Tonga, NZ's Chathams) the next tile is the far west one
   const wrapX = (X, z) => { const n = 2 ** z; return ((X % n) + n) % n; };
   async function frameGrid(url){
-    const blob = await (await fetch(url)).blob();
+    const r = await fetch(url); if (!r.ok) throw new Error('radar ' + r.status); const blob = await r.blob();
     const bmp = await createImageBitmap(blob);
     const c = document.createElement('canvas'); c.width = c.height = 512;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, 512, 512);
@@ -265,7 +265,13 @@
     const threeP = THREE ? Promise.resolve() : import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js').then(m => { THREE = m; });
     const [ , grids, tex, outerTex, elev] = await Promise.all([
       threeP.then(() => bump(15, '3D engine'), () => fail('3D view couldn’t load. Check your connection.')),
-      Promise.all(frames.map(f => (bom.rv ? rvGrid(bom, f) : frameGrid(base + f.name + '&v=2')).then(g => { const k2 = gotN(); bump(50 / frames.length, k2 === frames.length ? 'radar' : null); return g; }))).catch(() => fail('Radar pictures didn’t load. Try again in a minute.')),
+      // each picture gets 3 tries (phones dropping between wifi and mobile data); a few missing ones are filled from the picture next to them
+      Promise.all(frames.map(f => { const one = () => bom.rv ? rvGrid(bom, f) : frameGrid(base + f.name + '&v=2');
+          const tryIt = n => one().catch(er => n > 0 ? new Promise(r => setTimeout(r, 1200)).then(() => tryIt(n - 1)) : null);
+          return tryIt(2).then(g => { const k2 = gotN(); bump(50 / frames.length, k2 === frames.length ? 'radar' : null); return g; }); }))
+        .then(gs => { const ok = gs.filter(Boolean).length; if (ok < Math.max(1, Math.ceil(gs.length / 2))) throw 0;
+          for (let i = 0; i < gs.length; i++) if (!gs[i]){ let j = 1; while (!gs[i - j] && !gs[i + j]) j++; gs[i] = gs[i - j] || gs[i + j]; } return gs; })
+        .catch(() => fail('Radar pictures didn’t load. Try again in a minute.')),
       groundTexture(bom.bounds, bom.km, 0, true).then(t => { bump(14, 'aerial photos'); return t; }),
       (() => { const [[s0, w0], [n0, e0]] = bom.bounds, dl = n0 - s0, dw = e0 - w0; return groundTexture([[s0 - dl, w0 - dw], [n0 + dl, e0 + dw]], bom.km * 4, 0, true, 1024); })().then(t => { bump(6); return t; }),
       elevGrid(bom.bounds, bom.km).then(e => { bump(15, 'hills'); return e; }),

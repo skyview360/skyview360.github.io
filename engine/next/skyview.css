@@ -204,3 +204,6 @@
 .r3-chips span{flex:none;font-size:11px!important;padding:3px 8px!important}
 .r3-bot{padding-bottom:max(6px,env(safe-area-inset-bottom))!important}
 .r3-bot .r3-hrow{margin-bottom:0!important}
+.r3-chips{display:grid!important;grid-template-columns:auto auto;justify-content:start;overflow:visible!important;width:auto!important}
+.r3-chips [data-k=time]{order:1}.r3-chips [data-k=eta]{order:2}.r3-chips [data-k=wind]{order:3}
+.r3-chips span{justify-self:start}

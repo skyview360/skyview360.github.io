@@ -199,3 +199,6 @@
 .r3-chips i{width:7px!important;height:7px!important;flex:none}
 .r3-chips{flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-start}
 .r3-chips span{display:inline-flex!important;width:auto!important}
+.r3-chips{flex-wrap:nowrap!important;width:calc(100vw - 32px);max-width:620px!important;overflow-x:auto;scrollbar-width:none;position:relative;z-index:2}
+.r3-chips::-webkit-scrollbar{display:none}
+.r3-chips span{flex:none;font-size:11px!important;padding:3px 8px!important}

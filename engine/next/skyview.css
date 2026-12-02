@@ -207,3 +207,6 @@
 .r3-chips{display:grid!important;grid-template-columns:auto auto;justify-content:start;overflow:visible!important;width:auto!important}
 .r3-chips [data-k=time]{order:1}.r3-chips [data-k=eta]{order:2}.r3-chips [data-k=wind]{order:3}
 .r3-chips span{justify-self:start}
+.r3-chips{grid-template-columns:max-content max-content!important;width:max-content!important;max-width:none!important}
+.r3-chips span{max-width:none!important;overflow:visible!important;text-overflow:clip!important}
+.r3-head{overflow:visible!important}

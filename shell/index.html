@@ -34,11 +34,16 @@
   .home .st{font-size:13px;opacity:.7;min-height:18px}
   .home .ver{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;opacity:.4}
   body.sv-on .home{visibility:hidden}
+  /* opening straight into SkyView: just the logo and a spinner, no buttons flashing up for a moment */
+  body.booting .home p,body.booting .home .acts{display:none}
+  .spin{display:none;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;animation:sp 1s linear infinite}
+  body.booting .spin{display:block}@keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){ .spin{animation-duration:3s} }
   .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);transform:translateX(-50%);z-index:200;padding:10px 16px;border-radius:999px;background:rgba(14,20,34,.92);font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
 </head>
-<body>
+<body class="booting">
 <main class="home" id="home">
   <img src="icon.svg" alt="">
   <h1>SkyView<span>360</span></h1>
@@ -48,6 +53,7 @@
     <button id="locBtn">Use my location</button>
     <a id="wxLink" href="https://benwintle73.github.io/throttle/weather/" target="_blank" rel="noopener">Full weather forecast ↗</a>
   </div>
+  <div class="spin" aria-hidden="true"></div>
   <div class="st" id="st" role="status" aria-live="polite"></div>
   <div class="ver" id="ver"></div>
 </main>
@@ -88,7 +94,7 @@ function skyview(){
       store, supabaseUrl: SB_URL, placeName,
       favs: () => favs, favsChanged: () => store.set('wx_saved', favs),
       openWeather: p => { window.open(`https://benwintle73.github.io/throttle/weather/?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}&name=${encodeURIComponent(p.name || '')}`, '_blank', 'noopener'); },
-      onMount: el => { new MutationObserver(() => { const on = el.classList.contains('open'); document.body.classList.toggle('sv-on', on); if (!on) status(''); }).observe(el, { attributes: true, attributeFilter: ['class'] }); }
+      onMount: el => { new MutationObserver(() => { const on = el.classList.contains('open'); document.body.classList.toggle('sv-on', on); if (!on){ status(''); document.body.classList.remove('booting'); } }).observe(el, { attributes: true, attributeFilter: ['class'] }); }
     });
     return SkyView;
   })();
@@ -98,7 +104,7 @@ function skyview(){
 async function openAt(p){
   store.set('last', p); status(`Opening SkyView over ${p.name}…`);
   try { const sv = await skyview(); await sv.open(p); }
-  catch { status(''); toast('SkyView couldn’t load. Check your connection and try again.'); }
+  catch { status(''); document.body.classList.remove('booting'); toast('SkyView couldn’t load. Check your connection and try again.'); }
 }
 // location only when you ask for it, and only to centre the view
 function locate(){

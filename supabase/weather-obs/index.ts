@@ -19,7 +19,7 @@ async function bomState(id: string){
     if (!per[1]) continue;
     const el = (k: string) => { const v = (per[2].match(new RegExp(`<element[^>]*type="${k}"[^>]*>([^<]*)<`)) || [])[1]; return v == null || v === "" ? null : +v; };
     const name = (at("description") || at("stn-name") || "").replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase());
-    st.push({ id: at("wmo-id") || at("bom-id"), name, lat: +(at("lat") || NaN), lon: +(at("lon") || NaN), time: per[1], temp: el("air_temperature"), feels: el("apparent_temp"), dew: el("dew_point"), rh: el("rel-humidity"),
+    st.push({ id: at("wmo-id") || at("bom-id"), name, h: +(at("stn-height") || 0), lat: +(at("lat") || NaN), lon: +(at("lon") || NaN), time: per[1], temp: el("air_temperature"), feels: el("apparent_temp"), dew: el("dew_point"), rh: el("rel-humidity"),
       wind: el("wind_spd_kmh"), gust: el("gust_kmh"), dir: el("wind_dir_deg"), hpa: el("pres") ?? el("msl_pres"), rain9: el("rainfall"), vis_km: el("vis_km") });
   }
   bomCache.set(id, { t: Date.now(), st }); return st;
@@ -27,8 +27,8 @@ async function bomState(id: string){
 async function bomNear(lat: number, lon: number){
   const lists = await Promise.allSettled(BOM_STATES.map(bomState)), all: any[] = [];
   lists.forEach(l => { if (l.status === "fulfilled") all.push(...l.value); });
-  const best = all.filter(s => s.temp != null && isFinite(s.lat) && !/portable/i.test(s.name) && Date.now() - Date.parse(s.time) < 3 * 3600e3).map(s => ({ s, km: kmBetween(lat, lon, s.lat, s.lon) })).sort((a, b) => a.km - b.km)[0];
-  if (!best || best.km > 60) return null;
+  const best = all.filter(s => s.temp != null && isFinite(s.lat) && !/portable/i.test(s.name) && Date.now() - Date.parse(s.time) < 3 * 3600e3).map(s => ({ s, km: kmBetween(lat, lon, s.lat, s.lon) })).filter(x => x.km <= 60).sort((a, b) => (a.km + Math.max(0, a.s.h - 450) / 8) - (b.km + Math.max(0, b.s.h - 450) / 8))[0];   // mountain-top stations count as further away: they aren't typical of the towns below
+  if (!best) return null;
   const s = best.s; return { station: s.id, name: s.name, km: Math.round(best.km), time: new Date(s.time).toISOString(), temp: s.temp, feels: s.feels, dew: s.dew, rh: s.rh, wind: s.wind, gust: s.gust, dir: s.dir, hpa: s.hpa != null ? Math.round(s.hpa) : null, rain9: s.rain9, vis_km: s.vis_km, source: "Bureau of Meteorology" };
 }
 Deno.serve(async (req) => {

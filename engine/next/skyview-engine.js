@@ -1519,7 +1519,7 @@
       const paint = () => { let txt; try { if (!tz) throw 0; txt = new Date().toLocaleTimeString('en-AU', { timeZone: tz, hour: 'numeric', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('en-AU', { timeZone: tz, weekday: 'short' }); }
           catch { const d = new Date(Date.now() + off * 1000); txt = d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) + ' ' + d.toLocaleDateString('en-AU', { weekday: 'short', timeZone: 'UTC' }); }
         const diff = Math.round((off + new Date().getTimezoneOffset() * 60) / 1800) / 2, rel = diff ? ` <small>${diff > 0 ? '+' : '−'}${Math.abs(diff)} h</small>` : '';
-        setChip('time', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${txt} local${rel}`); };
+        setChip('time', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>${txt}${rel}`); };
       clearInterval(window.__r3clk); paint(); window.__r3clk = setInterval(() => { if (!st) return clearInterval(window.__r3clk); paint(); }, 20000);   // one clock only: an old place's clock must not keep overwriting the new one
     }
     function tickWind(dt){
@@ -1534,8 +1534,8 @@
       const gx = Math.round(fc.x + half - .5), gy = Math.round(fc.z + half - .5), wet = k => { const g = grids[k]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const x = gx + dx, y = gy + dy; if (x >= 0 && y >= 0 && x < G && y < G && g[y * G + x] >= 2) return true; } return false; };
       const ago = (Date.now() / 1000 - frames[nowIdx].t) / 60, mins = k => Math.max(5, Math.round(((frames[k].t - frames[nowIdx].t) / 60 - ago) / 5) * 5), where = fc.name ? ` at ${fc.name}` : '';
       let txt, cls;
-      if (wet(nowIdx)){ let k = nowIdx + 1; while (k < frames.length && wet(k)) k++; txt = k < frames.length ? `Clearing in ~${mins(k)} min${where}` : `Rain set in for the next hour${where}`; cls = 'wet'; }
-      else { let k = nowIdx + 1; while (k < frames.length && !wet(k)) k++; txt = k < frames.length ? `Rain in ~${mins(k)} min${where}` : `No rain expected in the next hour${where}`; cls = k < frames.length ? 'soon' : 'dry'; }
+      if (wet(nowIdx)){ let k = nowIdx + 1; while (k < frames.length && wet(k)) k++; txt = k < frames.length ? `Clearing in ~${mins(k)} min` : 'Rain for the next hour'; cls = 'wet'; }
+      else { let k = nowIdx + 1; while (k < frames.length && !wet(k)) k++; txt = k < frames.length ? `Rain in ~${mins(k)} min` : 'No rain next hour'; cls = k < frames.length ? 'soon' : 'dry'; }
       setChip('eta', `<i class="${cls}"></i>${esc(txt)}`);
     }
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -40,6 +40,10 @@
   .home .st{font-size:13px;opacity:.7;min-height:18px}
   .home .ver{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px;opacity:.6}
   body.sv-on .home{visibility:hidden}
+  /* phones: the search results get room (the blurb and footer step aside) and the screen scrolls instead of clipping */
+  .home{overflow-y:auto;justify-content:safe center}
+  body.finding .home>p,body.finding .home .ver{display:none}
+  @media (max-height:740px){ body.finding .home img{width:72px;height:72px;border-radius:18px} }
   /* opening straight into SkyView: just the logo and a spinner, no buttons flashing up for a moment */
   body.booting .home p,body.booting .home .acts{display:none}
   .spin{display:none;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;animation:sp 1s linear infinite}
@@ -71,9 +75,10 @@
   <p>The live rain radar, real satellite clouds and planes in the sky, in 3D over the real landscape. Anywhere in the world.</p>
   <div class="acts">
     <button class="go" id="goBtn">Open SkyView<small id="lastName"></small></button>
-    <button id="findBtn" aria-expanded="false">Enter a location</button>
+    <button id="hereBtn">Use my location</button>
+    <button id="findBtn" aria-expanded="false" aria-controls="findForm">Enter a location</button>
+    <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes"></div></form>
     <button class="acct-home" id="acctBtn">Log in or create account<small>Save your favourites and settings</small></button>
-    <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes" role="listbox"></div></form>
   </div>
   <div class="spin" aria-hidden="true"></div>
   <div class="st" id="st" role="status" aria-live="polite"></div>
@@ -87,7 +92,7 @@
 <script>
 /* SkyView360 — the standalone app. This page is only a thin shell: the SkyView engine itself is shared with the Weather app and lives in
    engine/<version>/ in this repo. Production uses the approved release in engine/stable.json; /preview/ uses engine/next/. See README.md. */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 const CHANNEL = /\/preview\//.test(location.pathname) ? 'next' : 'stable';
 const ENGINE = new URL('/engine/', location.origin).href;
 const SB_URL = 'https://nkkhbtrrytctpfwjenrz.supabase.co';
@@ -127,6 +132,7 @@ function skyview(){
       store, supabaseUrl: SB_URL, placeName,
       favs: () => favs, favsChanged: () => { store.set('wx_saved', favs); syncSoon(); },
       account: { label: () => user ? `Account · ${user.email}` : 'Log in or create account', open: () => openAcct() },
+      onPlace: p => { store.set('last', p); showLast(); try { if (sessionStorage.getItem('sv_open')) sessionStorage.setItem('sv_open', JSON.stringify(p)); } catch {} },   // a place picked inside SkyView becomes "Open SkyView" and survives a reload
       openWeather: p => { window.open(`https://benwintle73.github.io/throttle/weather/?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}&name=${encodeURIComponent(p.name || '')}`, '_blank', 'noopener'); },
       onMount: el => { new MutationObserver(() => { const on = el.classList.contains('open'); document.body.classList.toggle('sv-on', on); try { if (on) sessionStorage.setItem('sv_open', JSON.stringify(store.get('last', DEFAULT_PLACE))); else sessionStorage.removeItem('sv_open'); } catch {} if (!on){ status(''); document.body.classList.remove('booting'); } }).observe(el, { attributes: true, attributeFilter: ['class'] }); }   // remembered for this tab, so a reload goes straight back in
     });
@@ -145,9 +151,10 @@ function locate(){
   if (!navigator.geolocation){ toast('Location isn’t available on this device'); return; }
   status('Finding where you are…');
   navigator.geolocation.getCurrentPosition(async pos => { const { latitude: lat, longitude: lon } = pos.coords; const n = await placeName(lat, lon); store.set('useloc', true); openAt({ ...n, lat, lon, here: true }); },
-    () => { status(''); toast('Couldn’t get your location, showing your last place'); openAt(store.get('last', DEFAULT_PLACE)); }, { timeout: 10000, maximumAge: 600000 });
+    er => { status(er && er.code === 1 ? 'Location is off for this site. Allow it in your browser settings, or enter a location.' : 'Couldn’t get your location. Try again, or enter a location.'); }, { timeout: 10000, maximumAge: 600000 });
 }
 $('goBtn').onclick = () => openAt(store.get('last', DEFAULT_PLACE));
+if (navigator.geolocation) $('hereBtn').onclick = locate; else $('hereBtn').hidden = true;
 
 
 /* ---------- account: the Weather app's login (Supabase), so favourites and recent searches are the same in both apps.
@@ -234,14 +241,15 @@ async function geocode(q){
   return null;
 }
 let findRes = [], findT = 0;
-$('findBtn').onclick = () => { const f = $('findForm'), open = f.hidden; f.hidden = !open; $('findBtn').setAttribute('aria-expanded', String(open)); if (open) $('findQ').focus(); };
+$('findBtn').onclick = () => { const f = $('findForm'), open = f.hidden; f.hidden = !open; $('findBtn').setAttribute('aria-expanded', String(open)); document.body.classList.toggle('finding', open); if (open) $('findQ').focus(); else status(''); };
 $('findQ').oninput = () => { clearTimeout(findT); findT = setTimeout(async () => {
   const q = $('findQ').value.trim(); if (q.length < 2){ $('findRes').innerHTML = ''; return; }
   const r = await geocode(q); if ($('findQ').value.trim() !== q) return; findRes = r || [];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  status(r == null ? 'Search isn’t answering right now' : r.length ? `${r.length} place${r.length > 1 ? 's' : ''} found` : 'No places found');
   $('findRes').innerHTML = r == null ? '<p>Search isn’t answering right now, try again in a moment</p>' : r.length ? r.map((p, i) => `<button type="button" data-i="${i}">${esc(p.name)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</button>`).join('') : '<p>No places found</p>'; }, 280); };
-$('findRes').onclick = e => { const b = e.target.closest('[data-i]'); if (b){ const p = findRes[+b.dataset.i]; if (p){ $('findForm').hidden = true; openAt(p); } } };
-$('findForm').onsubmit = e => { e.preventDefault(); if (findRes[0]){ $('findForm').hidden = true; openAt(findRes[0]); } };
+$('findRes').onclick = e => { const b = e.target.closest('[data-i]'); if (b){ const p = findRes[+b.dataset.i]; if (p){ $('findForm').hidden = true; document.body.classList.remove('finding'); $('findBtn').setAttribute('aria-expanded', 'false'); openAt(p); } } };
+$('findForm').onsubmit = e => { e.preventDefault(); if (findRes[0]){ $('findForm').hidden = true; document.body.classList.remove('finding'); $('findBtn').setAttribute('aria-expanded', 'false'); openAt(findRes[0]); } };
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>

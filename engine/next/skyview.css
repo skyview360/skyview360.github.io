@@ -227,7 +227,10 @@
 .r3-top{padding-top:calc(env(safe-area-inset-top) + 26px)!important;background:linear-gradient(#0B1220e6 0%,#0B1220aa 55%,transparent)!important;padding-bottom:28px!important}
 .r3-cmp{top:calc(env(safe-area-inset-top) + 96px)!important}
 .r3-set{top:calc(max(14px,env(safe-area-inset-top)) + 70px)!important}
-#r3MeBtn svg{width:22px;height:22px}
+
 .r3-info .r3-star{position:absolute;right:40px;top:6px;border:0;background:none;color:#fff;font-size:22px;line-height:1;cursor:pointer;opacity:.75;padding:4px 6px}
 .r3-info .r3-star.on{color:#FFC83D;opacity:1}
 .r3-info h4{margin-right:72px!important}
+
+.r3-merow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin:0 0 10px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;text-align:left;font:inherit;cursor:pointer}
+.r3-merow svg{width:22px;height:22px;flex:none;color:#FF4D8D}.r3-merow b{display:block;font-size:15px}.r3-merow small{display:block;opacity:.7;font-size:12px}

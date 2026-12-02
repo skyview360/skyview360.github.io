@@ -463,10 +463,11 @@
         }
       });
       // the place you chose always has its tag, even a small one the map leaves out
-      if (here.name){ let hl = labels.find(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5);
+      if (here.name){ if (here.exact){ const dup = labels.findIndex(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5); if (dup >= 0){ scene.remove(labels[dup].sp); labels.splice(dup, 1); } }   // precise location: your exact spot, not the town's marker
+        let hl = here.exact ? null : labels.find(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5);
         if (!hl){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, depthTest: false, transparent: true, sizeAttenuation: false, opacity: 0 }));
           sp.center.set(.5, 0); sp.renderOrder = 5; sp.position.set(px, hAt(px, pz) + .5, pz); scene.add(sp);
-          hl = { sp, big: false, small: false, x: px, z: pz, lat: here.lat, lon: here.lon, name: here.name }; labels.push(hl); }
+          hl = { sp, big: false, small: false, x: px, z: pz, lat: here.lat, lon: here.lon, name: here.name, exact: !!here.exact }; labels.push(hl); }
         labels.forEach(l => { l.home = l.home0 = l === hl; }); drawLabel(hl); addTemps([hl]); }
       const glow = document.createElement('canvas'); glow.width = glow.height = 64; { const x = glow.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
         gr.addColorStop(0, 'rgba(255,214,140,.8)'); gr.addColorStop(.3, 'rgba(255,190,110,.3)'); gr.addColorStop(1, 'rgba(255,170,90,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
@@ -1318,10 +1319,10 @@
     function goTo(p, force){
       const x = (p.lon - w) / (e - w) * G - half, z = (n - p.lat) / (n - s) * G - half; if (Math.abs(x) > half - 1 || Math.abs(z) > half - 1) return false;
       if (!force && Math.hypot(x, z) > half * .4) return false;   // well off-centre: a better-placed radar may suit it (the caller checks, and flies there)
-      let l = labels.find(q => q.name === p.name && Math.hypot(q.x - x, q.z - z) < 3) || labels.find(q => Math.hypot(q.x - x, q.z - z) < .6);
+      let l = p.exact ? labels.find(q => q.exact && Math.hypot(q.x - x, q.z - z) < .02) : labels.find(q => q.name === p.name && Math.hypot(q.x - x, q.z - z) < 3) || labels.find(q => Math.hypot(q.x - x, q.z - z) < .6);   // exact (precise location): never snap to the town's marker
       if (!l){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, depthTest: false, transparent: true, sizeAttenuation: false, opacity: 0 }));
         sp.center.set(.5, 0); sp.renderOrder = 5; sp.position.set(x, hAt(x, z) + .5, z); scene.add(sp);
-        l = { sp, home: false, home0: false, big: false, small: false, x, z, lat: p.lat, lon: p.lon, name: p.name }; drawLabel(l); labels.push(l); addTemps([l]); }
+        l = { sp, home: false, home0: false, big: false, small: false, x, z, lat: p.lat, lon: p.lon, name: p.name, exact: !!p.exact }; drawLabel(l); labels.push(l); addTemps([l]); }
       setFocus(l); setMode('orbit'); return true;
     }
     function fadeSky(to, secs, wait = 0){ visGo.to = to; visGo.rate = 1 / Math.max(.1, secs); visGo.wait = wait; }

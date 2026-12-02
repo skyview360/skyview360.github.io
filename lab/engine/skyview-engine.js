@@ -1549,7 +1549,7 @@
     function tickWxFx(dt){
       fogK += (fogGo - fogK) * Math.min(1, dt * .6);
       fogs.forEach(m => { m.visible = false; });   // the flat fog sheets stay hidden: fog shows as haze closing in instead
-      if (roadsL){ const hh = cam.position.y - hAt(cam.position.x, cam.position.z), ro = Math.max(0, Math.min(1, (hh - 3) / 5)); roadsL.material.opacity = ro; roadsL.visible = ro > .01; }   // roads fade out below about 2,000 m
+      if (roadsL){ const hh = cam.position.y - hAt(cam.position.x, cam.position.z), ro = Math.max(0, Math.min(1, (hh - 3) / 5)); roadsL.material.opacity = ro; roadsL.visible = ro > .01 && !(window.r3Layers && window.r3Layers.roads === false); }   // Settings › Roads turns them off altogether   // roads fade out below about 2,000 m
       const fr = frostGo; [ground, outer].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });
     }
     // cloud cover across the whole area: forecasts on a 5 x 5 grid of spots, blended smoothly, so it's overcast where the towns around are overcast

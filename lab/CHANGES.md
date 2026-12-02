@@ -13,3 +13,4 @@
 - 3 Dec 2026: The orbit pause button has its own orbit-arrow icon (and a tooltip), so it isn't confused with the radar loop's pause.
 - 3 Dec 2026: Ground fog fix (no crosshatch; fades with height), same as engine 1.3.1.
 - 3 Dec 2026: Roads are their own layer and fade out below about 2,000 m (close up they looked like wide white rivers).
+- 3 Dec 2026: Settings › Roads (on by default): off hides roads completely; on, they still fade out up close.

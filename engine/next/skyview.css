@@ -233,3 +233,5 @@
 .r3-info h4{margin-right:72px!important}
 /* messages: just above the pause button, clear of the chips and compass; wrap instead of running off screen */
 .r3 .r3-note{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 190px)!important;white-space:normal!important;max-width:min(86vw,420px);width:max-content;text-align:center;line-height:1.35;background:rgba(14,20,36,.92)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;z-index:30;font-size:14px;padding:9px 16px;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+/* four heights (Low, Medium, High, Max) fit across a phone */
+@media (max-width:430px){ .r3 .r3-hts{gap:5px}.r3 .r3-hts button{padding:7px 4px;font-size:13px}.r3 .r3-hts button small{font-size:10px} }

@@ -1228,10 +1228,10 @@
     });
     const orbVel = { v: 0, t: 0 };
     // three set heights, always orbiting: above the clouds, the standard view, and just under the cloud base
-    const HTS = { high: [44, 30], mid: [30, 14], low: [13, 4.2] }, hts = document.getElementById('r3Hts');
+    const HTS = { max: [72, 86], high: [44, 30], mid: [30, 14], low: [13, 4.2] }, hts = document.getElementById('r3Hts');
     // approximate real altitude: the cloud base in SkyView stands for about 2,000 m (a typical rain-cloud base)
     const altM = y => Math.max(0, Math.round((y - hAt(fc.x, fc.z)) / TOP * 2000 / 50) * 50), fmtAlt = m => m.toLocaleString('en-AU') + ' m';
-    const NAMES = { high: 'High', mid: 'Medium', low: 'Low' }, toFt = m => (Math.round(m * 3.281 / 100) * 100).toLocaleString('en-AU') + ' ft';
+    const NAMES = { max: 'Max', high: 'High', mid: 'Medium', low: 'Low' }, toFt = m => (Math.round(m * 3.281 / 100) * 100).toLocaleString('en-AU') + ' ft';
     const htLabel = (b, m) => {   // only touch the text when it changes (rewriting the buttons several times a second was swallowing taps)
       if (!b._s){ b.innerHTML = `<span>${NAMES[b.dataset.h]}</span><small><i></i><br><i></i></small>`; b._s = b.querySelectorAll('i'); }
       const a1 = fmtAlt(m), a2 = toFt(m); if (b._s[0].textContent !== a1) b._s[0].textContent = a1; if (b._s[1].textContent !== a2) b._s[1].textContent = a2; };

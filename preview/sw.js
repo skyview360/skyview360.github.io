@@ -2,7 +2,7 @@
    - The app shell: network first, cached copy when offline (so a new release is picked up on the next visit, never stuck on an old one).
    - engine/<x.y.z>/ files never change once released: cached for good (instant reopen, offline-capable).
    - engine/stable.json and engine/next/: always from the network. */
-const CACHE = 'skyview360-shell-2';
+const CACHE = 'skyview360-shell-3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'skyview360-engine').map(k => caches.delete(k)))).then(() => self.clients.claim())); });

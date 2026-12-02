@@ -87,7 +87,7 @@
 <script>
 /* SkyView360 — the standalone app. This page is only a thin shell: the SkyView engine itself is shared with the Weather app and lives in
    engine/<version>/ in this repo. Production uses the approved release in engine/stable.json; /preview/ uses engine/next/. See README.md. */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const CHANNEL = /\/preview\//.test(location.pathname) ? 'next' : 'stable';
 const ENGINE = new URL('/engine/', location.origin).href;
 const SB_URL = 'https://nkkhbtrrytctpfwjenrz.supabase.co';

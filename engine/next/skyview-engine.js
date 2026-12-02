@@ -28,11 +28,24 @@
   }
   // forecasts: Open-Meteo first; if it fails (down, or the connection's free daily limit is used up) the same request goes through
   // the weather-forecast function (Open-Meteo from the server, then MET Norway). Same layout either way.
+  // Open-Meteo's free allowance is per connection, and every place in a multi-place request counts. After it refuses (429),
+  // skip it for an hour and use the backup function; and keep slow-changing answers (town highs, cloud grid) for a while.
+  const omBlocked = () => { try { return +localStorage.getItem('sv_om_block') > Date.now(); } catch { return false; } };
   async function omFetch(url, opts){
-    let r = null; try { r = await fetch(url, opts); } catch {}
+    let r = null; if (!(/api\.open-meteo\.com/.test(url) && omBlocked())){ try { r = await fetch(url, opts); } catch {} }
     if (r && r.ok) return r;
+    if (r && r.status === 429){ try { localStorage.setItem('sv_om_block', String(Date.now() + 3600e3)); } catch {} }
     try { const b = await fetch('https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/weather-forecast?q=' + encodeURIComponent(url.split('?')[1] || ''), opts); if (b.ok) return b; } catch {}
     if (r) return r; throw new Error('forecast unavailable');
+  }
+  async function omJSON(url, ttl){   // omFetch + a small cache in localStorage (keys "svc:…", oldest dropped first)
+    const key = url + '|' + new Date().toDateString(), k = 'svc:' + [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);   // per day, so yesterday's highs never show
+    try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && c.u === key && Date.now() - c.t < ttl) return c.j; } catch {}
+    const r = await omFetch(url); if (!r.ok) throw new Error('forecast ' + r.status);
+    const j = await r.json();
+    try { const ks = Object.keys(localStorage).filter(x => x.startsWith('svc:')); if (ks.length > 40) ks.slice(0, ks.length - 30).forEach(x => localStorage.removeItem(x));
+      localStorage.setItem(k, JSON.stringify({ u: key, t: Date.now(), j })); } catch {}
+    return j;
   }
   const TOP = 8;            // cloud base height in scene units (heights are stretched so rain is easy to see)
   let THREE = null, st = null;
@@ -424,8 +437,8 @@
       const ls = (only || labels.filter(l => !l.small)).filter(l => l.hi == null && !l.req); if (!ls.length) return; ls.forEach(l => { l.req = true; });
       for (let i = 0; i < ls.length; i += 50){ const part = ls.slice(i, i + 50);
         try {
-          const r = await omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${part.map(l => l.lat.toFixed(3)).join(',')}&longitude=${part.map(l => l.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
-          let j = await r.json(); if (!Array.isArray(j)) j = [j];
+          let j = await omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${part.map(l => l.lat.toFixed(3)).join(',')}&longitude=${part.map(l => l.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, 2 * 3600e3);
+          if (!Array.isArray(j)) j = [j];
           j.forEach((d, k) => { const l = part[k]; if (l && d.daily){ l.hi = d.daily.temperature_2m_max[0]; l.lo = d.daily.temperature_2m_min[0]; if (st && l.sp.material.map) drawLabel(l); } });
         } catch { part.forEach(l => { l.req = false; }); }
       }
@@ -1471,7 +1484,7 @@
     const getCloudField = async () => { const [[s0, w0], [n0, e0]] = bom.bounds, N = 5, la = [], lo = [];
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ la.push((n0 - (n0 - s0) * j / (N - 1)).toFixed(3)); lo.push((w0 + (e0 - w0) * i / (N - 1)).toFixed(3)); }
       const [om, sf] = await Promise.allSettled([
-        omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=cloud_cover&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }),
+        omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=cloud_cover&timezone=auto`, 15 * 60e3),
         satField() ]);
       if (!st) return;
       let f = null; const arr = om.status === 'fulfilled' ? om.value : null;

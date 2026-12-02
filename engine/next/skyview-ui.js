@@ -54,7 +54,7 @@
   <div class="r3-bot">
     <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
     <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
-    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts"><button data-h="high">High</button><button data-h="mid" class="on">Medium</button><button data-h="low">Low</button></div></div>
+    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts"><button data-h="low">Low</button><button data-h="mid" class="on">Medium</button><button data-h="high">High</button></div></div>
   </div>
 </div>`;
   function mount(host){

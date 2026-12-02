@@ -1517,13 +1517,19 @@
     getWx(3);
     // ---- weather effects from this place's current conditions: ground fog, frost, cloud hiding the stars ----
     let wxNow = null, fogK = 0, fogGo = 0, frostGo = 0;
+    // ground fog texture: soft tileable noise clumps (the old sine-product pattern tiled into a visible crosshatch from above)
     const fogTex = (() => { const N = 256, c2 = document.createElement('canvas'); c2.width = c2.height = N; const x = c2.getContext('2d'), id = x.createImageData(N, N), d = id.data;
-      for (let y = 0; y < N; y++) for (let x2 = 0; x2 < N; x2++){ let v = 0, a = .5, f = 1 / 32; for (let o = 0; o < 4; o++){ v += a * (Math.sin(x2 * f * 6.283 + o * 1.7) * Math.cos(y * f * 6.283 + o * 2.3) * .5 + .5) * (.6 + .4 * vn(x2 * f * 3 + o, y * f * 3)); a *= .5; f *= 2; }
-        const k = (y * N + x2) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.max(0, Math.min(255, (v - .18) * 330)); }
+      let sd = 1234567; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const oct = [4, 8, 16, 32].map(P => { const g = new Float32Array(P * P); for (let k = 0; k < g.length; k++) g[k] = rnd(); return { P, g }; });
+      const tn = ({ P, g }, u, v) => { const X = u * P, Y = v * P, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy),
+        a = g[(y0 % P) * P + x0 % P], b = g[(y0 % P) * P + (x0 + 1) % P], c = g[((y0 + 1) % P) * P + x0 % P], e = g[((y0 + 1) % P) * P + (x0 + 1) % P];
+        return a + (b - a) * sx + (c - a) * sy + (a - b - c + e) * sx * sy; };
+      for (let y = 0; y < N; y++) for (let x2 = 0; x2 < N; x2++){ const u = x2 / N, v = y / N; let n = 0, a = .55, t = 0; for (const o of oct){ n += a * tn(o, u, v); t += a; a *= .5; } n /= t;
+        const k = (y * N + x2) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.max(0, Math.min(255, (n - .42) * 600)); }
       x.putImageData(id, 0, 0); const t3 = new THREE.CanvasTexture(c2); t3.wrapS = t3.wrapT = THREE.RepeatWrapping; t3.repeat.set(5, 5); return t3; })();
     const fogEdge = (() => { const c2 = document.createElement('canvas'); c2.width = c2.height = 128; const x = c2.getContext('2d'), g = x.createRadialGradient(64, 64, 20, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.7, '#bbb'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c2); })();   // soft round edge
     const gH0 = hAt(px, pz), fogs = [.35, .9, 1.6].map((dy, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(G * 1.5, G * 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: fogTex.clone(), alphaMap: fogEdge, color: 0xE9EEF3, transparent: true, opacity: 0, depthWrite: false, fog: true }));
-      m.material.map.repeat.set(4 + i, 4 + i); m.material.map.needsUpdate = true; m.position.set(0, gH0 + dy, 0); m.renderOrder = 1; m.visible = false; scene.add(m); return m; });
+      m.material.map.repeat.set(2 + i * .6, 2 + i * .6); m.material.map.needsUpdate = true; m.position.set(0, gH0 + dy, 0); m.renderOrder = 1; m.visible = false; scene.add(m); return m; });
     function applyWxFx(){ const c = wxNow; if (!c) return;
       const code = c.weather_code, wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
       fogGo = code === 45 || code === 48 ? 1 : (c.relative_humidity_2m >= 97 && c.wind_speed_10m < 12 && !wet ? .5 : 0);
@@ -1531,7 +1537,8 @@
       frostGo = c.temperature_2m != null && c.temperature_2m <= 2 && !wet && (sd.el < 0 || early) ? Math.min(1, (2.5 - c.temperature_2m) / 4) : 0; }
     function tickWxFx(dt){
       fogK += (fogGo - fogK) * Math.min(1, dt * .6);
-      fogs.forEach((m, i) => { const o = fogK * [.5, .38, .24][i]; m.visible = o > .01; m.material.opacity = o; if (m.visible){ m.material.map.offset.x += dt * (.002 + wv.x * wKmh * 1e-4) * (i + 1); m.material.map.offset.y += dt * wv.y * wKmh * 1e-4 * (i + 1); } m.material.color.copy(scene.fog.color).lerp(new THREE.Color(0xEEF2F6), .6); });
+      const hiK = Math.max(.15, Math.min(1, 1 - (cam.position.y - gH0 - 6) / 30));   // ground fog is a low layer: seen from high up it's only a faint veil
+      fogs.forEach((m, i) => { const o = fogK * [.5, .38, .24][i] * hiK; m.visible = o > .01; m.material.opacity = o; if (m.visible){ m.material.map.offset.x += dt * (.002 + wv.x * wKmh * 1e-4) * (i + 1); m.material.map.offset.y += dt * wv.y * wKmh * 1e-4 * (i + 1); } m.material.color.copy(scene.fog.color).lerp(new THREE.Color(0xEEF2F6), .6); });
       const fr = frostGo; [ground, outer].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });
     }
     // cloud cover across the whole area: forecasts on a 5 x 5 grid of spots, blended smoothly, so it's overcast where the towns around are overcast

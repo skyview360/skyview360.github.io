@@ -165,7 +165,7 @@
     for (let i = 0; i < d.length; i += 4){ d[i] = Math.min(255, d[i] * k[0]); d[i + 1] = Math.min(255, d[i + 1] * k[1]); d[i + 2] = Math.min(255, d[i + 2] * k[2]); }
     x.putImageData(im, 0, 0);
   }
-  async function groundTexture(b, km, ring, aerial, S = 2048){
+  async function groundTexture(b, km, ring, aerial, S = 2048, split = false){
     const roadJobs = [];
     const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     if (aerial !== 'photo'){ x.fillStyle = '#1B2430'; x.fillRect(0, 0, S, S); }
@@ -185,14 +185,19 @@
     }));
     await Promise.all(jobs);
     // our own road layer, drawn from OpenStreetMap vector data: no numbers, no shields, no labels
-    if (roadJobs.length){ const tiles = await Promise.all(roadJobs.map(j => vtile(z, j.X, j.Y))); x.lineCap = x.lineJoin = 'round';
-      for (const pass of [0, 1]) roadJobs.forEach((j, i) => { if (tiles[i]) drawRoads(x, tiles[i], j.at, pass, S / (x1 - x0)); }); }
+    // split: roads go on their own transparent layer, so SkyView can fade them out as you get close (baked in, they turned into wide white "rivers")
+    let rc = null; if (split){ rc = document.createElement('canvas'); rc.width = rc.height = S; }
+    if (roadJobs.length){ const tiles = await Promise.all(roadJobs.map(j => vtile(z, j.X, j.Y))); const rx = rc ? rc.getContext('2d') : x; rx.lineCap = rx.lineJoin = 'round';
+      for (const pass of [0, 1]) roadJobs.forEach((j, i) => { if (tiles[i]) drawRoads(rx, tiles[i], j.at, pass, S / (x1 - x0)); }); }
     { // map tiles are Mercator (stretched toward the poles); the radar, the towns and the ground grid are even steps of latitude,
       // so re-space the rows to match, or places sit kilometres off (towns in the sea)
       const c2 = document.createElement('canvas'); c2.width = c2.height = S; const x2 = c2.getContext('2d'), N = 256;
       for (let i = 0; i < N; i++){ const a = (ty(n - (n - s) * i / N) - y0) / (y1 - y0) * S, b2 = (ty(n - (n - s) * (i + 1) / N) - y0) / (y1 - y0) * S;
         x2.drawImage(c, 0, a, S, Math.max(.5, b2 - a), 0, i * S / N, S, S / N + .6); }
-      x.clearRect(0, 0, S, S); x.drawImage(c2, 0, 0); c2.width = c2.height = 0; }   // free the spare canvas straight away (iPhones count canvas memory tightly)
+      x.clearRect(0, 0, S, S); x.drawImage(c2, 0, 0);
+      if (rc){ x2.clearRect(0, 0, S, S); for (let i = 0; i < N; i++){ const a = (ty(n - (n - s) * i / N) - y0) / (y1 - y0) * S, b2 = (ty(n - (n - s) * (i + 1) / N) - y0) / (y1 - y0) * S;
+        x2.drawImage(rc, 0, a, S, Math.max(.5, b2 - a), 0, i * S / N, S, S / N + .6); } const rx = rc.getContext('2d'); rx.clearRect(0, 0, S, S); rx.drawImage(c2, 0, 0); }
+      c2.width = c2.height = 0; }   // free the spare canvas straight away (iPhones count canvas memory tightly)
     if (aerial === 'photo'){
       // close-up photo: soft round edge so it melts into the ground around it
       const g = x.createRadialGradient(S / 2, S / 2, S * .3, S / 2, S / 2, S * .5); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -201,6 +206,7 @@
     }
     x.fillStyle = 'rgba(10,16,28,.12)'; x.fillRect(0, 0, S, S);
     if (ring){ x.fillStyle = 'rgba(6,10,20,.45)'; x.beginPath(); x.rect(0, 0, S, S); x.arc(S / 2, S / 2, S * ring, 0, Math.PI * 2); x.fill('evenodd'); }
+    if (rc) c.roads = rc;
     return c;
   }
 
@@ -272,7 +278,7 @@
         .then(gs => { const ok = gs.filter(Boolean).length; if (ok < Math.max(1, Math.ceil(gs.length / 2))) throw 0;
           for (let i = 0; i < gs.length; i++) if (!gs[i]){ let j = 1; while (!gs[i - j] && !gs[i + j]) j++; gs[i] = gs[i - j] || gs[i + j]; } return gs; })
         .catch(() => fail('Radar pictures didn’t load. Try again in a minute.')),
-      groundTexture(bom.bounds, bom.km, 0, true).then(t => { bump(14, 'aerial photos'); return t; }),
+      groundTexture(bom.bounds, bom.km, 0, true, 2048, true).then(t => { bump(14, 'aerial photos'); return t; }),
       (() => { const [[s0, w0], [n0, e0]] = bom.bounds, dl = n0 - s0, dw = e0 - w0; return groundTexture([[s0 - dl, w0 - dw], [n0 + dl, e0 + dw]], bom.km * 4, 0, true, 1024); })().then(t => { bump(6); return t; }),
       elevGrid(bom.bounds, bom.km).then(e => { bump(15, 'hills'); return e; }),
     ]);
@@ -383,6 +389,11 @@
     const am = document.createElement('canvas'); am.width = am.height = 512; { const ax = am.getContext('2d'), gr = ax.createRadialGradient(256, 256, 250, 256, 256, 256); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000'); ax.fillStyle = gr; ax.fillRect(0, 0, 512, 512); }
     const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: gt, alphaMap: new THREE.CanvasTexture(am), alphaTest: .5 }));   // square corners cut away: only the round radar area stands up
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    // roads: a separate layer on the same terrain, faded out as you get low (at close range they're far too wide to look right)
+    let roadsL = null;
+    if (groundCanvas.roads){ const rt = new THREE.CanvasTexture(groundCanvas.roads); rt.colorSpace = THREE.SRGBColorSpace; rt.anisotropy = 4;
+      roadsL = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: rt, alphaMap: ground.material.alphaMap, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+      roadsL.rotation.x = -Math.PI / 2; roadsL.renderOrder = 1; scene.add(roadsL); }
     const ot = new THREE.CanvasTexture(outerCanvas); ot.colorSpace = THREE.SRGBColorSpace;
     const outer = new THREE.Mesh(new THREE.PlaneGeometry(G * 3, G * 3), new THREE.MeshLambertMaterial({ map: ot }));
     outer.rotation.x = -Math.PI / 2; outer.position.y = -.15; scene.add(outer);
@@ -1538,6 +1549,7 @@
     function tickWxFx(dt){
       fogK += (fogGo - fogK) * Math.min(1, dt * .6);
       fogs.forEach(m => { m.visible = false; });   // the flat fog sheets stay hidden: fog shows as haze closing in instead
+      if (roadsL){ const hh = cam.position.y - hAt(cam.position.x, cam.position.z), ro = Math.max(0, Math.min(1, (hh - 3) / 5)); roadsL.material.opacity = ro; roadsL.visible = ro > .01; }   // roads fade out below about 2,000 m
       const fr = frostGo; [ground, outer].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });
     }
     // cloud cover across the whole area: forecasts on a 5 x 5 grid of spots, blended smoothly, so it's overcast where the towns around are overcast

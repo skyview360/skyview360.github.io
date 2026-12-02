@@ -12,3 +12,4 @@
 - 3 Dec 2026: Reduced motion (phone/computer setting): auto-rotate starts off unless you turn it on, and decorative lightning becomes one soft glow at most every 3 s instead of a strobe.
 - 3 Dec 2026: The orbit pause button has its own orbit-arrow icon (and a tooltip), so it isn't confused with the radar loop's pause.
 - 3 Dec 2026: Ground fog fix (no crosshatch; fades with height), same as engine 1.3.1.
+- 3 Dec 2026: Roads are their own layer and fade out below about 2,000 m (close up they looked like wide white rivers).

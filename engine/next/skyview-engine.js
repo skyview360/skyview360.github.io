@@ -26,6 +26,14 @@
     const t = new THREE.Data3DTexture(d, N, N, N); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
     return (cloudNz = t);
   }
+  // forecasts: Open-Meteo first; if it fails (down, or the connection's free daily limit is used up) the same request goes through
+  // the weather-forecast function (Open-Meteo from the server, then MET Norway). Same layout either way.
+  async function omFetch(url, opts){
+    let r = null; try { r = await fetch(url, opts); } catch {}
+    if (r && r.ok) return r;
+    try { const b = await fetch('https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/weather-forecast?q=' + encodeURIComponent(url.split('?')[1] || ''), opts); if (b.ok) return b; } catch {}
+    if (r) return r; throw new Error('forecast unavailable');
+  }
   const TOP = 8;            // cloud base height in scene units (heights are stretched so rain is easy to see)
   let THREE = null, st = null;
 
@@ -414,9 +422,9 @@
     }
     async function addTemps(only){
       const ls = (only || labels.filter(l => !l.small)).filter(l => l.hi == null && !l.req); if (!ls.length) return; ls.forEach(l => { l.req = true; });
-      for (let i = 0; i < ls.length; i += 80){ const part = ls.slice(i, i + 80);
+      for (let i = 0; i < ls.length; i += 50){ const part = ls.slice(i, i + 50);
         try {
-          const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${part.map(l => l.lat.toFixed(3)).join(',')}&longitude=${part.map(l => l.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
+          const r = await omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${part.map(l => l.lat.toFixed(3)).join(',')}&longitude=${part.map(l => l.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
           let j = await r.json(); if (!Array.isArray(j)) j = [j];
           j.forEach((d, k) => { const l = part[k]; if (l && d.daily){ l.hi = d.daily.temperature_2m_max[0]; l.lo = d.daily.temperature_2m_min[0]; if (st && l.sp.material.map) drawLabel(l); } });
         } catch { part.forEach(l => { l.req = false; }); }
@@ -1133,7 +1141,7 @@
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
         c.innerHTML = head + '<div class="r3-info-load">Getting the weather…</div>';
         try {
-          const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${l.lat.toFixed(3)}&longitude=${l.lon.toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,precipitation,cloud_cover,uv_index,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset&timezone=auto&forecast_days=2`);
+          const r = await omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${l.lat.toFixed(3)}&longitude=${l.lon.toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,precipitation,cloud_cover,uv_index,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset&timezone=auto&forecast_days=2`);
           if (!r.ok) throw 0; l.wx = { at: Date.now(), j: await r.json() };
         } catch { if (c._l === l) c.innerHTML = head + '<div class="r3-info-load">Couldn’t get the weather here. Try again soon.</div>'; return; }
       }
@@ -1402,7 +1410,7 @@
     const wGeo = new THREE.BufferGeometry(); wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
     const wLines = new THREE.LineSegments(wGeo, new THREE.LineBasicMaterial({ color: 0xE6F0FF, transparent: true, opacity: 0, depthWrite: false })); wLines.frustumCulled = false; scene.add(wLines);
     const wv = new THREE.Vector2(); let wKmh = 0;
-    const getWx = (tries) => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${here.lat.toFixed(3)}&longitude=${here.lon.toFixed(3)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover&wind_speed_unit=kmh&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    const getWx = (tries) => omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${here.lat.toFixed(3)}&longitude=${here.lon.toFixed(3)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover&wind_speed_unit=kmh&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
       if (j.timezone){ placeTZ = j.timezone; lastLabel = ''; startClock(j.timezone, j.utc_offset_seconds); }   // redraw the timeline in local time
       const c = j.current; if (!c) return; wKmh = c.wind_speed_10m;
       if (c.cloud_cover != null && !cloudField && !satU.value){ cLoc.fill(1, zone.length * 2); locAttr.needsUpdate = true; deckGo.to = cc01(c.cloud_cover); buildVol(); }   // until the area forecast arrives: this town's cover everywhere
@@ -1463,7 +1471,7 @@
     const getCloudField = async () => { const [[s0, w0], [n0, e0]] = bom.bounds, N = 5, la = [], lo = [];
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ la.push((n0 - (n0 - s0) * j / (N - 1)).toFixed(3)); lo.push((w0 + (e0 - w0) * i / (N - 1)).toFixed(3)); }
       const [om, sf] = await Promise.allSettled([
-        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=cloud_cover&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }),
+        omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=cloud_cover&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }),
         satField() ]);
       if (!st) return;
       let f = null; const arr = om.status === 'fulfilled' ? om.value : null;

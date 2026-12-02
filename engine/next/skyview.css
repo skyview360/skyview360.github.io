@@ -211,3 +211,8 @@
 .r3-chips span{max-width:none!important;overflow:visible!important;text-overflow:clip!important}
 .r3-head{overflow:visible!important}
 .r3-chips [data-k=wind]{grid-column:1 / -1}
+.r3-rot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.r3-spd{display:flex;border:1px solid rgba(255,255,255,.18);border-radius:999px;overflow:hidden}
+.r3-spd button{min-height:38px;padding:0 12px;border:0;background:transparent;color:#fff;font:600 12.5px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
+.r3-spd button.on{background:rgba(79,195,247,.35)}
+.r3-spd button:disabled{opacity:.4;cursor:default}

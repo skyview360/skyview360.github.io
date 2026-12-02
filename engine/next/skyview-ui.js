@@ -41,6 +41,10 @@
       <button class="r3-tog" data-tg="rain" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1-.3-8A5.5 5.5 0 0 1 17 7.5a3.5 3.5 0 0 1 0 7.5z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg><span>Rain</span><em></em></button>
       <button class="r3-tog" data-tg="wind" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg><span>Wind</span><em></em></button>
     </div>
+    <h6>Auto-rotate</h6>
+    <div class="r3-rot"><button class="r3-tog" id="r3AutoBtn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Auto-rotate</span><em></em></button>
+      <div class="r3-spd" role="group" aria-label="Rotation speed"><button data-sp2="0.5">Slow</button><button data-sp2="1">Normal</button><button data-sp2="2">Fast</button></div></div>
+    <p class="r3-set-help" style="margin-top:-4px!important">Off: the view only turns while you drag it, and stops when you let go.</p>
     <h6>Viewing mode</h6><div class="r3-lm-modes" id="r3ModeList"></div>
     <h6>More</h6><div class="r3-set-row"><button class="r3-sbtn r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Record a clip</span></button><button class="r3-sbtn r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg><span>Thunder sound</span></button><label class="r3-sbtn r3-gfxw"><span>Graphics</span><button class="r3-gfx" id="r3Gfx" aria-label="Graphics quality"></button></label></div>
     <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way. Lightning is drawn from heavy radar rain, not detected strikes.</p>
@@ -236,6 +240,12 @@
     const setLayer = (k, on) => { window.r3Layers[k] = on; store.set('wx_r3_layers', window.r3Layers); if (k === 'temps' && window.r3RedrawLabels) window.r3RedrawLabels(); togPaint(); };
     document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { b.onclick = e => { e.stopPropagation(); const k = b.dataset.tg; setLayer(k, window.r3Layers[k] === false); store.set('wx_r3_mode', ''); layMenu(); }; });
     setTimeout(togPaint, 0);
+    window.r3Auto = store.get('wx_r3_auto', true) !== false; window.r3Speed = +store.get('wx_r3_speed', 1) || 1;
+    const rotPaint = () => { const b = $('r3AutoBtn'); b.setAttribute('aria-pressed', String(window.r3Auto)); b.querySelector('em').textContent = window.r3Auto ? 'On' : 'Off';
+      document.querySelectorAll('[data-sp2]').forEach(x => { x.classList.toggle('on', +x.dataset.sp2 === window.r3Speed); x.disabled = !window.r3Auto; }); };
+    $('r3AutoBtn').onclick = e => { e.stopPropagation(); window.r3Auto = !window.r3Auto; store.set('wx_r3_auto', window.r3Auto); if (window.r3Auto && window.r3Hold){ window.r3Hold = false; holdBtn(); } rotPaint(); };
+    document.querySelectorAll('[data-sp2]').forEach(x => { x.onclick = e => { e.stopPropagation(); window.r3Speed = +x.dataset.sp2; store.set('wx_r3_speed', window.r3Speed); rotPaint(); }; });
+    rotPaint();
     const cine = on => { page.classList.toggle('r3-cine', on); $('r3CineX').hidden = !on; if (on){ window.r3Hold = false; holdBtn(); } };
     $('r3LayBtn').onclick = e => { e.stopPropagation(); const m = $('r3LayMenu'); if (!m.hidden){ m.hidden = true; return; } layMenu(); m.hidden = false; };
     $('r3LayMenu').onclick = e => { e.stopPropagation();

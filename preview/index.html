@@ -124,7 +124,10 @@ $('goBtn').onclick = () => openAt(store.get('last', DEFAULT_PLACE));
 $('locBtn').onclick = locate;
 // the home screen is the opening screen; a link to a place (?lat=&lon=&name=) still opens straight in SkyView
 { const q = new URLSearchParams(location.search), la = parseFloat(q.get('lat')), lo = parseFloat(q.get('lon'));
-  let back = null; try { back = JSON.parse(sessionStorage.getItem('sv_open') || 'null'); } catch {}   // the phone reloaded the page while SkyView was open: carry on where you were
+  let back = null; try { back = JSON.parse(sessionStorage.getItem('sv_open') || 'null'); } catch {}
+  { let le = null; try { le = JSON.parse(localStorage.getItem('sv_lastErr') || 'null'); } catch {}   // what happened last time (helps track down phone reloads)
+    const note = [back ? 'The page reloaded while SkyView was open (the phone may have run low on memory).' : '', le && Date.now() - le.t < 10 * 60e3 ? 'Last problem: ' + le.m : ''].filter(Boolean).join(' ');
+    if (note) setTimeout(() => toast(note), 400); }   // the phone reloaded the page while SkyView was open: carry on where you were
   if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) openAt({ name: (q.get('name') || 'Selected place').slice(0, 60), sub: '', lat: la, lon: lo });
   else if (back && isFinite(back.lat) && isFinite(back.lon)) openAt(back);
   else document.body.classList.remove('booting'); }

@@ -49,6 +49,7 @@
     <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way. Lightning is drawn from heavy radar rain, not detected strikes.</p>
     <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
     <p id="r3Credit" hidden></p>
+    <button class="r3-exit r3-acctb" id="r3Acct" hidden></button>
     <button class="r3-exit" id="r3Exit" onclick="document.getElementById('r3LayMenu').hidden=true;Rain3D.close()">Close SkyView</button>
   </div>
   <button class="r3-cinex" id="r3CineX" hidden>Show controls</button>
@@ -267,7 +268,10 @@
     $('r3Gfx').onclick = e => { e.stopPropagation(); const k = Object.keys(GFX), nx = k[(k.indexOf(gfxNow()) + 1) % k.length]; try { localStorage.setItem('sv_gfx', nx); } catch {} gfxPaint();
       const n = $('r3Note'); n.textContent = GFX[nx][1] + ' · reopen SkyView to apply'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 2600); };
     gfxPaint();
-    if (H.closeLabel) $('r3Exit').textContent = H.closeLabel;   // e.g. 'Back to the weather' in the Weather app
+    if (H.closeLabel) $('r3Exit').textContent = H.closeLabel;
+    // host option account: { label(): 'Sign in' | 'Signed in as …', open() } adds an Account button to Settings
+    if (H.account){ const ab = $('r3Acct'); ab.hidden = false; const paint = () => { ab.textContent = H.account.label(); }; paint(); ab.onclick = e => { e.stopPropagation(); $('r3LayMenu').hidden = true; H.account.open(); };
+      $('r3LayBtn').addEventListener('click', paint); }   // e.g. 'Back to the weather' in the Weather app
     window.r3OpenWeather = H.openWeather ? (p => { window.Rain3D && window.Rain3D.close(); H.openWeather(p); }) : null;
     Object.assign(window, { r3Find, r3FindClose });
     api.radarFor = radar3D; api.tourEnd = tourEnd;

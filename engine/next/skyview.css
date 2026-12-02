@@ -221,3 +221,5 @@
 .r3 .icon-btn,.r3 .r3-chips span,.r3 .r3-hts,.r3 .r3-mini,.r3 .r3-cmp,.r3 .r3-find,.r3 .r3-storm,.r3 .r3-pop{background-color:rgba(14,20,34,.86)!important}
 .r3-exit{display:block;width:100%;margin-top:12px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:600 14px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
 .r3-brand span{background:linear-gradient(90deg,#FFD37A,#FF8A5B,#C770FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.r3-acctb{margin-top:12px;background:rgba(79,195,247,.18)!important;border-color:rgba(127,212,255,.5)!important}
+.r3-acctb+.r3-exit{margin-top:8px}

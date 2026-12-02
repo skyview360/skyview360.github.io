@@ -1558,7 +1558,7 @@
             float edge = 1.0 - smoothstep(uR * .55, uR, distance(vW, uC));
             float a = smoothstep(0.0, 1.0, vD) * mix(.45, 1.0, wisp) * edge * uOp; if (a < .004) discard; gl_FragColor = vec4(uCol, a); }` });
       const m = new THREE.Mesh(g2, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.visible = false; scene.add(m); return m; })();
-    window.r3FogPreview = v => { fogGo = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; };   // for testing the look: r3FogPreview(1) in the console
+    window.r3FogPreview = v => { fogGo = fogK = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; };   // for testing the look: r3FogPreview(1) in the console
     let fogPrev = false;
     function applyWxFx(){ const c = wxNow; if (!c) return;
       const code = c.weather_code, wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;

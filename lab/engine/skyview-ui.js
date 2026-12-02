@@ -96,7 +96,7 @@
       if (q.length >= 2){ const fl = r3Fl.length ? '<h6>Flights</h6>' + r3Fl.map((a, i) => `<div class="r3-row" data-fl="${i}"><span class="r3-n">✈️ ${esc(a[1] || a[8] || a[0].toUpperCase())}<small>${esc([a[8], a[7], a[9] ? 'on the ground' : a[4] != null ? Math.round(a[4] / 100) * 100 + ' ft' : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('') : '';
         $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : '') + fl + (r3Res.length ? (fl ? '<h6>Places</h6>' : '') + r3Rows(r3Res, 'r') : fl ? '' : '<h6>No places found</h6>'); return; }
       const edit = `<button class="r3-ed" data-edit>${r3Edit ? 'Done' : 'Edit'}</button>`;
-      $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length || r3Recent.length ? edit : ''}</h6>${H.favs().length ? r3Rows(H.favs(), 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>'}
+      $('r3List').innerHTML = (tourBuild ? '' : navigator.geolocation ? `<button class="r3-tourbtn r3-here" data-here><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>My location</b><small>SkyView over where you are (only used to centre the view)</small></span></button>` : '') + (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length || r3Recent.length ? edit : ''}</h6>${H.favs().length ? r3Rows(H.favs(), 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>'}
         ${r3Recent.length ? `<h6>Recent</h6>${r3Rows(r3Recent, 'c')}` : ''}
         <h6 class="r3-wh" data-world>World capitals <small>${WORLD_CAPS.length}</small><svg class="${r3WorldOpen ? 'on' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></h6>
         ${r3WorldOpen ? [...new Set(WORLD_CAPS.map(p => p.region))].map(r => `<p class="r3-reg">${r}</p>${r3Rows(WORLD_CAPS.map((p, i) => ({ ...p, i })).filter(p => p.region === r), 'w')}`).join('') : ''}`;
@@ -120,6 +120,7 @@
     $('r3List').onclick = e => {
       { const fr = e.target.closest('[data-fl]'); if (fr){ e.stopPropagation(); return r3GoPlane(r3Fl[+fr.dataset.fl]); } }
       if (e.target.closest('[data-world]')){ e.stopPropagation(); r3WorldOpen = !r3WorldOpen; r3Draw(); return; }
+      if (e.target.closest('[data-here]')){ e.stopPropagation(); r3Here(e.target.closest('[data-here]')); return; }
       if (e.target.closest('[data-tour]')){ e.stopPropagation(); tourBuild = true; r3Edit = false; r3Draw(); return; }
       const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear]');
       if (tb){ e.stopPropagation();
@@ -156,6 +157,16 @@
       const name = a[1] || a[8] || a[0].toUpperCase(); r3FindClose(); const note = $('r3Note'); note.textContent = `Finding ${name}…`; note.style.display = '';
       const res = await r3Move({ name, lat: a[2], lon: a[3] }); if (res === 'fail'){ note.textContent = `Couldn’t load the radar there`; setTimeout(() => { note.style.display = 'none'; }, 3000); return; }
       window.Rain3D.follow(a[0], name); setTimeout(() => { note.style.display = 'none'; }, 2500);
+    }
+    // My location: asked for only when tapped, used only to centre the view (never stored as coordinates beyond Recent)
+    function r3Here(btn){
+      const sm = btn && btn.querySelector('small'), say = t => { if (sm) sm.textContent = t; };
+      say('Finding where you are…');
+      navigator.geolocation.getCurrentPosition(async pos => { const { latitude: lat, longitude: lon } = pos.coords;
+        let n = null; try { n = H.placeName ? await H.placeName(lat, lon) : null; } catch {}
+        r3Go({ name: (n && n.name) || 'My location', sub: (n && n.sub) || '', lat, lon }); },
+        er => say(er && er.code === 1 ? 'Location is turned off for this site. Allow it in your browser settings, or search for a town' : 'Couldn’t get your location. Try again, or search for a town'),
+        { timeout: 10000, maximumAge: 300000 });
     }
     async function r3Go(p){
       if (!p) return; if (tour){ tour.paused = true; tour.n++; tour.flying = false; tourBar(); } r3Remember(p); r3FindClose(); const note = $('r3Note');

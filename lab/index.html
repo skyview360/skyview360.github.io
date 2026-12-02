@@ -71,6 +71,7 @@
   <p>The live rain radar, real satellite clouds and planes in the sky, in 3D over the real landscape. Anywhere in the world.</p>
   <div class="acts">
     <button class="go" id="goBtn">Open SkyView<small id="lastName"></small></button>
+    <button id="hereBtn">Use my location</button>
     <button id="findBtn" aria-expanded="false">Enter a location</button>
     <button class="acct-home" id="acctBtn">Log in or create account<small>Save your favourites and settings</small></button>
     <form class="find" id="findForm" hidden autocomplete="off"><input id="findQ" type="search" placeholder="Town, city or place" enterkeyhint="search" aria-label="Location"><div class="res" id="findRes" role="listbox"></div></form>
@@ -143,9 +144,10 @@ function locate(){
   if (!navigator.geolocation){ toast('Location isn’t available on this device'); return; }
   status('Finding where you are…');
   navigator.geolocation.getCurrentPosition(async pos => { const { latitude: lat, longitude: lon } = pos.coords; const n = await placeName(lat, lon); store.set('useloc', true); openAt({ ...n, lat, lon, here: true }); },
-    () => { status(''); toast('Couldn’t get your location, showing your last place'); openAt(store.get('last', DEFAULT_PLACE)); }, { timeout: 10000, maximumAge: 600000 });
+    er => { status(er && er.code === 1 ? 'Location is off for this site. Allow it in your browser settings, or enter a location.' : 'Couldn’t get your location. Try again, or enter a location.'); }, { timeout: 10000, maximumAge: 600000 });
 }
 $('goBtn').onclick = () => openAt(store.get('last', DEFAULT_PLACE));
+if (navigator.geolocation) $('hereBtn').onclick = locate; else $('hereBtn').hidden = true;
 
 
 /* ---------- account: the Weather app's login (Supabase), so favourites and recent searches are the same in both apps.

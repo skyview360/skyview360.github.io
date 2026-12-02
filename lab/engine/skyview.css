@@ -248,3 +248,4 @@
 /* keyboard focus on the 3D view and the compass (Lab) */
 #r3View canvas:focus{outline:none}#r3View canvas:focus-visible{outline:3px solid #8FCBFF;outline-offset:-3px}
 .r3-cmp:focus-visible{outline:2px solid #8FCBFF;outline-offset:3px}
+.r3-here{background:linear-gradient(135deg,rgba(60,200,170,.32),rgba(70,140,255,.28))}

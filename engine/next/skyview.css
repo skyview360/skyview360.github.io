@@ -223,3 +223,7 @@
 .r3-brand span{background:linear-gradient(90deg,#FFD37A,#FF8A5B,#C770FF);-webkit-background-clip:text;background-clip:text;color:transparent}
 .r3-acctb{margin-top:12px;background:rgba(79,195,247,.18)!important;border-color:rgba(127,212,255,.5)!important}
 .r3-acctb+.r3-exit{margin-top:8px}
+/* top area sits a little lower, clear of the phone's top edge, with a slightly deeper backing so nothing fades into the sky */
+.r3-top{padding-top:calc(env(safe-area-inset-top) + 26px)!important;background:linear-gradient(#0B1220e6 0%,#0B1220aa 55%,transparent)!important;padding-bottom:28px!important}
+.r3-cmp{top:calc(env(safe-area-inset-top) + 96px)!important}
+.r3-set{top:calc(max(14px,env(safe-area-inset-top)) + 70px)!important}

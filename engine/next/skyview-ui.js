@@ -26,7 +26,7 @@
     <span style="display:flex;gap:8px"><button class="icon-btn" id="r3LayBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <a class="icon-btn r3-solo" id="r3Solo" hidden target="_blank" rel="noopener" aria-label="Open in the SkyView360 app" title="Open in the SkyView360 app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></span>
   </div>
-  <div class="r3-note" id="r3Note" style="display:none"></div>
+  <div class="r3-note" id="r3Note" style="display:none" role="status" aria-live="polite"></div>
   <div class="r3-tour" id="r3Tour" hidden></div>
   <div class="r3-ridem r3-spacem" id="r3SpaceMenu" hidden></div>
   <div class="r3-laym r3-set" id="r3LayMenu" hidden role="dialog" aria-label="SkyView settings">
@@ -46,20 +46,20 @@
     <p class="r3-set-help" style="margin-top:-4px!important">Off: the view only turns while you drag it, and stops when you let go.</p>
     <h6>Viewing mode</h6><div class="r3-lm-modes" id="r3ModeList"></div>
     <h6>More</h6><div class="r3-set-row"><button class="r3-sbtn r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Record a clip</span></button><button class="r3-sbtn r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg><span>Thunder sound</span></button><label class="r3-sbtn r3-gfxw"><span>Graphics</span><button class="r3-gfx" id="r3Gfx" aria-label="Graphics quality"></button></label></div>
-    <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way. Lightning is drawn from heavy radar rain, not detected strikes.</p>
+    <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way. With a keyboard: Tab to the view, then arrow keys turn and zoom, and Enter shows the weather for the town in the middle. Lightning is drawn from heavy radar rain, not detected strikes.</p>
     <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
     <p id="r3Credit" hidden></p>
     <button class="r3-exit r3-acctb" id="r3Acct" hidden></button>
     <button class="r3-exit" id="r3Exit" onclick="document.getElementById('r3LayMenu').hidden=true;Rain3D.close()">Close SkyView</button>
   </div>
   <button class="r3-cinex" id="r3CineX" hidden>Show controls</button>
-  <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step">Starting…</span><em id="r3Err"></em></div>
-  <div class="r3-cmp" id="r3Cmp" aria-label="Compass"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
+  <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct" aria-hidden="true">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step" role="status" aria-live="polite">Starting…</span><em id="r3Err" role="alert"></em></div>
+  <div class="r3-cmp" id="r3Cmp" role="button" tabindex="0" aria-pressed="false" aria-label="Compass. Turn the view to face the way your phone points"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
   <div class="r3-storm" id="r3Storm" hidden></div>
   <div class="r3-bot">
     <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
     <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
-    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts"><button data-h="low">Low</button><button data-h="mid" class="on">Medium</button><button data-h="high">High</button><button data-h="max">Max</button></div></div>
+    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts" role="group" aria-label="View height"><button data-h="low" aria-pressed="false">Low</button><button data-h="mid" class="on" aria-pressed="true">Medium</button><button data-h="high" aria-pressed="false">High</button><button data-h="max" aria-pressed="false">Max</button></div></div>
   </div>
 </div>`;
   function mount(host){
@@ -91,12 +91,26 @@
         : `<span class="r3-a"><i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
       const tn = tourBuild ? tourList.findIndex(q => same(q, p)) : -1;
       return `<div class="r3-row" data-k="${tag}${i}">${tourBuild ? `<span class="r3-num ${tn < 0 ? 'off' : ''}">${tn < 0 ? '' : tn + 1}</span>` : ''}<span class="r3-n"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span>${act}</div>`; }).join(''); }
-    function r3Draw(){
+    // the search list is drawn from plain markup: make every tappable bit reachable and announced for keyboards and screen readers
+    function r3Draw(){ r3Draw0(); const L = $('r3List'), nm = el => { const r = el.closest('.r3-row'), b = r && r.querySelector('.r3-n b'); return b ? b.textContent : ''; };
+      L.querySelectorAll('.r3-row,[data-star],[data-del],[data-up],[data-world],[data-tdel]').forEach(el => { el.setAttribute('role', 'button'); el.tabIndex = 0; });
+      L.querySelectorAll('[data-del]').forEach(el => el.setAttribute('aria-label', `Remove ${nm(el)}`));
+      L.querySelectorAll('[data-up]').forEach(el => { el.setAttribute('aria-label', `Move ${nm(el)} up`); if (el.classList.contains('off')) el.setAttribute('aria-disabled', 'true'); });
+      L.querySelectorAll('[data-star]').forEach(el => el.setAttribute('aria-label', `${el.classList.contains('on') ? 'Remove' : 'Add'} ${nm(el)} ${el.classList.contains('on') ? 'from' : 'to'} favourites`));
+      L.querySelectorAll('[data-tdel]').forEach(el => el.setAttribute('aria-label', `Take ${el.textContent.replace(/✕/, '').trim()} out of the tour`));
+      L.querySelectorAll('[data-world]').forEach(el => el.setAttribute('aria-expanded', String(r3WorldOpen)));
+      if (r3Kf){ const f = L.querySelector(r3Kf); r3Kf = null; if (f) f.focus(); }   // keep the keyboard where it was after a redraw
+    }
+    let r3Kf = null;
+    $('r3List').addEventListener('keydown', e => { const t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('role') === 'button'){ e.preventDefault();
+      const k = ['data-star', 'data-del', 'data-up', 'data-world', 'data-tdel', 'data-k', 'data-fl'].find(a => t.hasAttribute(a)); if (k) r3Kf = `[${k}="${t.getAttribute(k)}"]`; t.click(); } });
+    $('r3Find').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); r3FindClose(); } });
+    function r3Draw0(){
       const q = $('r3Q').value.trim();
       if (q.length >= 2){ const fl = r3Fl.length ? '<h6>Flights</h6>' + r3Fl.map((a, i) => `<div class="r3-row" data-fl="${i}"><span class="r3-n">✈️ ${esc(a[1] || a[8] || a[0].toUpperCase())}<small>${esc([a[8], a[7], a[9] ? 'on the ground' : a[4] != null ? Math.round(a[4] / 100) * 100 + ' ft' : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('') : '';
         $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : '') + fl + (r3Res.length ? (fl ? '<h6>Places</h6>' : '') + r3Rows(r3Res, 'r') : fl ? '' : '<h6>No places found</h6>'); return; }
       const edit = `<button class="r3-ed" data-edit>${r3Edit ? 'Done' : 'Edit'}</button>`;
-      $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length || r3Recent.length ? edit : ''}</h6>${H.favs().length ? r3Rows(H.favs(), 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>'}
+      $('r3List').innerHTML = (tourBuild ? '' : navigator.geolocation ? `<button class="r3-tourbtn r3-here" data-here><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>My location</b><small>SkyView over where you are (only used to centre the view)</small></span></button>` : '') + (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length || r3Recent.length ? edit : ''}</h6>${H.favs().length ? r3Rows(H.favs(), 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>'}
         ${r3Recent.length ? `<h6>Recent</h6>${r3Rows(r3Recent, 'c')}` : ''}
         <h6 class="r3-wh" data-world>World capitals <small>${WORLD_CAPS.length}</small><svg class="${r3WorldOpen ? 'on' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></h6>
         ${r3WorldOpen ? [...new Set(WORLD_CAPS.map(p => p.region))].map(r => `<p class="r3-reg">${r}</p>${r3Rows(WORLD_CAPS.map((p, i) => ({ ...p, i })).filter(p => p.region === r), 'w')}`).join('') : ''}`;
@@ -120,6 +134,7 @@
     $('r3List').onclick = e => {
       { const fr = e.target.closest('[data-fl]'); if (fr){ e.stopPropagation(); return r3GoPlane(r3Fl[+fr.dataset.fl]); } }
       if (e.target.closest('[data-world]')){ e.stopPropagation(); r3WorldOpen = !r3WorldOpen; r3Draw(); return; }
+      if (e.target.closest('[data-here]')){ e.stopPropagation(); r3Here(e.target.closest('[data-here]')); return; }
       if (e.target.closest('[data-tour]')){ e.stopPropagation(); tourBuild = true; r3Edit = false; r3Draw(); return; }
       const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear]');
       if (tb){ e.stopPropagation();
@@ -157,8 +172,18 @@
       const res = await r3Move({ name, lat: a[2], lon: a[3] }); if (res === 'fail'){ note.textContent = `Couldn’t load the radar there`; setTimeout(() => { note.style.display = 'none'; }, 3000); return; }
       window.Rain3D.follow(a[0], name); setTimeout(() => { note.style.display = 'none'; }, 2500);
     }
+    // My location: asked for only when tapped, used only to centre the view (never stored as coordinates beyond Recent)
+    function r3Here(btn){
+      const sm = btn && btn.querySelector('small'), say = t => { if (sm) sm.textContent = t; };
+      say('Finding where you are…');
+      navigator.geolocation.getCurrentPosition(async pos => { const { latitude: lat, longitude: lon } = pos.coords;
+        let n = null; try { n = H.placeName ? await H.placeName(lat, lon) : null; } catch {}
+        r3Go({ name: (n && n.name) || 'My location', sub: (n && n.sub) || '', lat, lon }); },
+        er => say(er && er.code === 1 ? 'Location is turned off for this site. Allow it in your browser settings, or search for a town' : 'Couldn’t get your location. Try again, or search for a town'),
+        { timeout: 10000, maximumAge: 300000 });
+    }
     async function r3Go(p){
-      if (!p) return; if (tour){ tour.paused = true; tour.n++; tour.flying = false; tourBar(); } r3Remember(p); r3FindClose(); const note = $('r3Note');
+      if (!p) return; if (tour){ tour.paused = true; tour.n++; tour.flying = false; tourBar(); } r3Remember(p); r3FindClose(); try { H.onPlace && H.onPlace({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); } catch {} const note = $('r3Note');
       const res = await r3Move(p);
       if (res === 'here'){ note.textContent = `Centred on ${p.name}`; note.style.display = ''; setTimeout(() => { note.style.display = 'none'; }, 2200); return; }
       if (res === 'fail'){ note.textContent = `Couldn’t load the radar for ${p.name}`; note.style.display = ''; setTimeout(() => { note.style.display = 'none'; }, 3500); }
@@ -220,7 +245,9 @@
     // pause the orbit (hold the view still to watch the planes and rain go by); tap again to carry on
     window.r3Hold = false;
     const holdBtn = () => { const b = $('r3HoldBtn'); b.classList.toggle('on', !!window.r3Hold); b.setAttribute('aria-label', window.r3Hold ? 'Carry on orbiting' : 'Pause the orbit');
-      b.innerHTML = window.r3Hold ? '<svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'; };
+      b.title = window.r3Hold ? 'Carry on orbiting' : 'Pause the orbit';   // an orbit arrow around the pause/play, so it isn't mistaken for the radar loop's pause at the top
+      const ring = '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.6 2.6l.1 4.2-4.2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+      b.innerHTML = window.r3Hold ? `<svg viewBox="0 0 24 24" fill="#fff">${ring}<path d="M10 8.6v6.8l5.4-3.4z"/></svg>` : `<svg viewBox="0 0 24 24" fill="currentColor">${ring}<rect x="9.2" y="8.6" width="2.1" height="6.8" rx=".7"/><rect x="12.7" y="8.6" width="2.1" height="6.8" rx=".7"/></svg>`; };
     $('r3HoldBtn').onclick = e => { e.stopPropagation(); window.r3Hold = !window.r3Hold; holdBtn();
       const n = $('r3Note'); n.textContent = window.r3Hold ? 'Orbit paused · drag to look around' : 'Orbiting'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 1800); };
     holdBtn();
@@ -239,14 +266,14 @@
       cine: ['🎬', 'Cinematic', { rain: true, clouds: true, labels: false, wind: false }, null] };
     window.r3Layers = Object.assign({ rain: true, clouds: true, temps: true, labels: true, wind: true }, store.get('wx_r3_layers', {}) || {});
     const layMenu = () => { const cur = store.get('wx_r3_mode', '');
-      $('r3ModeList').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join(''); };
+      $('r3ModeList').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}"><span>${m[0]}</span>${m[1]}</button>`).join(''); };
     const togPaint = () => document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { const on = window.r3Layers[b.dataset.tg] !== false; b.setAttribute('aria-pressed', String(on)); b.querySelector('em').textContent = on ? 'On' : 'Off'; });
     const setLayer = (k, on) => { window.r3Layers[k] = on; store.set('wx_r3_layers', window.r3Layers); if (k === 'temps' && window.r3RedrawLabels) window.r3RedrawLabels(); togPaint(); };
     document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { b.onclick = e => { e.stopPropagation(); const k = b.dataset.tg; setLayer(k, window.r3Layers[k] === false); store.set('wx_r3_mode', ''); layMenu(); }; });
     setTimeout(togPaint, 0);
-    window.r3Auto = store.get('wx_r3_auto', true) !== false; window.r3Speed = +store.get('wx_r3_speed', 1) || 1;
+    window.r3Auto = store.get('wx_r3_auto', !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) !== false;   // reduced motion: no auto-rotate unless you turn it on window.r3Speed = +store.get('wx_r3_speed', 1) || 1;
     const rotPaint = () => { const b = $('r3AutoBtn'); b.setAttribute('aria-pressed', String(window.r3Auto)); b.querySelector('em').textContent = window.r3Auto ? 'On' : 'Off';
-      document.querySelectorAll('[data-sp2]').forEach(x => { x.classList.toggle('on', +x.dataset.sp2 === window.r3Speed); x.disabled = !window.r3Auto; }); };
+      document.querySelectorAll('[data-sp2]').forEach(x => { x.classList.toggle('on', +x.dataset.sp2 === window.r3Speed); x.setAttribute('aria-pressed', String(+x.dataset.sp2 === window.r3Speed)); x.disabled = !window.r3Auto; }); };
     $('r3AutoBtn').onclick = e => { e.stopPropagation(); window.r3Auto = !window.r3Auto; store.set('wx_r3_auto', window.r3Auto); if (window.r3Auto && window.r3Hold){ window.r3Hold = false; holdBtn(); } rotPaint(); };
     document.querySelectorAll('[data-sp2]').forEach(x => { x.onclick = e => { e.stopPropagation(); window.r3Speed = +x.dataset.sp2; store.set('wx_r3_speed', window.r3Speed); rotPaint(); }; });
     rotPaint();

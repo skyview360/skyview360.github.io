@@ -696,10 +696,12 @@
 
     // thunderstorm-strength cells (about 20 mm/h or heavier) in each picture: where flashes can happen
     const strong = grids.map(g => { const a4 = []; g.forEach((l, i) => { if (l >= 9) a4.push(i); }); return a4; });
-    let flNext = 1, flT = -1; const flPos = new THREE.Vector3();
+    let flNext = 1, flT = -1; const flPos = new THREE.Vector3(), rmQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     function tickLightning(dt){
       const U = cloudMat.uniforms, list = strong[Math.min(Math.round(ft), strong.length - 1)];
-      if (flT >= 0){ flT += dt; const t2 = flT; U.flA.value = t2 < .08 ? 1 : t2 < .16 ? .25 : t2 < .26 ? .9 : Math.max(0, .9 - (t2 - .26) * 5); if (t2 > .5){ flT = -1; U.flA.value = 0; } return; }
+      if (flT >= 0){ flT += dt; const t2 = flT;
+        if (rmQ && rmQ.matches){ U.flA.value = t2 < .25 ? t2 / .25 * .4 : Math.max(0, .4 - (t2 - .25) * .8); if (t2 > .75){ flT = -1; U.flA.value = 0; flNext = Math.max(flNext, 3); } return; }   // reduced motion: one soft glow, no strobe, never more than one every 3 s
+        U.flA.value = t2 < .08 ? 1 : t2 < .16 ? .25 : t2 < .26 ? .9 : Math.max(0, .9 - (t2 - .26) * 5); if (t2 > .5){ flT = -1; U.flA.value = 0; } return; }
       if (realL){ tickRealL(dt); return; }   // real detected strikes replace the made-up storm flashes
       flNext -= dt; if (flNext > 0 || !list || !list.length) return;
       const i = list[Math.floor(Math.random() * list.length)]; flPos.set(i % G - half + Math.random(), TOP + 1, Math.floor(i / G) - half + Math.random());
@@ -716,10 +718,11 @@
       const label = `${hm(tt)} · ${ago < 8 ? 'latest' : ago + ' min ago'}`;
       if (!lastLabel){ const tf = t => hm(new Date(t * 1000));
         const np = (nowIdx / (frames.length - 1) * 100).toFixed(1);
-        document.getElementById('r3Time').innerHTML = `<span class="r3tl"><span>${tf(frames[0].t)}</span><i><b id="r3TlBar"></b><u style="left:${np}%"></u><s style="left:${np}%"></s></i><span>${tf(frames[frames.length - 1].t)}</span><em id="r3TlTag"></em></span>`; lastLabel = label; }
+        document.getElementById('r3Time').innerHTML = `<span class="r3tl"><button class="r3tl-pp" id="r3TlPP" type="button"></button><span>${tf(frames[0].t)}</span><i id="r3TlI" role="slider" tabindex="0" aria-label="Radar time: drag to choose a moment" aria-valuemin="0" aria-valuemax="${frames.length - 1}"><b id="r3TlBar"></b><u style="left:${np}%"></u><s style="left:${np}%"></s></i><span>${tf(frames[frames.length - 1].t)}</span><em id="r3TlTag"></em></span>`; lastLabel = ''; if (window.r3TlPaint) window.r3TlPaint(); }
       const bar = document.getElementById('r3TlBar'); if (bar){ bar.style.width = (ft / Math.max(1, frames.length - 1) * 100).toFixed(1) + '%'; bar.classList.toggle('fc', ft > nowIdx + .02); }
       const tag = document.getElementById('r3TlTag'); if (tag){ const tx = ft > nowIdx + .02 ? 'Forecast' : ft > nowIdx - .3 ? 'Now' : 'Past'; if (tag.textContent !== tx){ tag.textContent = tx; tag.className = tx.toLowerCase(); } }
       document.getElementById('r3Slider').value = ft;
+      if (label !== lastLabel){ lastLabel = label; const ti = document.getElementById('r3TlI'); if (ti){ ti.setAttribute('aria-valuenow', ft.toFixed(1)); ti.setAttribute('aria-valuetext', `${label}${ft > nowIdx + .02 ? ', forecast' : ''}`); } }
     }
 
     // camera: automatic drone moves (default) or free flying. Touching the view switches to free flying.
@@ -1164,7 +1167,9 @@
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') hideInfo();
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
-      c._l = l; c._plane = null; c.hidden = false;
+      c._l = l; c._plane = null; c.hidden = false; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', `Weather for ${l.name}`); c.tabIndex = -1;
+      if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
+      if (townInfo.kb){ townInfo.kb = false; c.focus({ preventScroll: true }); }
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
       const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><h4>${esc(l.name)}</h4>`;
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
@@ -1260,8 +1265,8 @@
     let altT = 0;
     function tickAlt(dt){ if (!hts || (altT += dt) < .2) return; altT = 0;
       hts.querySelectorAll('button').forEach(b => { const live = b.classList.contains('on'); htLabel(b, live ? altM(cam.position.y) : Math.round(HTS[b.dataset.h][1] / TOP * 2000 / 50) * 50); }); }
-    function setHeight(k){ const v = HTS[k]; if (!v) return; orb.follow = true; orb.tR = v[0]; orb.tY = v[1]; hts.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.h === k)); }
-    if (hts){ hts.onclick = null; hts.onpointerdown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); setHeight(b.dataset.h); } }; setHeight((hts.querySelector('.on') || {}).dataset?.h || 'mid'); }
+    function setHeight(k){ const v = HTS[k]; if (!v) return; orb.follow = true; orb.tR = v[0]; orb.tY = v[1]; hts.querySelectorAll('button').forEach(b => { const on = b.dataset.h === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+    if (hts){ hts.onclick = e => { const b = e.target.closest('button'); if (b && e.detail === 0) setHeight(b.dataset.h); }; hts.onpointerdown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); setHeight(b.dataset.h); } }; setHeight((hts.querySelector('.on') || {}).dataset?.h || 'mid'); }
     function zoomOrbit(f){ const g = orb.follow ? hAt(fc.x, fc.z) : hAt(orb.x, orb.z), R2 = Math.max(.03, Math.min(90, orb.R * f)), k = R2 / orb.R;
       orb.R = orb.tR = R2; orb.Y = orb.tY = g + Math.max(.015, Math.min(120, (orb.Y - g) * k)); }
     // let go and it goes straight back to circling, around whatever you were looking at, at the height you left it
@@ -1273,6 +1278,22 @@
     const up = ev => { if (downAt && performance.now() - downAt[2] < 500) tapAt(ev.clientX, ev.clientY); downAt = null; pts.delete(ev.pointerId); prev2 = null; if (!pts.size){ if (window.r3Auto === false) orb.spin = 0;   // auto-rotate off: it only moves while you're touching it
       else if (mode === 'orbit' && orbVel.t && performance.now() - orbVel.t < 120) orb.spinT = Math.max(-.45, Math.min(.45, orbVel.v * .5)); orbVel.v = 0; orbVel.t = 0; resumeOrbit(); } };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    // keyboard: the 3D view can take focus; arrows turn it, up/down (or + and −) zoom
+    el.tabIndex = 0; el.setAttribute('role', 'application'); el.setAttribute('aria-roledescription', '3D map');
+    el.setAttribute('aria-label', '3D view. Left and right arrow keys turn it, up and down arrow keys (or + and −) zoom in and out, Enter shows the weather for the town in the middle.');
+    el.addEventListener('keydown', ev => {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return; const k = ev.key;
+      if (k === 'Escape'){ const c = document.getElementById('r3Info'); if (c && !c.hidden){ ev.preventDefault(); hideInfo(); } hidePop(); return; }
+      if (k === 'Enter'){   // details for the town in the middle of the view
+        ev.preventDefault(); const l = labels.find(isFocus) || labels.filter(q => q.sp.visible).sort((a, b) => Math.hypot(a.x - fc.x, a.z - fc.z) - Math.hypot(b.x - fc.x, b.z - fc.z))[0];
+        if (l){ townInfo.kb = true; townInfo(l); } return; }
+      const turn = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, zin = k === 'ArrowUp' || k === '+' || k === '=', zout = k === 'ArrowDown' || k === '-' || k === '_';
+      if (!turn && !zin && !zout) return; ev.preventDefault(); if (live.on) setLive(false); hidePop();
+      if (mode === 'map') resumeOrbit(); if (mode !== 'orbit') return;
+      if (turn){ orbA = (orbA ?? 0) + turn * (ev.shiftKey ? .45 : .15); orb.spin = 0; }
+      else zoomOrbit(zin ? .82 : 1.22);
+      lastMove = performance.now();
+    });
     el.addEventListener('wheel', ev => { ev.preventDefault(); if (mode === 'stand'){ standGrab(); standWalk(-ev.deltaY * .0008); return; } if (mode === 'orbit'){ zoomOrbit(Math.exp(ev.deltaY * .002)); lastMove = performance.now(); return; } if (mode !== 'map') setMode('map'); dist = Math.max(minDist(), Math.min(160, dist * Math.exp(ev.deltaY * .002))); }, { passive: false });
     function mapCam(dt){
       if (glide){ const k2 = 1 - Math.exp(-dt * 3); tgt.x += (glide.x - tgt.x) * k2; tgt.z += (glide.z - tgt.z) * k2; dist += (glide.d - dist) * k2; if (Math.hypot(glide.x - tgt.x, glide.z - tgt.z) < .05) glide = null; }
@@ -1286,7 +1307,24 @@
     let ft = frames.length - 1, playing = true, hold2 = 1.5, raf = 0, last = performance.now();
     const sl = document.getElementById('r3Slider'); sl.max = frames.length - 1; sl.step = 'any';
     sl.oninput = () => { playing = false; document.getElementById('r3Play').textContent = '▶'; ft = +sl.value; show(ft); };
-    document.getElementById('r3Play').onclick = () => { playing = !playing; document.getElementById('r3Play').textContent = playing ? '❚❚' : '▶'; };
+    document.getElementById('r3Play').onclick = () => { playing = !playing; document.getElementById('r3Play').textContent = playing ? '❚❚' : '▶'; tlPaint(); };
+    // the timeline at the top: pause/play the radar loop, drag (or tap) the bar to pick a moment, arrow keys step through it
+    const TL_IC = { pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>', play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>' };
+    function tlPaint(){ const b = document.getElementById('r3TlPP'); if (!b) return; const k = playing ? 'pause' : 'play'; if (b.dataset.k !== k){ b.dataset.k = k; b.innerHTML = TL_IC[k]; b.setAttribute('aria-label', playing ? 'Pause the radar loop' : 'Play the radar loop'); } document.getElementById('r3Play').textContent = playing ? '❚❚' : '▶'; }
+    window.r3TlPaint = tlPaint;
+    const tlSet = v => { playing = false; ft = Math.max(0, Math.min(frames.length - 1, v)); hold2 = 1.5; show(ft); tlPaint(); };
+    const tlAt = ev => { const ti = document.getElementById('r3TlI'); if (!ti) return; const r = ti.getBoundingClientRect(); tlSet((ev.clientX - r.left - ti.clientLeft) / Math.max(1, ti.clientWidth) * (frames.length - 1)); };
+    { const tbox = document.getElementById('r3Time'); let tlDrag = false;
+      tbox.onclick = ev => { if (ev.target.closest('#r3TlPP')){ ev.stopPropagation(); playing = !playing; if (playing && ft >= frames.length - 1){ ft = 0; hold2 = 1.5; } tlPaint(); } };
+      tbox.onpointerdown = ev => { const ti = ev.target.closest('#r3TlI'); if (!ti) return; ev.preventDefault(); ev.stopPropagation(); tlDrag = true; try { ti.setPointerCapture(ev.pointerId); } catch {} tlAt(ev); };
+      tbox.onpointermove = ev => { if (tlDrag) tlAt(ev); };
+      tbox.onpointerup = tbox.onpointercancel = () => { tlDrag = false; };
+      tbox.onkeydown = ev => { if (!ev.target.closest('#r3TlI')) return; const st2 = ev.shiftKey ? 2 : 1;
+        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown'){ ev.preventDefault(); tlSet(Math.ceil(ft - .01) - st2); }
+        else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp'){ ev.preventDefault(); tlSet(Math.floor(ft + .01) + st2); }
+        else if (ev.key === 'Home'){ ev.preventDefault(); tlSet(0); } else if (ev.key === 'End'){ ev.preventDefault(); tlSet(frames.length - 1); }
+        else if (ev.key === ' ' || ev.key === 'Enter'){ ev.preventDefault(); playing = !playing; tlPaint(); } }; }
+    setTimeout(tlPaint, 0);
     document.getElementById('r3Play').textContent = '❚❚';
     document.getElementById('r3Credit').textContent = `${bom.rv ? 'Radar: RainViewer' : `Radar: ${bom.name} (${bom.km} km) © Bureau of Meteorology`} · Imagery © Esri, Maxar, Earthstar Geographics · Roads and places © OpenStreetMap contributors (OpenFreeMap) · Elevation © Mapzen/AWS Terrain · Heights exaggerated · Flashes mark storm-strength rain, not measured lightning · about ${Math.round(km)} km per square on the radar`;
     show(ft);
@@ -1377,7 +1415,7 @@
     const say = (t, ms = 3000) => { const note = document.getElementById('r3Note'); note.textContent = t; note.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { note.style.display = 'none'; }, ms); };
     async function setLive(on){
       const cmpEl = document.getElementById('r3Cmp');
-      if (!on){ live.on = false; live.target = null; live.ptarget = null; live.tilt = false; liveTurn = null; orb.spinT = .12; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); cmpEl && cmpEl.classList.remove('live'); return; }
+      if (!on){ live.on = false; live.target = null; live.ptarget = null; live.tilt = false; liveTurn = null; orb.spinT = .12; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); cmpEl && cmpEl.classList.remove('live'); cmpEl && cmpEl.setAttribute('aria-pressed', 'false'); return; }
       try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function'){ const p2 = await DeviceOrientationEvent.requestPermission(); if (p2 !== 'granted') throw 0; } }
       catch { say('Motion access is needed — allow it in Settings › Safari › Motion & Orientation', 4500); return; }
       // read the phone for a moment and average, so a wobbly hand or a jumpy compass doesn't throw it off
@@ -1387,13 +1425,13 @@
       if (!sm.h.length){ removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); say('This phone isn’t giving a compass reading'); return; }
       const sx = sm.h.reduce((a2, h) => a2 + Math.sin(h), 0), cx3 = sm.h.reduce((a2, h) => a2 + Math.cos(h), 0); live.hd = Math.atan2(sx, cx3);
       const beta = sm.b.length ? sm.b.slice().sort((p, q) => p - q)[sm.b.length >> 1] : 90; live.pitch = Math.max(-.6, Math.min(1.2, (beta - 90) * Math.PI / 180));
-      live.on = true; cmpEl && cmpEl.classList.add('live');
+      live.on = true; cmpEl && cmpEl.classList.add('live'); cmpEl && cmpEl.setAttribute('aria-pressed', 'true');
       if (mode !== 'orbit') setMode('orbit'); orb.follow = true; orb.spinT = 0; orb.spin = 0;
       const want = Math.atan2(Math.cos(live.hd), -Math.sin(live.hd));   // camera sits behind the town, looking across it the way you face
       liveTurn = { from: orbA ?? want, to: orbA + Math.atan2(Math.sin(want - orbA), Math.cos(want - orbA)), t: 0 };
       live.target = live.hd; live.ptarget = live.pitch; live.tilt = false; say('Turn your phone and the view follows. Tap the compass again to stop', 4000);
     }
-    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl) cmpEl.onclick = () => setLive(!live.on); }
+    { const cmpEl = document.getElementById('r3Cmp'); if (cmpEl){ cmpEl.onclick = () => setLive(!live.on); cmpEl.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); setLive(!live.on); } }; } }
     // ===== extras: sun and sky, wind, rain arrival, storm tracking, thunder, clip recording =====
     const chipBox = document.getElementById('r3Chips');
     const setChip = (k, html) => { if (!chipBox) return; let c = chipBox.querySelector(`[data-k="${k}"]`); if (!html){ if (c) c.remove(); return; } if (!c){ c = document.createElement('span'); c.dataset.k = k; chipBox.appendChild(c); } c.innerHTML = html; };
@@ -1438,7 +1476,7 @@
     let sunV = new THREE.Vector3(0, 1, 0), moonV = new THREE.Vector3(0, -1, 0);
     const cmp = document.getElementById('r3Cmp'), dial = cmp && cmp.querySelector('.r3-dial'), cmpTxt = cmp && cmp.querySelector('b'); let lastHd = 999;
     function tickCompass(){ if (!cmp) return; const f = look.clone().sub(cam.position), hd = (Math.atan2(f.x, -f.z) * 180 / Math.PI + 360) % 360;   // which way the camera faces (0 = north)
-      if (Math.abs(hd - lastHd) < .5) return; lastHd = hd; dial.style.transform = `rotate(${-hd}deg)`; dial.style.setProperty('--hd', hd + 'deg'); cmpTxt.textContent = ['N','NE','E','SE','S','SW','W','NW'][Math.round(hd / 45) % 8]; }
+      if (Math.abs(hd - lastHd) < .5) return; lastHd = hd; dial.style.transform = `rotate(${-hd}deg)`; dial.style.setProperty('--hd', hd + 'deg'); const c8 = ['N','NE','E','SE','S','SW','W','NW'][Math.round(hd / 45) % 8]; if (cmpTxt.textContent !== c8){ cmpTxt.textContent = c8; cmp.setAttribute('aria-label', `Compass: facing ${['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(hd / 45) % 8]}. Turn the view to face the way your phone points`); } }
     function placeOrbs(){ tickCompass(); realSky.position.copy(cam.position); realSky.cycle(performance.now() / 1000);
       // shown in their true compass direction, with height in the sky squeezed down so they sit in view as you circle
       const low = v => { const el = Math.asin(Math.max(-1, Math.min(1, v.y))), e2 = el > 0 && !live.on ? el * .42 : el, h = Math.hypot(v.x, v.z) || 1; return new THREE.Vector3(v.x / h * Math.cos(e2), Math.sin(e2), v.z / h * Math.cos(e2)); };

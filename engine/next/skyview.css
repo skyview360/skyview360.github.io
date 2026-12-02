@@ -245,3 +245,17 @@
 .r3-cf{display:inline-flex;align-items:flex-end;gap:2px;height:9px;margin:0 2px;font-style:normal;vertical-align:0}
 .r3-cf b{display:block;width:3px;border-radius:1px;background:rgba(255,255,255,.28)}.r3-cf b:nth-child(1){height:4px}.r3-cf b:nth-child(2){height:6.5px}.r3-cf b:nth-child(3){height:9px}
 .r3-cf3 b{background:#7BE0A0}.r3-cf2 b:nth-child(-n+2){background:#FFD37A}.r3-cf1 b:nth-child(1){background:#FF8A8A}
+/* keyboard focus on the 3D view and the compass */
+#r3View canvas:focus{outline:none}#r3View canvas:focus-visible{outline:3px solid #8FCBFF;outline-offset:-3px}
+.r3-cmp:focus-visible{outline:2px solid #8FCBFF;outline-offset:3px}
+.r3-here{background:linear-gradient(135deg,rgba(60,200,170,.32),rgba(70,140,255,.28))}
+#r3List [role=button]:focus-visible{outline:2px solid #8FCBFF;outline-offset:1px;border-radius:10px}
+/* radar timeline: play/pause and drag to pick a moment */
+.r3tl-pp{pointer-events:auto;flex:none;width:28px;height:28px;margin:-4px 0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(14,20,34,.6);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.r3tl-pp svg{width:13px;height:13px}
+.r3tl i#r3TlI{pointer-events:auto;cursor:pointer;touch-action:none;border:10px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box;margin:-10px 0;box-sizing:content-box}
+.r3tl i#r3TlI:focus{outline:none}.r3tl i#r3TlI:focus-visible{box-shadow:0 0 0 2px #8FCBFF}
+.r3tl i#r3TlI{flex:1 1 auto;width:auto;min-width:44px;max-width:150px}
+.r3tl em{min-width:66px;text-align:center}   /* fixed width: the bar no longer jumps as the tag changes Past / Now / Forecast */
+@media (max-width:440px){ .r3tl{gap:6px}.r3tl>span{font-size:11.5px}.r3tl em{font-size:10px;padding:2px 5px;letter-spacing:.3px;min-width:62px}.r3tl-pp{width:24px;height:24px} }
+.r3-info:focus{outline:none}.r3-info:focus-visible{box-shadow:0 0 0 2px #8FCBFF}

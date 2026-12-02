@@ -48,6 +48,7 @@ SkyView.mount({
   placeName(lat, lon),   // → Promise<{ name, sub }>
   favs(), favsChanged(), // the app's favourite places (array, mutated in place) and a save callback
   openWeather(place),    // optional: "Full forecast" for a town; omit to hide it
+  onPlace(place),        // optional: called when a place is picked in SkyView's search (SkyView360 uses it for "Open SkyView" and reloads)
   onMount(pageEl)        // optional: hook the SkyView page into the app's back button / overlays
 });
 SkyView.open({ name, lat, lon }, bom?)   // shows SkyView over a place (finds the best radar unless one is given)

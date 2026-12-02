@@ -574,7 +574,7 @@
         void main(){ float I = rainAt(position.xz); vI = I; vR = dk > .5 ? (rnd - .5) * .06 : rnd;   // deck puffs stay level (flat bases), rain puffs turn freely
           float dl = deck * loc;   // loc: how cloudy the forecast is at this spot (nearby towns), deck: fades it in
           float th = dl * mix(.55, .95, sat);   // the cloudier it is, the more of the pattern fills in (with satellite pictures, it follows them closely)
-          float D = dl * smoothstep(th + .06, th - .06, cov) * (1.0 - smoothstep(fadeR.x, fadeR.y, length(position.xz)));
+          float D = dl * smoothstep(th + .06, th - .06, cov) * (1.0 - smoothstep(fadeR.x, fadeR.y, length(position.xz) + (cov - .5) * 14.0 + (rnd - .5) * 4.0));   // a ragged edge, never a circle
           float C = dk > .5 ? D * .3 : I; vC = C;   // deck puffs follow the cloud cover; rain puffs follow the radar (full overcast stays a touch see-through)
           vec3 p = position; p.y += I * 1.6 + rnd * .4;
           vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vD = -mv.z;
@@ -1514,13 +1514,13 @@
         return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b; };
       for (let k = zone.length * 2; k < cN; k++){ const u = (cPos[k * 3] + half) / G, v = (cPos[k * 3 + 2] + half) / G, fc0 = at(u, v);
         const sv = satAt ? satAt(n0 - v * (n0 - s0), w0 + u * (e0 - w0)) : -1;
-        const far = cDk[k] > 1.5; cLoc[k] = sv >= 0 ? (far ? sv : Math.max(sv, fc0 * .6)) : far ? 0 : fc0;
+        const far = cDk[k] > 1.5; cLoc[k] = sv >= 0 ? (far ? sv : Math.max(sv, fc0 * .6)) : fc0;   // no satellite here (Europe, Africa, Middle East): the forecast carries on out to the edge
         // cloud height: from the satellite's cloud-top temperature where it sees cloud; otherwise the usual low cloud base (about 2 km)
         const hkm = satF && sv > .05 ? satF.h(n0 - v * (n0 - s0), w0 + u * (e0 - w0)) : 0, x0 = cPos[k * 3], z0 = cPos[k * 3 + 2];
         cPos[k * 3 + 1] = hkm > 0 ? Math.max(hAt(x0, z0) + 1.2, hAt(x0, z0) + (hkm * 1000 - 250 * (1 + cRnd[k])) / (2000 / TOP)) + cRnd[k] * .6 : cY0[k]; }
       cGeo.attributes.position.needsUpdate = true; cGeo.computeBoundingSphere();   // satellite where we have it (low warm cloud it can miss comes from the forecast, inside the radar)
       if (satF) try { buildSheet(satF); } catch (err){ r3Report(err); }
-      satU.value = satAt ? 1 : 0; fadeRU.value.set(satAt ? G * 1.25 : half * .85, satAt ? G * 1.45 : half * 1.35); locAttr.needsUpdate = true; deckGo.to = 1; buildVol();   // with a satellite picture the cloud carries on past the radar
+      satU.value = satAt ? 1 : 0; fadeRU.value.set(G * 1.2, G * 1.45); locAttr.needsUpdate = true; deckGo.to = 1; buildVol();   // with a satellite picture the cloud carries on past the radar
       try { const cr = document.getElementById('r3Credit'); if (cr && satAt && !cr.textContent.includes('Clouds:')) cr.textContent += ` · Clouds: ${satName} via NASA GIBS`; } catch {}
     };
     getCloudField(); const cloudTimer = setInterval(() => { if (st) getCloudField(); else clearInterval(cloudTimer); }, 10 * 60e3);   // satellites send a new picture every 10 minutes

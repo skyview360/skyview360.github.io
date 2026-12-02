@@ -1364,7 +1364,7 @@
       if (mode !== 'orbit') setMode('orbit'); orb.follow = true; orb.spinT = 0; orb.spin = 0;
       const want = Math.atan2(Math.cos(live.hd), -Math.sin(live.hd));   // camera sits behind the town, looking across it the way you face
       liveTurn = { from: orbA ?? want, to: orbA + Math.atan2(Math.sin(want - orbA), Math.cos(want - orbA)), t: 0 };
-      live.target = live.hd; live.ptarget = live.pitch; live.tilt = false; say('Turn with your phone — the view follows. Tap the compass again to go back', 3500);
+      live.target = live.hd; live.ptarget = live.pitch; live.tilt = false; say('Turn your phone and the view follows. Tap the compass again to stop', 4000);
     }
     // compass: from where you are (your town, or your exact spot with Precise location on), then the view turns with your phone
     window.__r3live = setLive;

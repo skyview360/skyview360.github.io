@@ -1560,6 +1560,7 @@
       const m = new THREE.Mesh(g2, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.visible = false; scene.add(m); return m; })();
     window.r3FogPreview = v => { fogGo = fogK = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; };   // for testing the look: r3FogPreview(1) in the console
     let fogPrev = false;
+    try { const fq = new URLSearchParams(location.search).get('fog'); if (fq != null) window.r3FogPreview(fq === '' ? 1 : fq); } catch {}   // ?fog=1 in the address shows the fog look without waiting for foggy weather
     function applyWxFx(){ const c = wxNow; if (!c) return;
       const code = c.weather_code, wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
       if (!fogPrev) fogGo = code === 45 || code === 48 ? 1 : (c.relative_humidity_2m >= 98 && c.wind_speed_10m < 8 && !wet ? .35 : 0);   // reported fog; or near-saturated still air (a light haze)

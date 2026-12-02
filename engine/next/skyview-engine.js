@@ -469,6 +469,8 @@
         }
       });
       // the place you chose always has its tag, even a small one the map leaves out
+      // never call it "My location": name it after the nearest town on the map
+      if (!here.name || here.name === 'My location'){ let bt = null, bd = 1e9; for (const l of labels){ const d = Math.hypot(l.x - px, l.z - pz); if (d < bd){ bd = d; bt = l; } } if (bt){ here.name = bt.name; here.exact = true; } }
       if (here.name){ if (here.exact){ const dup = labels.findIndex(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5); if (dup >= 0){ scene.remove(labels[dup].sp); labels.splice(dup, 1); } }   // precise location: your exact spot, not the town's marker
         let hl = here.exact ? null : labels.find(l => l.name === here.name && Math.hypot(l.x - px, l.z - pz) < 2.5);
         if (!hl){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, depthTest: false, transparent: true, sizeAttenuation: false, opacity: 0 }));

@@ -296,7 +296,7 @@
       if (!n || !n.name || n.name === 'My location'){ try { const ac = new AbortController(); setTimeout(() => ac.abort(), 6000);
         const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&addressdetails=1`, { signal: ac.signal })).json(), a = j.address || {}, nm = a.suburb || a.town || a.city || a.village || a.hamlet;
         if (nm) n = { name: nm, sub: [a.state, a.country].filter(Boolean).join(', ') }; } catch {} }
-      if (precise) return { name: n.name || 'My location', sub: n.sub || '', lat: +lat.toFixed(5), lon: +lon.toFixed(5), here: true, exact: true, rough: pos.coords.accuracy > 1000 ? Math.round(pos.coords.accuracy / 1000) : 0 };
+      if (precise) return { name: n.name && n.name !== 'My location' ? n.name : '', sub: n.sub || '', lat: +lat.toFixed(5), lon: +lon.toFixed(5), here: true, exact: true, rough: pos.coords.accuracy > 1000 ? Math.round(pos.coords.accuracy / 1000) : 0 };
       try {   // town: the centre of the town you're in
         const j = await within(fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n.name)}&count=10&language=en&format=json`).then(r => r.json()), 5000);
         const best = (j.results || []).map(x => [x, kmBetween(lat, lon, x.latitude, x.longitude)]).sort((a1, b1) => a1[1] - b1[1])[0];
@@ -306,7 +306,7 @@
     }
     const findFail = e => note(e && e.code === 1 ? 'Location is off for this app: allow it in your phone’s settings' : 'Couldn’t find where you are right now', 3500);
     async function goMe(){ note(preciseOn() ? 'Finding exactly where you are…' : 'Finding your town…', 15000);
-      try { const p = await findMe(); note(p.rough ? `📍 ${p.name}: your phone only gave a rough location (±${p.rough} km). Turn on Precise Location for this app or browser in your phone’s location settings` : `📍 ${p.name}`, p.rough ? 6000 : 2000); await open(p); } catch (er) { findFail(er); } }
+      try { const p = await findMe(); note(p.rough ? `📍 ${p.name || "Found you"}: your phone only gave a rough location (±${p.rough} km). Turn on Precise Location for this app or browser in your phone’s location settings` : `📍 ${p.name || "Found you"}`, p.rough ? 6000 : 2000); await open(p); } catch (er) { findFail(er); } }
     window.r3FromMe = async () => {   // compass: move to you first if you're somewhere else, then follow the phone
       note('Finding where you are…', 15000);
       let p = null; try { p = await findMe(); } catch (er) { note('Using this place (couldn’t find where you are)', 2500); }

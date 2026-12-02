@@ -2097,7 +2097,6 @@
     const t = Date.now(); if (t - repAt < 4000) return; repAt = t;
     const m = typeof err === 'string' ? err : `${err && err.message || err}${err && err.stack ? ' · ' + String(err.stack).split('\n').slice(0, 2).join(' ').replace(/https?:\/\/\S+\//g, '') : ''}`;
     try { console.error('SkyView:', err); } catch {}
-    try { localStorage.setItem('sv_lastErr', JSON.stringify({ t, m: String(m).slice(0, 300) })); } catch {}   // shown on the opening screen if the page comes back unexpectedly
     let el = document.getElementById('r3Fault'); if (!el){ el = document.createElement('div'); el.id = 'r3Fault'; el.style.cssText = 'position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 150px);z-index:40;padding:10px 12px;border-radius:14px;background:rgba(180,30,50,.92);color:#fff;font:600 12.5px/1.35 system-ui;word-break:break-word'; document.getElementById('r3Page').appendChild(el); }
     el.textContent = 'SkyView hit a problem: ' + m.slice(0, 260); el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 15000);
   }

@@ -1367,7 +1367,7 @@
       glows.forEach(g => { const d2 = Math.hypot(cam.position.x - g.position.x, cam.position.z - g.position.z) + (cam.position.y - g.position.y) * 2; g.material.opacity = g.userData.op * Math.max(0, Math.min(1, (d2 - 1.5) / 4)); });
       { const dh = Math.hypot(cam.position.x - fc.x, cam.position.z - fc.z), op = Math.max(0, Math.min(1, (dh - 1) / 3)); pin.material.opacity = .7 * op; pin.visible = dot.visible = op > .02; }
       { const hg = cam.position.y - hAt(cam.position.x, cam.position.z), nn = Math.max(.0008, Math.min(2.5, hg * .08)); if (Math.abs(cam.near - nn) > nn * .2){ cam.near = nn; cam.updateProjectionMatrix(); } }
-      tickWxFx(dt); scene.fog.far = (170 + cam.position.y * 2) * (1 - fogK * .55); scene.fog.near = (60 + cam.position.y) * (1 - fogK * .8);
+      tickWxFx(dt); scene.fog.far = (170 + cam.position.y * 2) * (1 - fogK * .5); scene.fog.near = (60 + cam.position.y) * (1 - fogK * .7);   // fog = the distance closes in (no flat sheets: they looked like a grey wall)
       cloudMat.uniforms.fogN.value = mat.uniforms.fogN.value = scene.fog.near; cloudMat.uniforms.fogF.value = mat.uniforms.fogF.value = scene.fog.far;
       cloudMat.uniforms.scale.value = renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
       if (volMesh){ volU.t.value = now / 1000; volU.sun.value.copy(sunV); const cp = cam.position, inside = Math.abs(cp.x) < VE && Math.abs(cp.z) < VE && cp.y > volU.yR.value.x - cam.near * 2 && cp.y < volU.yR.value.y + cam.near * 2;
@@ -1532,13 +1532,12 @@
       m.material.map.repeat.set(2 + i * .6, 2 + i * .6); m.material.map.needsUpdate = true; m.position.set(0, gH0 + dy, 0); m.renderOrder = 1; m.visible = false; scene.add(m); return m; });
     function applyWxFx(){ const c = wxNow; if (!c) return;
       const code = c.weather_code, wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
-      fogGo = code === 45 || code === 48 ? 1 : (c.relative_humidity_2m >= 97 && c.wind_speed_10m < 12 && !wet ? .5 : 0);
+      fogGo = code === 45 || code === 48 ? 1 : (c.relative_humidity_2m >= 98 && c.wind_speed_10m < 8 && !wet ? .35 : 0);   // reported fog; or near-saturated still air (a light haze)
       const sd = sunDir(here.lat, here.lon, Date.now()), early = sd.el < .35 && sd.v.x > 0;   // night, or the sun still low in the east (morning)
       frostGo = c.temperature_2m != null && c.temperature_2m <= 2 && !wet && (sd.el < 0 || early) ? Math.min(1, (2.5 - c.temperature_2m) / 4) : 0; }
     function tickWxFx(dt){
       fogK += (fogGo - fogK) * Math.min(1, dt * .6);
-      const hiK = Math.max(.15, Math.min(1, 1 - (cam.position.y - gH0 - 6) / 30));   // ground fog is a low layer: seen from high up it's only a faint veil
-      fogs.forEach((m, i) => { const o = fogK * [.5, .38, .24][i] * hiK; m.visible = o > .01; m.material.opacity = o; if (m.visible){ m.material.map.offset.x += dt * (.002 + wv.x * wKmh * 1e-4) * (i + 1); m.material.map.offset.y += dt * wv.y * wKmh * 1e-4 * (i + 1); } m.material.color.copy(scene.fog.color).lerp(new THREE.Color(0xEEF2F6), .6); });
+      fogs.forEach(m => { m.visible = false; });   // the flat fog sheets stay hidden: fog shows as haze closing in instead
       const fr = frostGo; [ground, outer].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });
     }
     // cloud cover across the whole area: forecasts on a 5 x 5 grid of spots, blended smoothly, so it's overcast where the towns around are overcast

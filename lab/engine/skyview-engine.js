@@ -716,10 +716,11 @@
       const label = `${hm(tt)} · ${ago < 8 ? 'latest' : ago + ' min ago'}`;
       if (!lastLabel){ const tf = t => hm(new Date(t * 1000));
         const np = (nowIdx / (frames.length - 1) * 100).toFixed(1);
-        document.getElementById('r3Time').innerHTML = `<span class="r3tl"><span>${tf(frames[0].t)}</span><i><b id="r3TlBar"></b><u style="left:${np}%"></u><s style="left:${np}%"></s></i><span>${tf(frames[frames.length - 1].t)}</span><em id="r3TlTag"></em></span>`; lastLabel = label; }
+        document.getElementById('r3Time').innerHTML = `<span class="r3tl"><button class="r3tl-pp" id="r3TlPP" type="button"></button><span>${tf(frames[0].t)}</span><i id="r3TlI" role="slider" tabindex="0" aria-label="Radar time: drag to choose a moment" aria-valuemin="0" aria-valuemax="${frames.length - 1}"><b id="r3TlBar"></b><u style="left:${np}%"></u><s style="left:${np}%"></s></i><span>${tf(frames[frames.length - 1].t)}</span><em id="r3TlTag"></em></span>`; lastLabel = ''; if (window.r3TlPaint) window.r3TlPaint(); }
       const bar = document.getElementById('r3TlBar'); if (bar){ bar.style.width = (ft / Math.max(1, frames.length - 1) * 100).toFixed(1) + '%'; bar.classList.toggle('fc', ft > nowIdx + .02); }
       const tag = document.getElementById('r3TlTag'); if (tag){ const tx = ft > nowIdx + .02 ? 'Forecast' : ft > nowIdx - .3 ? 'Now' : 'Past'; if (tag.textContent !== tx){ tag.textContent = tx; tag.className = tx.toLowerCase(); } }
       document.getElementById('r3Slider').value = ft;
+      if (label !== lastLabel){ lastLabel = label; const ti = document.getElementById('r3TlI'); if (ti){ ti.setAttribute('aria-valuenow', ft.toFixed(1)); ti.setAttribute('aria-valuetext', `${label}${ft > nowIdx + .02 ? ', forecast' : ''}`); } }
     }
 
     // camera: automatic drone moves (default) or free flying. Touching the view switches to free flying.
@@ -1298,7 +1299,24 @@
     let ft = frames.length - 1, playing = true, hold2 = 1.5, raf = 0, last = performance.now();
     const sl = document.getElementById('r3Slider'); sl.max = frames.length - 1; sl.step = 'any';
     sl.oninput = () => { playing = false; document.getElementById('r3Play').textContent = '▶'; ft = +sl.value; show(ft); };
-    document.getElementById('r3Play').onclick = () => { playing = !playing; document.getElementById('r3Play').textContent = playing ? '❚❚' : '▶'; };
+    document.getElementById('r3Play').onclick = () => { playing = !playing; document.getElementById('r3Play').textContent = playing ? '❚❚' : '▶'; tlPaint(); };
+    // the timeline at the top: pause/play the radar loop, drag (or tap) the bar to pick a moment, arrow keys step through it
+    const TL_IC = { pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>', play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>' };
+    function tlPaint(){ const b = document.getElementById('r3TlPP'); if (!b) return; const k = playing ? 'pause' : 'play'; if (b.dataset.k !== k){ b.dataset.k = k; b.innerHTML = TL_IC[k]; b.setAttribute('aria-label', playing ? 'Pause the radar loop' : 'Play the radar loop'); } document.getElementById('r3Play').textContent = playing ? '❚❚' : '▶'; }
+    window.r3TlPaint = tlPaint;
+    const tlSet = v => { playing = false; ft = Math.max(0, Math.min(frames.length - 1, v)); hold2 = 1.5; show(ft); tlPaint(); };
+    const tlAt = ev => { const ti = document.getElementById('r3TlI'); if (!ti) return; const r = ti.getBoundingClientRect(); tlSet((ev.clientX - r.left - ti.clientLeft) / Math.max(1, ti.clientWidth) * (frames.length - 1)); };
+    { const tbox = document.getElementById('r3Time'); let tlDrag = false;
+      tbox.onclick = ev => { if (ev.target.closest('#r3TlPP')){ ev.stopPropagation(); playing = !playing; if (playing && ft >= frames.length - 1){ ft = 0; hold2 = 1.5; } tlPaint(); } };
+      tbox.onpointerdown = ev => { const ti = ev.target.closest('#r3TlI'); if (!ti) return; ev.preventDefault(); ev.stopPropagation(); tlDrag = true; try { ti.setPointerCapture(ev.pointerId); } catch {} tlAt(ev); };
+      tbox.onpointermove = ev => { if (tlDrag) tlAt(ev); };
+      tbox.onpointerup = tbox.onpointercancel = () => { tlDrag = false; };
+      tbox.onkeydown = ev => { if (!ev.target.closest('#r3TlI')) return; const st2 = ev.shiftKey ? 2 : 1;
+        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown'){ ev.preventDefault(); tlSet(Math.ceil(ft - .01) - st2); }
+        else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp'){ ev.preventDefault(); tlSet(Math.floor(ft + .01) + st2); }
+        else if (ev.key === 'Home'){ ev.preventDefault(); tlSet(0); } else if (ev.key === 'End'){ ev.preventDefault(); tlSet(frames.length - 1); }
+        else if (ev.key === ' ' || ev.key === 'Enter'){ ev.preventDefault(); playing = !playing; tlPaint(); } }; }
+    setTimeout(tlPaint, 0);
     document.getElementById('r3Play').textContent = '❚❚';
     document.getElementById('r3Credit').textContent = `${bom.rv ? 'Radar: RainViewer' : `Radar: ${bom.name} (${bom.km} km) © Bureau of Meteorology`} · Imagery © Esri, Maxar, Earthstar Geographics · Roads and places © OpenStreetMap contributors (OpenFreeMap) · Elevation © Mapzen/AWS Terrain · Heights exaggerated · Flashes mark storm-strength rain, not measured lightning · about ${Math.round(km)} km per square on the radar`;
     show(ft);

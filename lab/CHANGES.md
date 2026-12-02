@@ -5,3 +5,4 @@
 - 3 Dec 2026: 'Use my location' on the home screen and 'My location' at the top of SkyView's search (asked only when tapped; clear message if location is blocked).
 - 3 Dec 2026: Search panel: results, favourites, recent, world capitals, stars, delete/move and tour chips are now reachable with Tab and work with Enter/Space, with spoken labels; Escape closes search.
 - 3 Dec 2026: A place picked inside SkyView now becomes the home screen's 'Open SkyView' place and is where a reload returns to (before, it always went back to the place you first opened).
+- 3 Dec 2026: Radar timeline: a play/pause button, and the bar can be dragged or tapped to pick a moment (arrow keys / Home / End with a keyboard; screen readers hear the time and whether it's forecast).

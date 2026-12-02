@@ -250,3 +250,8 @@
 .r3-cmp:focus-visible{outline:2px solid #8FCBFF;outline-offset:3px}
 .r3-here{background:linear-gradient(135deg,rgba(60,200,170,.32),rgba(70,140,255,.28))}
 #r3List [role=button]:focus-visible{outline:2px solid #8FCBFF;outline-offset:1px;border-radius:10px}
+/* radar timeline: play/pause and drag to pick a moment (Lab) */
+.r3tl-pp{pointer-events:auto;flex:none;width:28px;height:28px;margin:-4px 0;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(14,20,34,.6);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.r3tl-pp svg{width:13px;height:13px}
+.r3tl i#r3TlI{pointer-events:auto;cursor:pointer;touch-action:none;border:10px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box;margin:-10px 0;box-sizing:content-box}
+.r3tl i#r3TlI:focus{outline:none}.r3tl i#r3TlI:focus-visible{box-shadow:0 0 0 2px #8FCBFF}

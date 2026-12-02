@@ -245,7 +245,9 @@
     // pause the orbit (hold the view still to watch the planes and rain go by); tap again to carry on
     window.r3Hold = false;
     const holdBtn = () => { const b = $('r3HoldBtn'); b.classList.toggle('on', !!window.r3Hold); b.setAttribute('aria-label', window.r3Hold ? 'Carry on orbiting' : 'Pause the orbit');
-      b.innerHTML = window.r3Hold ? '<svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'; };
+      b.title = window.r3Hold ? 'Carry on orbiting' : 'Pause the orbit';   // an orbit arrow around the pause/play, so it isn't mistaken for the radar loop's pause at the top
+      const ring = '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.6 2.6l.1 4.2-4.2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+      b.innerHTML = window.r3Hold ? `<svg viewBox="0 0 24 24" fill="#fff">${ring}<path d="M10 8.6v6.8l5.4-3.4z"/></svg>` : `<svg viewBox="0 0 24 24" fill="currentColor">${ring}<rect x="9.2" y="8.6" width="2.1" height="6.8" rx=".7"/><rect x="12.7" y="8.6" width="2.1" height="6.8" rx=".7"/></svg>`; };
     $('r3HoldBtn').onclick = e => { e.stopPropagation(); window.r3Hold = !window.r3Hold; holdBtn();
       const n = $('r3Note'); n.textContent = window.r3Hold ? 'Orbit paused · drag to look around' : 'Orbiting'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 1800); };
     holdBtn();

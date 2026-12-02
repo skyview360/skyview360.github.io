@@ -10,3 +10,4 @@
 - 3 Dec 2026: Home screen search on phones: the search box opens right under 'Enter a location', results get room and the screen scrolls instead of running under the footer.
 - 3 Dec 2026: Keyboard: Enter on the 3D view opens the weather card for the town in the middle; Escape closes it and returns to the view. The card is announced as a dialog.
 - 3 Dec 2026: Reduced motion (phone/computer setting): auto-rotate starts off unless you turn it on, and decorative lightning becomes one soft glow at most every 3 s instead of a strobe.
+- 3 Dec 2026: The orbit pause button has its own orbit-arrow icon (and a tooltip), so it isn't confused with the radar loop's pause.

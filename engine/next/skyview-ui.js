@@ -28,7 +28,6 @@
   </div>
   <div class="r3-note" id="r3Note" style="display:none"></div>
   <div class="r3-tour" id="r3Tour" hidden></div>
-  <div class="r3-ridem" id="r3RideMenu" hidden></div>
   <div class="r3-ridem r3-spacem" id="r3SpaceMenu" hidden></div>
   <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step">Starting…</span><em id="r3Err"></em></div>
   <div class="r3-cmp" id="r3Cmp" aria-label="Compass"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
@@ -36,7 +35,7 @@
   <div class="r3-bot">
     <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
     <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
-    <div class="r3-hrow"><button class="r3-mini r3-ride" id="r3RideBtn" aria-label="Ride along"></button><button class="r3-mini r3-planes" id="r3PlanesBtn" aria-label="Live flights" aria-pressed="false"></button><button class="r3-mini r3-ringb" id="r3RingBtn" aria-label="Radar edge ring" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 2.4"><circle cx="12" cy="12" r="8"/></svg></button><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><button class="r3-mini r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg></button><div class="r3-hts" id="r3Hts"><button data-h="high">High</button><button data-h="mid" class="on">Medium</button><button data-h="low">Low</button></div><button class="r3-mini r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
+    <div class="r3-hrow"><button class="r3-mini r3-planes" id="r3PlanesBtn" aria-label="Live flights" aria-pressed="false"></button><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><button class="r3-mini r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg></button><div class="r3-hts" id="r3Hts"><button data-h="high">High</button><button data-h="mid" class="on">Medium</button><button data-h="low">Low</button></div><button class="r3-mini r3-snd" id="r3Snd" aria-label="Thunder sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
     <div class="r3-hint">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way</div>
     <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
     <p id="r3Credit" hidden></p>
@@ -186,29 +185,14 @@
     // take over at any time: dragging, zooming or tapping the view pauses the tour (Resume picks up where it left off)
     ['pointerdown', 'wheel'].forEach(ev => $('r3View').addEventListener(ev, () => { if (tour && !tour.paused && !tour.flying){ tour.paused = true; tourBar(); } }, { passive: true }));
     addEventListener('keydown', e => { if (tour && e.key === ' ' && $('r3Page').classList.contains('open') && !e.target.closest('input')){ e.preventDefault(); tour.paused = !tour.paused; tourBar(); } });
-    /* ---------- Ride along: what carries you around a place in SkyView ---------- */
-    const RIDES = [['orbit', '🔄', 'Orbit'], ['plane', '✈️', 'Plane'], ['balloon', '🎈', 'Balloon'], ['ufo', '🛸', 'Spaceship']];
-    window.r3Ride = store.get('wx_ride', 'orbit');
-    function rideBtn(){ const r = RIDES.find(x => x[0] === window.r3Ride) || RIDES[0]; $('r3RideBtn').textContent = r[1]; $('r3RideBtn').setAttribute('aria-label', `Ride along: ${r[2]}`); }
-    function rideMenu(){ const m = $('r3RideMenu'); m.innerHTML = RIDES.map(([k, ic, nm]) => `<button data-ride="${k}" class="${k === window.r3Ride ? 'on' : ''}"><span>${ic}</span>${nm}</button>`).join(''); }
-    $('r3RideBtn').onclick = e => { e.stopPropagation(); const m = $('r3RideMenu'); if (m.hidden){ rideMenu(); m.hidden = false; } else m.hidden = true; };
-    $('r3RideMenu').onclick = e => { const b = e.target.closest('[data-ride]'); if (!b) return; e.stopPropagation();
-      window.r3Ride = b.dataset.ride; store.set('wx_ride', window.r3Ride); rideBtn(); $('r3RideMenu').hidden = true;
-      const r = RIDES.find(x => x[0] === window.r3Ride), n = $('r3Note'); n.textContent = window.r3Ride === 'orbit' ? 'Orbiting' : `Riding the ${r[2].toLowerCase()} · drag to look around`; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 2200); };
-    document.addEventListener('pointerdown', e => { const m = $('r3RideMenu'); if (!m.hidden && !e.target.closest('#r3RideMenu,#r3RideBtn')) m.hidden = true; });
-    rideBtn();
+    window.r3Ride = 'orbit';   // the plane / balloon / spaceship ride-alongs were removed (Dec 2026); SkyView orbits
     // live flights on or off (remembered)
     window.r3Planes = store.get('wx_planes', false);   // off until you turn them on
     const planesBtn = () => $('r3PlanesBtn').setAttribute('aria-pressed', String(window.r3Planes !== false));
     $('r3PlanesBtn').onclick = e => { e.stopPropagation(); window.r3Planes = window.r3Planes === false; store.set('wx_planes', window.r3Planes); planesBtn();
       const n = $('r3Note'); n.textContent = window.r3Planes ? 'Live flights on' : 'Live flights off'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 1800); };
     planesBtn();
-    // the radar's edge ring on or off (remembered; off to start with)
-    window.r3Ring = store.get('wx_ring', false);
-    const ringBtn = () => $('r3RingBtn').setAttribute('aria-pressed', String(!!window.r3Ring));
-    $('r3RingBtn').onclick = e => { e.stopPropagation(); window.r3Ring = !window.r3Ring; store.set('wx_ring', window.r3Ring); ringBtn();
-      const n = $('r3Note'); n.textContent = window.r3Ring ? 'Radar edge ring on' : 'Radar edge ring off'; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 1800); };
-    ringBtn();
+    window.r3Ring = false;   // the radar edge ring and its button were removed (Dec 2026)
     // pause the orbit (hold the view still to watch the planes and rain go by); tap again to carry on
     window.r3Hold = false;
     const holdBtn = () => { const b = $('r3HoldBtn'); b.classList.toggle('on', !!window.r3Hold); b.setAttribute('aria-label', window.r3Hold ? 'Carry on orbiting' : 'Pause the orbit');
@@ -218,7 +202,7 @@
     holdBtn();
     // Earth from space: the ISS, Tiangong and Hubble as they orbit, or a weather satellite's whole-planet view
     const SPACES = [['iss', '🛰️', 'ISS'], ['tiangong', '🛰️', 'Tiangong'], ['hubble', '🔭', 'Hubble'], ['himawari', '🌏', 'Himawari-9'], ['goesw', '🌎', 'GOES-West'], ['goese', '🌎', 'GOES-East']];
-    $('r3SpaceBtn').onclick = e => { e.stopPropagation(); const m = $('r3SpaceMenu'); if (!m.hidden){ m.hidden = true; return; } $('r3RideMenu').hidden = true;
+    $('r3SpaceBtn').onclick = e => { e.stopPropagation(); const m = $('r3SpaceMenu'); if (!m.hidden){ m.hidden = true; return; }
       m.innerHTML = SPACES.map(([k, ic, nm]) => `<button data-sp="${k}"><span>${ic}</span>${nm}</button>`).join(''); m.hidden = false; };
     $('r3SpaceMenu').onclick = e => { const b = e.target.closest('[data-sp]'); if (!b) return; e.stopPropagation(); $('r3SpaceMenu').hidden = true; if (tour){ tour.paused = true; tourBar(); } window.Rain3D.space(b.dataset.sp); };
     document.addEventListener('pointerdown', e => { const m = $('r3SpaceMenu'); if (!m.hidden && !e.target.closest('#r3SpaceMenu,#r3SpaceBtn')) m.hidden = true; });

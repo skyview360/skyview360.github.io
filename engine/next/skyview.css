@@ -210,3 +210,4 @@
 .r3-chips{grid-template-columns:max-content max-content!important;width:max-content!important;max-width:none!important}
 .r3-chips span{max-width:none!important;overflow:visible!important;text-overflow:clip!important}
 .r3-head{overflow:visible!important}
+.r3-chips [data-k=wind]{grid-column:1 / -1}

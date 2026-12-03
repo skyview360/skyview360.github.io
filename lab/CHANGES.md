@@ -29,3 +29,4 @@
 - Plane sound (nearest plane within ~9 km, panned to its side) and Settings › Sounds to turn each sound on or off.
 - Soft edge on the local map, lit flat at the rim: no circle outline (seen over Egypt at sunrise).
 - Search takes latitude/longitude (decimal, N/S/E/W, or degrees-minutes-seconds).
+- Satellites near your flight path look like satellites, and their names pop up only as you pass. Plane sound range grows with your height.

@@ -2137,12 +2137,13 @@
         // its path for the next half orbit
         const path = []; for (let m = 0; m <= 48; m++){ const p = where(sat, new Date(Date.now() + m * 60000)); if (p) path.push(p); }
         const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(path), new THREE.LineBasicMaterial({ color: 0xFFE27A, transparent: true, opacity: .45, depthWrite: false })); grp.add(ln);
-        sp.material.opacity = 0; ln.material.opacity = 0; tagged.push({ i, sp, ln }); });
+        sp.material.opacity = 0; tagged.push({ i, sp, ln }); });
       // close up they look like satellites: a small craft with solar panels (nearest few only), and a name tag while you pass
       const cc = document.createElement('canvas'); cc.width = 128; cc.height = 64; { const x = cc.getContext('2d');
         x.fillStyle = '#2F5FA8'; x.strokeStyle = '#9FC2FF'; x.lineWidth = 2; [[4, 20], [84, 20]].forEach(([px, py]) => { x.fillRect(px, py, 40, 24); x.strokeRect(px, py, 40, 24); for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(px + k * 10, py); x.lineTo(px + k * 10, py + 24); x.stroke(); } });
         x.fillStyle = '#C8CDD6'; x.fillRect(44, 30, 40, 4); const gb = x.createLinearGradient(52, 18, 76, 46); gb.addColorStop(0, '#FFE6A0'); gb.addColorStop(1, '#B8891E'); x.fillStyle = gb; x.fillRect(52, 18, 24, 28); x.fillStyle = '#E8EDF5'; x.beginPath(); x.arc(64, 14, 5, 0, 7); x.fill(); }
       const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; texs.push(ct);
+      tagged.forEach(t => { t.ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthTest: false, sizeAttenuation: false })); t.ic.scale.set(.06, .03, 1); t.ic.renderOrder = 7; grp.add(t.ic); });   // ISS, Tiangong, Hubble: always shown as a craft on its orbit line
       for (let k = 0; k < 10; k++){ const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; grp.add(m); craft.push(m); }
       const nc = document.createElement('canvas'); nc.width = 512; nc.height = 50; const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace; texs.push(nt);
       passTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nt, transparent: true, depthTest: false, sizeAttenuation: false, opacity: 0 })); passTag.center.set(.04, -.6); passTag.renderOrder = 7; passTag.userData = { nc, nt, name: '' }; grp.add(passTag);
@@ -2159,9 +2160,9 @@
       list.forEach((sat, i) => { const p = where(sat, now); if (p) pos.set([p.x, p.y, p.z], i * 3); else pos.set([0, 0, 0], i * 3); });
       pts.geometry.attributes.position.needsUpdate = true;
       const dd = (j, c) => Math.sqrt((pos[j * 3] - c.x) ** 2 + (pos[j * 3 + 1] - c.y) ** 2 + (pos[j * 3 + 2] - c.z) ** 2);
-      tagged.forEach(({ i, sp, ln }) => { sp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); const k = cp ? Math.max(0, Math.min(1, (14 - dd(i, cp)) / 6)) : 1; sp.material.opacity = k; ln.material.opacity = .45 * k; sp.visible = ln.visible = k > .01; });   // famous ones are named only as you near them
-      if (cp){ const near = []; for (let j = 0; j < list.length; j++){ const d = dd(j, cp); if (d < 6) near.push([d, j]); } near.sort((a, b) => a[0] - b[0]);
-        craft.forEach((m, k) => { const q = near[k]; if (!q){ m.visible = false; return; } const j = q[1]; m.visible = true; m.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); const sc = Math.max(.012, q[0] * .045); m.scale.set(sc * 2, sc, 1); m.material.opacity = Math.max(0, Math.min(1, (6 - q[0]) / 2.5)); });
+      tagged.forEach(({ i, sp, ic }) => { sp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); if (ic) ic.position.copy(sp.position); const k = cp ? Math.max(0, Math.min(1, (14 - dd(i, cp)) / 6)) : 1; sp.material.opacity = k; sp.visible = k > .01; });   // famous ones: craft and orbit line always, name as you near them
+      if (cp){ const near = []; for (let j = 0; j < list.length; j++){ const d = dd(j, cp); if (d < 10) near.push([d, j]); } near.sort((a, b) => a[0] - b[0]);
+        craft.forEach((m, k) => { const q = near[k]; if (!q){ m.visible = false; return; } const j = q[1]; m.visible = true; m.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); const sc = Math.max(.012, q[0] * .045); m.scale.set(sc * 2, sc, 1); m.material.opacity = Math.max(0, Math.min(1, (10 - q[0]) / 3)); });
         const best = near[0]; if (best && best[0] < 2.4){ const j = best[1]; if (passI !== j){ passI = j; paintTag(nice(list[j].name)); } passTag.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); passTag.material.opacity = Math.min(1, (2.4 - best[0]) / .8); passTag.visible = true; }
         else if (passTag){ passTag.visible = false; passI = -1; }
         if (best && best[0] < 1.6) amb.pass(.35 + (1 - best[0] / 1.6) * .65); } }   // passing close to a satellite: its name pops up, with a swish

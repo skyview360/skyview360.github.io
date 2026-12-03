@@ -30,3 +30,4 @@
 - Soft edge on the local map, lit flat at the rim: no circle outline (seen over Egypt at sunrise).
 - Search takes latitude/longitude (decimal, N/S/E/W, or degrees-minutes-seconds).
 - Satellites near your flight path look like satellites, and their names pop up only as you pass. Plane sound range grows with your height.
+- ISS, Tiangong and Hubble always show as a craft on their orbit line again (names as you near them); craft shapes from 10 units away.

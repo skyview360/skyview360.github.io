@@ -2223,7 +2223,7 @@
       tick(0, true); });
     const craft = [], tags = [], geo = new Map(); let slowK = 1;
     const satsOn = () => !(window.r3Layers && window.r3Layers.sats === false);   // Settings › Satellites
-    window.r3SatDbg = () => ({ craft: craft.filter(m => m.visible).length, tags: tags.filter(t => t.visible).map(t => t.userData.key), slow: +slowK.toFixed(2) });   // for testing
+    window.r3SatDbg = () => ({ n: list.length, craft: craft.filter(m => m.visible).length, tags: tags.filter(t => t.visible).map(t => t.userData.key), slow: +slowK.toFixed(2) });   // for testing
     const nice = n => SAT_TAGS[n] || n.replace(/\s+/g, ' ').replace(/\b([A-Z])([A-Z]+)\b/g, (m0, a, b) => m0.length > 3 ? a + b.toLowerCase() : m0);
     function paintTag(tg, name, sub){ const { nc, nt } = tg.userData, x = nc.getContext('2d'); x.clearRect(0, 0, 640, 92);
       x.font = '700 30px -apple-system,system-ui,sans-serif'; const w1 = x.measureText(name).width; x.font = '600 23px -apple-system,system-ui,sans-serif'; const w2 = x.measureText(sub).width, tw = Math.min(640, Math.ceil(Math.max(w1, w2)) + 52);
@@ -2238,15 +2238,15 @@
       pts.geometry.attributes.position.needsUpdate = true;
       const dd = (j, c) => Math.sqrt((pos[j * 3] - c.x) ** 2 + (pos[j * 3 + 1] - c.y) ** 2 + (pos[j * 3 + 2] - c.z) ** 2);
       tagged.forEach(({ i, sp, ic }) => { sp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); if (ic) ic.position.copy(sp.position); const k = cp ? Math.max(0, Math.min(1, (14 - dd(i, cp)) / 6)) : 1; sp.material.opacity = k; sp.visible = k > .01; });   // famous ones: craft and orbit line always, name as you near them
-      if (cp){ const near = []; for (let j = 0; j < list.length; j++){ const d = dd(j, cp); if (d < 10) near.push([d, j]); } near.sort((a, b) => a[0] - b[0]);
-        craft.forEach((m, k) => { const q = near[k]; if (!q){ m.visible = false; return; } const j = q[1]; m.visible = true; m.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); const sc = Math.max(.012, q[0] * .045); m.scale.set(sc * 2, sc, 1); m.material.opacity = Math.max(0, Math.min(1, (10 - q[0]) / 3)); });
+      if (cp){ const near = []; for (let j = 0; j < list.length; j++){ const d = dd(j, cp); if (d < 16) near.push([d, j]); } near.sort((a, b) => a[0] - b[0]);
+        craft.forEach((m, k) => { const q = near[k]; if (!q){ m.visible = false; return; } const j = q[1]; m.visible = true; m.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); const sc = Math.max(.012, q[0] * .045); m.scale.set(sc * 2, sc, 1); m.material.opacity = Math.max(0, Math.min(1, (16 - q[0]) / 4)); });
         // names (with height and position) for the nearest few in view; slow down a moment as you pass one so you can read it
-        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camRef.projectionMatrix, camRef.matrixWorldInverse)), shown = near.filter(q => q[0] < 8 && fr.containsPoint(new THREE.Vector3(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]))).slice(0, 3);
+        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camRef.projectionMatrix, camRef.matrixWorldInverse)), shown = near.filter(q => q[0] < 13 && fr.containsPoint(new THREE.Vector3(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]))).slice(0, 3);
         tags.forEach((tg, k) => { const q = shown[k]; if (!q){ tg.visible = false; tg.material.opacity = 0; return; } const sat = list[q[1]]; geo.want = sat; where(sat, now); const g3 = geo.get(sat); geo.delete(sat); geo.want = null;
           const sub = g3 ? `${Math.round(g3[2]).toLocaleString('en-AU')} km up · ${fmtLL(g3[0], g3[1])}` : '', key = sat.name + '|' + sub; if (tg.userData.key !== key){ tg.userData.key = key; paintTag(tg, nice(sat.name), sub); }
-          tg.position.set(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]); tg.material.opacity = Math.max(0, Math.min(1, (8 - q[0]) / 2)); tg.visible = true; });
-        const best = near[0]; slowK = best && best[0] < 3 && shown.length ? .3 : 1;
-        if (best && best[0] < 1.6) amb.pass(.35 + (1 - best[0] / 1.6) * .65); } }   // passing close to a satellite: a swish
+          tg.position.set(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]); tg.material.opacity = Math.max(0, Math.min(1, (13 - q[0]) / 3)); tg.visible = true; });
+        const best = near[0]; slowK = shown.length && shown[0][0] < 6 ? .3 : 1;   // one in view and close: ease off so its name can be read
+        if (best && best[0] < 3.5) amb.pass(.35 + (1 - best[0] / 3.5) * .65); } }   // passing close to a satellite: a swish
     return { tick, get slow(){ return slowK; } };
   }
   // ===== Earth from space: look down from the ISS, Tiangong or Hubble as they really move, or see the whole planet from a weather satellite.

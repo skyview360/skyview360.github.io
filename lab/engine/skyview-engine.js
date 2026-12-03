@@ -1387,7 +1387,7 @@
         } catch { if (c._l === l) c.innerHTML = mkHead() + '<div class="r3-info-load">Couldn’t get the weather here. Try again soon.</div>'; return; }
       }
       if (c._l !== l || c.hidden) return;
-      const j = l.wx.j, cu = j.current, d = j.daily, [ic, tx] = WMO(cu.weather_code, cu.is_day === 0), hm = s => s ? s.slice(11, 16) : '–';
+      const j = l.wx.j, cu = j.current, d = j.daily, [ic, tx] = WMO(cu.weather_code, cu.is_day === 0), hm = s => { if (!s) return '–'; const h = +s.slice(11, 13); return `${h % 12 || 12}:${s.slice(14, 16)} ${h < 12 ? 'am' : 'pm'}`; };   // 5:59 am, like every other time on the card
       const i0 = Math.max(0, j.hourly.time.findIndex(t => t >= cu.time.slice(0, 13)));
       const hrs = j.hourly.time.slice(i0 + 1, i0 + 7).map((t, k) => { const i = i0 + 1 + k; return `<div><small>${+t.slice(11, 13) % 12 || 12}${+t.slice(11, 13) < 12 ? 'am' : 'pm'}</small><span>${WMO(j.hourly.weather_code[i], !!j.hourly.is_day && j.hourly.is_day[i] === 0)[0]}</span><b>${Math.round(j.hourly.temperature_2m[i])}°</b><em>${j.hourly.precipitation_probability[i] ?? 0}%</em></div>`; }).join('');
       c.innerHTML = mkHead() + `<div class="r3-info-now"><span class="ic">${ic}</span><span class="r3t">${Math.round(cu.temperature_2m)}°</span><span class="tx"><b>${tx}</b>Feels like ${Math.round(cu.apparent_temperature)}° · <em>${Math.round(d.temperature_2m_max[0])}°</em> / <i>${Math.round(d.temperature_2m_min[0])}°</i></span></div>

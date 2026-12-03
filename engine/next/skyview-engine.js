@@ -1551,19 +1551,20 @@
     // valley fog: a soft layer that fills the low ground around the town and stops where the hills rise out of it (only when
     // fog is reported, or lightly when the air is near-saturated and still). It's a surface at the fog top whose thickness at each
     // point is how far the ground sits below it, so it hugs the land: thick in valleys, thinning to nothing up the slopes.
-    const vf = (() => { const mPer = G / (2 * bom.km) * EX / 1000, top = gH0 + 180 * mPer, full = 140 * mPer, R = Math.min(half * .9, 32 / km);
+    const vf = (() => { const mPer = G / (2 * bom.km) * EX / 1000, top = gH0 + 150 * mPer, full = 380 * mPer, R = Math.min(half * .9, 22 / km);   // thin at the edges: it only reaches full strength in deep valleys
       const g2 = new THREE.PlaneGeometry(G, G, G - 1, G - 1), p2 = g2.attributes.position, dep = new Float32Array(p2.count);
       for (let i = 0; i < p2.count; i++){ p2.setZ(i, top); dep[i] = Math.max(0, top - hAtCell(i % G, Math.floor(i / G))) / full; }
       g2.setAttribute('aDepth', new THREE.BufferAttribute(dep, 1));
       const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
         uniforms: { uOp: { value: 0 }, uT: { value: 0 }, uWind: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color(0xEEF2F6) }, uC: { value: new THREE.Vector2(px, pz) }, uR: { value: R } },
-        vertexShader: `attribute float aDepth; varying float vD; varying vec2 vW; void main(){ vD = aDepth; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-        fragmentShader: `uniform float uOp, uT, uR; uniform vec2 uWind, uC; uniform vec3 uCol; varying float vD; varying vec2 vW;
+        vertexShader: `attribute float aDepth; varying float vD; varying vec2 vW; varying vec3 vP; void main(){ vD = aDepth; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: `uniform float uOp, uT, uR; uniform vec2 uWind, uC; uniform vec3 uCol; varying float vD; varying vec2 vW; varying vec3 vP;
           float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
           void main(){ vec2 q = vW * .35 - uWind * uT; float wisp = n(q) * .55 + n(q * 2.3 + 7.0) * .3 + n(q * 5.1 - 3.0) * .15;
             float edge = 1.0 - smoothstep(uR * .45, uR, distance(vW, uC) + (n(vW * .12 + 3.0) - .5) * uR * .5);   // ragged, not a neat circle
-            float a = smoothstep(0.0, 1.0, vD) * mix(.45, 1.0, wisp) * edge * uOp; if (a < .004) discard; gl_FragColor = vec4(uCol, a); }` });
+            float dd = smoothstep(0.0, 1.0, vD); float look = mix(.3, 1.0, smoothstep(.04, .45, abs(normalize(cameraPosition - vP).y)));   // seen side-on it's a thin veil, not a floor
+            float a = dd * dd * mix(.2, 1.0, wisp) * edge * look * uOp; if (a < .004) discard; gl_FragColor = vec4(uCol, a); }` });
       const m = new THREE.Mesh(g2, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.visible = false; scene.add(m); return m; })();
     window.r3FogPreview = v => { fogGo = fogK = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; };   // for testing the look: r3FogPreview(1) in the console
     let fogPrev = false;
@@ -1576,7 +1577,7 @@
     function tickWxFx(dt){
       fogK += (fogGo - fogK) * Math.min(1, dt * .6);
       fogs.forEach(m => { m.visible = false; });
-      { const U = vf.material.uniforms; U.uOp.value = fogK * .85; vf.visible = fogK > .01; if (vf.visible){ U.uT.value += dt; U.uWind.value.set(.03 + wv.x * wKmh * .004, wv.y * wKmh * .004); U.uCol.value.copy(scene.fog.color).lerp(new THREE.Color(0xF2F5F8), .7); } }   // the flat fog sheets stay hidden: fog shows as haze closing in instead
+      { const U = vf.material.uniforms; U.uOp.value = fogK * .6; vf.visible = fogK > .01; if (vf.visible){ U.uT.value += dt; U.uWind.value.set(.03 + wv.x * wKmh * .004, wv.y * wKmh * .004); U.uCol.value.copy(scene.fog.color).lerp(new THREE.Color(0xF2F5F8), .7); } }   // the flat fog sheets stay hidden: fog shows as haze closing in instead
       if (roadsL){ const hh = cam.position.y - hAt(cam.position.x, cam.position.z), ro = Math.max(0, Math.min(1, (hh - 3) / 5)); roadsL.material.opacity = ro; roadsL.visible = ro > .01 && !(window.r3Layers && window.r3Layers.roads === false); }
       { const on = !(window.r3Layers && window.r3Layers.roads === false); roadsFar.forEach(m => { m.visible = on; }); }   // Settings › Roads turns them off altogether   // roads fade out below about 2,000 m
       const fr = frostGo; [ground, outer].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });

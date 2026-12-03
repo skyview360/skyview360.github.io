@@ -275,6 +275,19 @@
     if (list.length) try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), list })); } catch {}
     return list;
   }
+  // hand a closed 3D scene's memory back straight away. Phones (iPhones most of all) close the whole app when old maps pile up
+  // waiting for the browser to tidy them, which is what happened on long trips across many maps
+  function freeScene(scene){
+    try { const keep = new Set(); cache.forEach(d => { keep.add(d.tex); keep.add(d.outerTex); }); const seen = new Set();
+      const freeTex = t => { if (!t || !t.isTexture || t === cloudNz || seen.has(t)) return; seen.add(t); const im = t.image; t.dispose();
+        if (im && im.getContext && !keep.has(im)){ im.width = 0; im.height = 0; } };
+      scene.traverse(o => { if (o.geometry) o.geometry.dispose();
+        for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])){
+          for (const k in m) freeTex(m[k]);
+          if (m.uniforms) for (const k in m.uniforms) freeTex(m.uniforms[k] && m.uniforms[k].value);
+          m.dispose(); } });
+      freeTex(scene.background); scene.clear(); } catch {}
+  }
   const cache = new Map();   // key includes v3 so older cached maps without the dimming aren't reused
   function progress(pct, step){
     const bar = document.getElementById('r3Bar'), p = document.getElementById('r3Pct'), st2 = document.getElementById('r3Step');
@@ -1352,7 +1365,7 @@
           if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon, pin: !!c._l.pin }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); if (on) cardNameIt(c); }   // the star works whichever card opened first
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       c._l = l; c._plane = null; c.hidden = false; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', `Weather for ${l.name}`); c.tabIndex = -1;
-      if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
+      c.onkeydown = e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } };   // set each time (not added once): a one-off listener kept the first map in memory for good
       if (townInfo.kb){ townInfo.kb = false; c.focus({ preventScroll: true }); }
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
       const mkHead = () => `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><button class="r3-share" data-a="share" aria-label="Share this place" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>${l.pin && !isF() ? '<p class="r3-pin-tip">' + (l.sub ? esc(l.sub) + '. ' : '') + 'Tap ☆ to save this spot and name it</p>' : ''}`;
@@ -1977,7 +1990,7 @@
     setTimeout(() => { try { updateEta(); } catch {} }, 0);
     st = { showPin(p){ const [x, z] = toXZ(p.lat, p.lon); if (Math.abs(x) < half && Math.abs(z) < half) dropPin(x, z, p); }, planesNow(){ planesAt = 0; }, follow(hex, name){ followHex = hex; followName = name || null; planesAt = 0; }, el: renderer.domElement, orbState: () => ({ R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, ang: orbA, spin: orb.spin }),
       setOrb(o){ orb.follow = true; orb.R = o.R; orb.Y = o.Y; if (o.tR != null) orb.tR = o.tR; if (o.tY != null) orb.tY = o.tY; orbA = o.ang; orb.spin = o.spin || 0; visU.value = 1; fadeSky(1, .1); const p0 = MODES.orbit(0); cam.position.copy(p0[0]); look.copy(fc3); cam.lookAt(look); },
-      bid: bom && bom.id, moving: () => !!flight || !!transit, angle: () => orbA, addPlaces(pl){ addPlaces(pl); }, liveOff(){ live.on = false; samples = null; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); }, goTo, arrive, fadeSky, still(on){ orb.spinT = on ? 0 : .12; if (on) orb.spin = orb.spin * .3; }, pose: () => ({ p: [cam.position.x - fc.x, cam.position.y, cam.position.z - fc.z], l: [look.x - fc.x, look.y, look.z - fc.z], cellKm: 2 * bom.km / G }), where: () => ({ lat: fc.lat, lon: fc.lon, name: fc.name }), stop(){ stopped = true; cancelAnimationFrame(raf); removeEventListener('resize', onResize); renderer.dispose(); renderer.forceContextLoss(); ot.dispose(); geo.dispose(); cGeo.dispose(); texs.forEach(t => t.dispose()); gt.dispose(); renderer.domElement.remove(); } };
+      bid: bom && bom.id, moving: () => !!flight || !!transit, angle: () => orbA, addPlaces(pl){ addPlaces(pl); }, liveOff(){ live.on = false; samples = null; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); }, goTo, arrive, fadeSky, still(on){ orb.spinT = on ? 0 : .12; if (on) orb.spin = orb.spin * .3; }, pose: () => ({ p: [cam.position.x - fc.x, cam.position.y, cam.position.z - fc.z], l: [look.x - fc.x, look.y, look.z - fc.z], cellKm: 2 * bom.km / G }), where: () => ({ lat: fc.lat, lon: fc.lon, name: fc.name }), stop(){ stopped = true; cancelAnimationFrame(raf); clearInterval(cloudTimer); clearInterval(realLTimer); removeEventListener('resize', onResize); freeScene(scene); renderer.dispose(); renderer.forceContextLoss(); ot.dispose(); geo.dispose(); cGeo.dispose(); texs.forEach(t => t.dispose()); gt.dispose(); renderer.domElement.remove(); } };
   }
 
   // a pink ball with the distance written in it (the pin's head while travelling)
@@ -2419,7 +2432,7 @@
       ren.render(scene, cam); };
     markChip(); pickSat(cfg).then(() => { const t0 = satPose(); if (t0) apply(t0); }); loop();
     const onRes = () => { const w = ov.clientWidth, h = ov.clientHeight; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', onRes);
-    const me2 = spaceSt = { stop(){ cancelAnimationFrame(raf); clearInterval(cloudTimer); removeEventListener('resize', onRes); ren.dispose(); ren.forceContextLoss(); ov.remove(); page.classList.remove('spacing'); amb.A.space = 0; } };
+    const me2 = spaceSt = { stop(){ cancelAnimationFrame(raf); clearInterval(cloudTimer); removeEventListener('resize', onRes); freeScene(scene); ren.dispose(); ren.forceContextLoss(); ov.remove(); page.classList.remove('spacing'); amb.A.space = 0; } };
     if (st && st.still) st.still(true);
     return true;
   }
@@ -2546,7 +2559,7 @@
       };
       raf = requestAnimationFrame(step);
     });
-    return { ang: travel.lastAng, finish(){ amb.A.fly = 0; kmSync(null); rideNote(''); ov.style.opacity = 0; page.classList.remove('flying'); setTimeout(() => { cancelAnimationFrame(raf); ren.dispose(); ren.forceContextLoss(); texs.forEach(t2 => t2.dispose()); ov.remove(); }, 900); } };
+    return { ang: travel.lastAng, finish(){ amb.A.fly = 0; kmSync(null); rideNote(''); ov.style.opacity = 0; page.classList.remove('flying'); setTimeout(() => { cancelAnimationFrame(raf); freeScene(scene); ren.dispose(); ren.forceContextLoss(); texs.forEach(t2 => t2.dispose()); ov.remove(); }, 900); } };
   }
   async function flyTo(to, bomP){
     if (!st) return false; const from = st.where();

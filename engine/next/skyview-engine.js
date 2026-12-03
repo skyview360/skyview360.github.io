@@ -446,7 +446,7 @@
         const cr = document.getElementById('r3Credit'); if (cr && !/Wide radar/.test(cr.textContent)) cr.textContent += ' · Wide radar: RainViewer (observed)';
       } catch { wideR.failed = true; } finally { wideR.busy = false; }
     }
-    window.r3WideState = () => ({ camY: cam.position.y, loaded: !!wideR.list, busy: wideR.busy, failed: wideR.failed, cur: wideR.cur, vis: !!(wideR.mesh && wideR.mesh.visible) });   // for checking
+    window.r3WideState = () => ({ camY: cam.position.y, orb: { R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, f: orb.follow }, mode, loaded: !!wideR.list, busy: wideR.busy, failed: wideR.failed, cur: wideR.cur, vis: !!(wideR.mesh && wideR.mesh.visible) });   // for checking
     function tickWideRadar(){
       const camH = cam.position.y, want = Math.max(0, Math.min(1, (camH - 90) / 80));
       if (camH > 60) wideRadarLoad();

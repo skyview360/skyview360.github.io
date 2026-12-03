@@ -468,6 +468,7 @@
       if (camH > 60) wideRadarLoad();
       // the camera sees further the higher it goes (and keeps depth precision close up)
       { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
+      { const skyOn = camH < 110; if (realSky.visible !== skyOn){ realSky.visible = skyOn; stars.visible = skyOn; } }   // above Max you look down: stars and constellations would sit on the land
       const m = wideR.mesh; if (!m) return; const on = want > .01 && !(window.r3Layers && window.r3Layers.rain === false); m.visible = on; m.material.opacity = want * .95; if (wideR.shadow){ wideR.shadow.visible = on; wideR.shadow.material.opacity = want * .35; } if (!on) return;
       let i = wideR.list.length - 1; for (let k = 0; k < wideR.list.length; k++) if (wideR.list[k].time <= tlT + 300) i = k;   // the newest picture at or before the timeline's moment
       if (tlT && tlT < wideR.list[0].time - 600) i = 0;

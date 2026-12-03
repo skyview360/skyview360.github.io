@@ -96,6 +96,7 @@
     const c = document.createElement('canvas'); c.width = c.height = 512;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, 512, 512);
     const d = x.getImageData(0, 0, 512, 512).data, g = new Uint8Array(G * G), k = 512 / G;
+    c.width = c.height = 0; try { bmp.close(); } catch {}   // the numbers are copied out: give the picture's memory back now (ten of these per map)
     for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++){
       let m = 0;   // strongest rain inside the cell
       for (let yy = 0; yy < k; yy += 2) for (let xx = 0; xx < k; xx += 2){
@@ -278,7 +279,8 @@
   // hand a closed 3D scene's memory back straight away. Phones (iPhones most of all) close the whole app when old maps pile up
   // waiting for the browser to tidy them, which is what happened on long trips across many maps
   function freeScene(scene){
-    try { const keep = new Set(); cache.forEach(d => { keep.add(d.tex); keep.add(d.outerTex); }); const seen = new Set();
+    try { const keep = new Set(); cache.forEach(d => { for (const cv of [d.tex, d.outerTex]) if (cv){ keep.add(cv); if (cv.roads) keep.add(cv.roads); } });   // a map still in the cache can be reopened: leave its pictures alone
+      const seen = new Set();
       const freeTex = t => { if (!t || !t.isTexture || t === cloudNz || seen.has(t)) return; seen.add(t); const im = t.image; t.dispose();
         if (im && im.getContext && !keep.has(im)){ im.width = 0; im.height = 0; } };
       scene.traverse(o => { if (o.geometry) o.geometry.dispose();
@@ -288,6 +290,9 @@
           m.dispose(); } });
       freeTex(scene.background); scene.clear(); } catch {}
   }
+  // a map dropped from the cache gives its big ground pictures back at once, unless the map on screen is still showing them
+  function cacheDrop(k){ const d = cache.get(k); cache.delete(k); if (!d) return;
+    for (const cv of [d.tex, d.outerTex]) if (cv && !(st && st.ground === d.tex)){ if (cv.roads){ cv.roads.width = 0; cv.roads.height = 0; } cv.width = 0; cv.height = 0; } }
   const cache = new Map();   // key includes v3 so older cached maps without the dimming aren't reused
   function progress(pct, step){
     const bar = document.getElementById('r3Bar'), p = document.getElementById('r3Pct'), st2 = document.getElementById('r3Step');
@@ -318,7 +323,7 @@
     if (!bom.rv){ const h = G / 2, r2 = (h * .985) ** 2; for (const g of grids) for (let y = 0; y < G; y++) for (let x = 0; x < G; x++){ const dx = x + .5 - h, dy = y + .5 - h; if (dx * dx + dy * dy > r2 || y < 2 || y >= G - 2) g[y * G + x] = 0; } }
     try { matchTone(tex, outerTex); } catch {}   // the wider map's photos come from a different zoom level: match its colours to the radar area so it reads as one map
     const data = { grids, tex, outerTex, elev, places: null };
-    cache.set(key, data); while (cache.size > 1) cache.delete(cache.keys().next().value);   // phones run short of memory, keep only recent maps
+    cache.set(key, data); while (cache.size > 1) cacheDrop(cache.keys().next().value);   // phones run short of memory, keep only recent maps
     return data;
   }
   async function open(bom, here, blend){
@@ -1990,7 +1995,7 @@
     setTimeout(() => { try { updateEta(); } catch {} }, 0);
     st = { showPin(p){ const [x, z] = toXZ(p.lat, p.lon); if (Math.abs(x) < half && Math.abs(z) < half) dropPin(x, z, p); }, planesNow(){ planesAt = 0; }, follow(hex, name){ followHex = hex; followName = name || null; planesAt = 0; }, el: renderer.domElement, orbState: () => ({ R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, ang: orbA, spin: orb.spin }),
       setOrb(o){ orb.follow = true; orb.R = o.R; orb.Y = o.Y; if (o.tR != null) orb.tR = o.tR; if (o.tY != null) orb.tY = o.tY; orbA = o.ang; orb.spin = o.spin || 0; visU.value = 1; fadeSky(1, .1); const p0 = MODES.orbit(0); cam.position.copy(p0[0]); look.copy(fc3); cam.lookAt(look); },
-      bid: bom && bom.id, moving: () => !!flight || !!transit, angle: () => orbA, addPlaces(pl){ addPlaces(pl); }, liveOff(){ live.on = false; samples = null; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); }, goTo, arrive, fadeSky, still(on){ orb.spinT = on ? 0 : .12; if (on) orb.spin = orb.spin * .3; }, pose: () => ({ p: [cam.position.x - fc.x, cam.position.y, cam.position.z - fc.z], l: [look.x - fc.x, look.y, look.z - fc.z], cellKm: 2 * bom.km / G }), where: () => ({ lat: fc.lat, lon: fc.lon, name: fc.name }), stop(){ stopped = true; cancelAnimationFrame(raf); clearInterval(cloudTimer); clearInterval(realLTimer); removeEventListener('resize', onResize); freeScene(scene); renderer.dispose(); renderer.forceContextLoss(); ot.dispose(); geo.dispose(); cGeo.dispose(); texs.forEach(t => t.dispose()); gt.dispose(); renderer.domElement.remove(); } };
+      ground: groundCanvas, bid: bom && bom.id, moving: () => !!flight || !!transit, angle: () => orbA, addPlaces(pl){ addPlaces(pl); }, liveOff(){ live.on = false; samples = null; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); }, goTo, arrive, fadeSky, still(on){ orb.spinT = on ? 0 : .12; if (on) orb.spin = orb.spin * .3; }, pose: () => ({ p: [cam.position.x - fc.x, cam.position.y, cam.position.z - fc.z], l: [look.x - fc.x, look.y, look.z - fc.z], cellKm: 2 * bom.km / G }), where: () => ({ lat: fc.lat, lon: fc.lon, name: fc.name }), stop(){ stopped = true; cancelAnimationFrame(raf); clearInterval(cloudTimer); clearInterval(realLTimer); removeEventListener('resize', onResize); freeScene(scene); renderer.dispose(); renderer.forceContextLoss(); ot.dispose(); geo.dispose(); cGeo.dispose(); texs.forEach(t => t.dispose()); gt.dispose(); renderer.domElement.remove(); } };
   }
 
   // a pink ball with the distance written in it (the pin's head while travelling)
@@ -2569,7 +2574,7 @@
     const pose = st.pose();
     // the old view stays on screen until the globe has fully faded in over it, then the new map builds underneath
     let near; const nearP = new Promise(r => { near = r; });
-    const builtP = Promise.all([bomP, nearP]).then(async ([b]) => { if (!b) return null; cache.clear(); vtCache.clear(); await open(b, { lat: to.lat, lon: to.lon, name: to.name }); return st ? b : null; }).catch(() => null);
+    const builtP = Promise.all([bomP, nearP]).then(async ([b]) => { if (!b) return null; [...cache.keys()].forEach(cacheDrop); vtCache.clear(); await open(b, { lat: to.lat, lon: to.lon, name: to.name }); return st ? b : null; }).catch(() => null);
     const f = await travel({ ...from, name: from.name || null }, to, builtP, pose, () => near());
     const ok = f.ang != null && !!st; if (ok) st.arrive(f.ang);
     f.finish(); return ok;

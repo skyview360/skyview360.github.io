@@ -17,8 +17,6 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.9' }
       - name: Signing key (optional repo secret SKYVIEW_KEYSTORE_B64)
         env: { KS: '${{ secrets.SKYVIEW_KEYSTORE_B64 }}' }
         run: if [ -n "$KS" ]; then echo "$KS" | base64 -d > android/app/release.jks; fi
@@ -29,14 +27,14 @@ jobs:
           SKYVIEW_KEYSTORE_PASSWORD: ${{ secrets.SKYVIEW_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee ../build.log
+          chmod +x gradlew && ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee ../build.log
           cp app/build/outputs/apk/release/app-release.apk ../SkyView360.apk
       - name: Publish build log (also on failure)
         if: always()
         env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
         run: |
           touch build.log
-          { echo "== env"; java -version 2>&1; echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" 2>&1; which gradle; } >> build.log
+          { echo "== env"; java -version 2>&1; echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" 2>&1;  } >> build.log
           gh release view android >/dev/null 2>&1 || gh release create android --title "SkyView360 Android app" --notes "Building..." --latest
           gh release upload android build.log --clobber
       - uses: actions/upload-artifact@v5

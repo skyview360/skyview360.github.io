@@ -510,7 +510,8 @@
       if (wideS.mesh){ const on = want > .01 && !(window.r3Layers && window.r3Layers.clouds === false); wideS.mesh.visible = wideS.shadow.visible = on; wideS.mesh.material.opacity = want * .9; wideS.shadow.material.opacity = want * .22; }
       // the camera sees further the higher it goes (and keeps depth precision close up)
       { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
-      { const n2 = Math.max(.0015, Math.min(.03, (camH - hAt(cam.position.x, cam.position.z)) * .25)); if (Math.abs(cam.near - n2) > n2 * .3){ cam.near = n2; cam.updateProjectionMatrix(); } }   // right down close: a nearer near-plane so the ground isn't clipped away
+      { const hg = camH - hAt(cam.position.x, cam.position.z), n2 = hg > 30 ? hg * .25 : Math.max(.0015, Math.min(.03, hg * .25));   // high up nothing is near: a far-off near-plane keeps depth sharp, so the map layers don't flicker through each other in stripes
+        if (Math.abs(cam.near - n2) > n2 * .3){ cam.near = n2; cam.updateProjectionMatrix(); } }   // right down close: a nearer near-plane so the ground isn't clipped away
       { const skyOn = camH < 110; if (realSky.visible !== skyOn){ realSky.visible = skyOn; stars.visible = skyOn; } }   // above Max you look down: stars and constellations would sit on the land
       const m = wideR.mesh; if (!m) return; const on = want > .01 && !(window.r3Layers && window.r3Layers.rain === false); m.visible = on; m.material.opacity = want * .95; if (wideR.shadow){ wideR.shadow.visible = on; wideR.shadow.material.opacity = want * .35; } if (!on) return;
       let i = wideR.list.length - 1; for (let k = 0; k < wideR.list.length; k++) if (wideR.list[k].time <= tlT + 300) i = k;   // the newest picture at or before the timeline's moment

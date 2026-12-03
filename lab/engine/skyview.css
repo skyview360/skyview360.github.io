@@ -284,3 +284,5 @@
 .r3-pin-tip{margin:-6px 0 10px;font-size:12px;color:#FFC83D}
 @media (max-width:699px){ .r3:has(.r3-find:not([style*="none"])) :is(.r3-chips,.r3-cmp,.r3-am){visibility:hidden} }   /* search open on a phone: nothing shows through it */
 .r3 .r3-find,.r3 .r3-laym{background-color:rgba(12,17,30,.97)!important}   /* lists you read: solid, the map does not show through */
+.r3 .r3-info{background-color:rgba(12,17,30,.97)!important}   /* weather card: solid, so the map and chips behind it don't muddle the numbers */
+@media (max-width:699px){ .r3:has(.r3-info:not([hidden])) :is(.r3-chips,.r3-cmp,.r3-am){visibility:hidden} }

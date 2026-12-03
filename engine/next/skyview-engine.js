@@ -2406,7 +2406,7 @@
     travel.lastAng = await new Promise(done => {
       const step = now => { raf = requestAnimationFrame(step); try { stepBody(now); } catch (err) { r3Report(err); } };
       const stepBody = now => {
-        const raw = Math.min(.1, (now - last) / 1000); try { sats.tick(raw, false, cam.position); } catch {} last = now; dtS += (raw - dtS) * .15; const dt = dtS; hold -= dt; slowS += ((sats.slow || 1) - slowS) * Math.min(1, raw * 2.5); if (hold < 0) t += dt * slowS;   // a moment to read the distance first
+        const raw = Math.min(.1, (now - last) / 1000); try { sats.tick(raw, false, cam.position); } catch (er) { if (!sats.warned){ sats.warned = 1; console.warn('SkyView satellites:', er); } } last = now; dtS += (raw - dtS) * .15; const dt = dtS; hold -= dt; slowS += ((sats.slow || 1) - slowS) * Math.min(1, raw * 2.5); if (hold < 0) t += dt * slowS;   // a moment to read the distance first
         upT += raw; if (dirty.size && upT > .35){ upT = 0; const t2 = dirty.values().next().value; dirty.delete(t2); t2.needsUpdate = true; }   // one texture per upload slot
         if (!nearSent && (t / dur > .8 || hold < -dur)){ nearSent = true; onNear && onNear(); }
         const u = Math.min(1, t / dur), e = u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2, h = h0 + Math.sin(Math.PI * e) * lift; amb.A.fly = hold < 0 && u < 1 ? .25 + .75 * Math.sin(Math.PI * u) : .12;   // the rush of air: loudest mid-flight

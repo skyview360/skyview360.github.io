@@ -136,8 +136,22 @@
       if (wasOpen){ box.scrollTo({ top: 0, behavior: 'smooth' }); $('r3Q').focus(); return; }   // already open: tap the magnifier again to jump back up to the search box
       if (tour && !tour.flying){ tour.paused = true; tourBar(); } box.style.display = ''; box.scrollTop = 0; $('r3Q').value = ''; r3Res = []; r3Edit = false; r3Draw(); }
     function r3FindClose(){ $('r3Find').style.display = 'none'; $('r3Q').blur(); }
+    // coordinates typed in: "29.9792, 31.1342", "29.9792° N latitude, 31.1342° E longitude", "-37.81 144.96", 29°58'45"N 31°8'3"E
+    function parseLatLon(q){
+      const t = q.replace(/\b(latitude|longitude|lat|lng|lon|long)\b/gi, ' '), re = /([-+]?\d+(?:\.\d+)?)\s*(?:°|º|deg\b)?\s*(?:(\d+(?:\.\d+)?)\s*['′’]\s*)?(?:(\d+(?:\.\d+)?)\s*(?:"|″|''|”)\s*)?([NSEW])?(?![a-z])/gi;
+      if (/[a-df-mo-rt-vx-z]/i.test(t.replace(/deg/gi, ''))) return null;   // other words in it: a place name, not coordinates
+      const m = [...t.matchAll(re)].filter(x => x[0].trim()); if (m.length !== 2) return null;
+      const v = m.map(x => { let d = Math.abs(+x[1]) + (+x[2] || 0) / 60 + (+x[3] || 0) / 3600; const h = (x[4] || '').toUpperCase(); if (x[1].startsWith('-') || h === 'S' || h === 'W') d = -d; return { d, h }; });
+      let [a, b] = v; if ('EW'.includes(a.h) && a.h && (!b.h || 'NS'.includes(b.h))) [a, b] = [b, a];
+      if (Math.abs(a.d) > 90 || Math.abs(b.d) > 180) return null; return { lat: a.d, lon: b.d };
+    }
+    const llTxt = (la, lo) => `${Math.abs(la).toFixed(4)}° ${la < 0 ? 'S' : 'N'}, ${Math.abs(lo).toFixed(4)}° ${lo < 0 ? 'W' : 'E'}`;
     $('r3Q').oninput = () => { clearTimeout(r3T); r3T = setTimeout(async () => {
       const q = $('r3Q').value.trim(); if (q.length < 2){ r3Res = []; r3Fl = []; return r3Draw(); }
+      const ll = parseLatLon(q);
+      if (ll){ r3Fl = []; const tx = llTxt(ll.lat, ll.lon); r3Res = [{ name: tx, sub: 'Coordinates', lat: ll.lat, lon: ll.lon }]; r3Draw();
+        try { const nm = H.placeName ? await H.placeName(ll.lat, ll.lon) : null; if (nm && nm.name && $('r3Q').value.trim() === q){ r3Res = [{ name: nm.name, sub: tx + (nm.sub ? ' · ' + nm.sub : ''), lat: ll.lat, lon: ll.lon }]; r3Draw(); } } catch {}
+        return; }
       // looks like a flight number (QF435, JQ773, VOZ091), a registration (VH-VXH) or a transponder code: look for the plane too
       const flightish = /^[A-Za-z0-9]{2,3}\s?\d{1,4}[A-Za-z]?$|^[A-Za-z]{1,2}-[A-Za-z0-9]{2,5}$|^[0-9a-fA-F]{6}$/.test(q);
       const fl = flightish ? fetch(`${SB}/functions/v1/weather-flights?find=${encodeURIComponent(q)}`).then(r => r.json()).then(j => j.ac || []).catch(() => []) : Promise.resolve([]);

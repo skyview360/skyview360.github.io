@@ -55,6 +55,22 @@ SkyView.open({ name, lat, lon }, bom?)   // shows SkyView over a place (finds th
 SkyView.close();  SkyView.radarFor(lat, lon);  SkyView.version
 ```
 
+### What the engine keeps in `store` (don't rename these)
+
+| Key | What it holds |
+| --- | --- |
+| `wx_r3_layers` | Show/hide switches: rain, clouds, temps, labels, wind, roads, fog, lights, sats, pins |
+| `wx_r3_snds` | Per-sound switches: wind, rain, nature, thunder, planes, travel. (`wx_r3_sound` in localStorage is the master switch.) |
+| `wx_tour`, `wx_tour_slots` | The tour being built, and the 3 saved tours: `[{ list, t } \| null]`. An emptied slot is `{ list: [], t }` so the deletion can sync. |
+| `wx_r3_favsort`, `wx_r3_seen`, `wx_r3_recent` | Favourites order (recent / A–Z), when each was last opened, recent searches |
+
+Favourites (`favs()`) are `{ name, sub, lat, lon, pin? }`. `pin: true` marks a spot pinned on the map or typed in as coordinates;
+it is listed under "Pinned locations". Hosts that sync favourites should match places by exact position (4 decimals), not by a
+radius: pins can be metres apart. SkyView360's shell (`shell/index.html`, `mergeFavs`) is the reference: per-place change times
+and deletion markers, so two devices never overwrite each other.
+
+Share links are `https://skyview360.github.io/?lat=..&lon=..&name=..`; both apps' Share buttons produce them.
+
 ## Releasing (coordinated, both apps)
 
 1. Work in `engine/next/`. Push: SkyView360 `/preview/` and Weather `weather-dev/` both pick it up within a minute.

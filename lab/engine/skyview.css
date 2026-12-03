@@ -283,3 +283,4 @@
 .r3-a .shr{opacity:.7;display:inline-flex}.r3-a .shr svg{width:16px;height:16px}
 .r3-pin-tip{margin:-6px 0 10px;font-size:12px;color:#FFC83D}
 @media (max-width:699px){ .r3:has(.r3-find:not([style*="none"])) :is(.r3-chips,.r3-cmp,.r3-am){visibility:hidden} }   /* search open on a phone: nothing shows through it */
+.r3 .r3-find,.r3 .r3-laym{background-color:rgba(12,17,30,.97)!important}   /* lists you read: solid, the map does not show through */

@@ -39,3 +39,4 @@
 - Naming favourites: starring a place asks for a name straight away (search list and town card); a ✎ on every favourite.
 - Zoom much closer (down to a few metres), with an even sharper photo level (~0.5 m per pixel). Press and hold the ground to drop a pin: its weather, coordinates and a star to save and name it.
 - Share any place (town card, pin, favourites): a link that opens SkyView360 there. Saved favourites show as gold pins on the map.
+- Favourites: a Pinned locations section for pins and typed-in coordinates.

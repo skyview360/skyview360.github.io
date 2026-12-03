@@ -92,7 +92,7 @@
     window.r3IsFav = p => r3Fav(p) >= 0;
     window.r3Favs = () => H.favs();
     window.r3FavRename = (p, name) => { const f = H.favs()[r3Fav(p)]; if (!f || !name || name === f.name) return; if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, `${Math.abs(f.lat).toFixed(4)}° ${f.lat < 0 ? 'S' : 'N'}, ${Math.abs(f.lon).toFixed(4)}° ${f.lon < 0 ? 'W' : 'E'}`].filter(Boolean).join(' · '); f.name = name; H.favsChanged(); };
-    window.r3FavToggle = p => { const i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); H.favsChanged(); return i < 0; };
+    window.r3FavToggle = p => { const i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon, ...(p.pin ? { pin: true } : {}) }); H.favsChanged(); return i < 0; };
     const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;
     const BIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>`;
     // rename a favourite in place: its row's name becomes a text box (Enter saves, Esc keeps the old name)
@@ -128,7 +128,8 @@
       if (q.length >= 2){ const fl = r3Fl.length ? '<h6>Flights</h6>' + r3Fl.map((a, i) => `<div class="r3-row" data-fl="${i}"><span class="r3-n">✈️ ${esc(a[1] || a[8] || a[0].toUpperCase())}<small>${esc([a[8], a[7], a[9] ? 'on the ground' : a[4] != null ? Math.round(a[4] / 100) * 100 + ' ft' : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('') : '';
         $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : '') + fl + (r3Res.length ? (fl ? '<h6>Places</h6>' : '') + r3Rows(r3Res, 'r') : fl ? '' : '<h6>No places found</h6>'); return; }
       const edit = `<button class="r3-ed" data-edit>${r3Edit ? 'Done' : 'Edit'}</button>`;
-      $('r3List').innerHTML = (tourBuild ? '' : navigator.geolocation ? `<button class="r3-tourbtn r3-here" data-here><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>My location</b><small>SkyView over where you are (only used to centre the view)</small></span></button>` : '') + (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length > 1 && !r3Edit ? `<span class="r3-fsort" role="group" aria-label="Sort favourites"><button data-fsort="recent" aria-pressed="${favSort() === 'recent'}" class="${favSort() === 'recent' ? 'on' : ''}">Recent</button><button data-fsort="az" aria-pressed="${favSort() === 'az'}" class="${favSort() === 'az' ? 'on' : ''}">A–Z</button></span>` : ''}${H.favs().length || r3Recent.length ? edit : ''}</h6>${H.favs().length ? r3Rows(favView(), 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>'}
+      $('r3List').innerHTML = (tourBuild ? '' : navigator.geolocation ? `<button class="r3-tourbtn r3-here" data-here><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>My location</b><small>SkyView over where you are (only used to centre the view)</small></span></button>` : '') + (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length > 1 && !r3Edit ? `<span class="r3-fsort" role="group" aria-label="Sort favourites"><button data-fsort="recent" aria-pressed="${favSort() === 'recent'}" class="${favSort() === 'recent' ? 'on' : ''}">Recent</button><button data-fsort="az" aria-pressed="${favSort() === 'az'}" class="${favSort() === 'az' ? 'on' : ''}">A–Z</button></span>` : ''}${H.favs().length || r3Recent.length ? edit : ''}</h6>${(() => { const all = favView(), pl = all.filter(q => !isPinFav(q)), pn = all.filter(isPinFav);
+          return (pl.length ? r3Rows(pl, 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>') + (pn.length ? `<h6>Pinned locations <small>${pn.length}</small></h6>${r3Rows(pn, 'f')}` : ''); })()}
         ${r3Recent.length ? `<h6>Recent</h6>${r3Rows(r3Recent, 'c')}` : ''}
         <h6 class="r3-wh" data-world>World capitals <small>${WORLD_CAPS.length}</small><svg class="${r3WorldOpen ? 'on' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></h6>
         ${r3WorldOpen ? [...new Set(WORLD_CAPS.map(p => p.region))].map(r => `<p class="r3-reg">${r}</p>${r3Rows(WORLD_CAPS.map((p, i) => ({ ...p, i })).filter(p => p.region === r), 'w')}`).join('') : ''}`;
@@ -138,6 +139,7 @@
     // favourites order: Recent = the place you last viewed first; A–Z = by name. Edit shows (and changes) your own order.
     const seenKey = p => (+p.lat).toFixed(2) + ',' + (+p.lon).toFixed(2), favSort = () => store.get('wx_r3_favsort', 'recent');
     function markSeen(p){ try { const m = store.get('wx_r3_seen', {}) || {}; m[seenKey(p)] = Date.now(); const ks = Object.keys(m); if (ks.length > 200) ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - 200).forEach(k => delete m[k]); store.set('wx_r3_seen', m); } catch {} }
+    const isPinFav = q => !!q.pin || /^(Coordinates|\d+(\.\d+)?° [NS])/.test(q.sub || '');   // saved pins and typed-in coordinates: listed under Pinned locations
     function favView(){ const list = H.favs().map((p, i) => ({ ...p, i })); if (r3Edit) return list;
       if (favSort() === 'az') return list.sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }));
       const m = store.get('wx_r3_seen', {}) || {}; return list.sort((a, b) => (m[seenKey(b)] || 0) - (m[seenKey(a)] || 0) || a.i - b.i); }
@@ -160,8 +162,8 @@
     $('r3Q').oninput = () => { clearTimeout(r3T); r3T = setTimeout(async () => {
       const q = $('r3Q').value.trim(); if (q.length < 2){ r3Res = []; r3Fl = []; return r3Draw(); }
       const ll = parseLatLon(q);
-      if (ll){ r3Fl = []; const tx = llTxt(ll.lat, ll.lon); r3Res = [{ name: tx, sub: 'Coordinates', lat: ll.lat, lon: ll.lon }]; r3Draw();
-        try { const nm = H.placeName ? await H.placeName(ll.lat, ll.lon) : null; if (nm && nm.name && $('r3Q').value.trim() === q){ r3Res = [{ name: nm.name, sub: tx + (nm.sub ? ' · ' + nm.sub : ''), lat: ll.lat, lon: ll.lon }]; r3Draw(); } } catch {}
+      if (ll){ r3Fl = []; const tx = llTxt(ll.lat, ll.lon); r3Res = [{ name: tx, sub: 'Coordinates', lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw();
+        try { const nm = H.placeName ? await H.placeName(ll.lat, ll.lon) : null; if (nm && nm.name && $('r3Q').value.trim() === q){ r3Res = [{ name: nm.name, sub: tx + (nm.sub ? ' · ' + nm.sub : ''), lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw(); } } catch {}
         return; }
       // looks like a flight number (QF435, JQ773, VOZ091), a registration (VH-VXH) or a transponder code: look for the plane too
       const flightish = /^[A-Za-z0-9]{2,3}\s?\d{1,4}[A-Za-z]?$|^[A-Za-z]{1,2}-[A-Za-z0-9]{2,5}$|^[0-9a-fA-F]{6}$/.test(q);
@@ -199,7 +201,7 @@
       const t = e.target.closest('[data-edit],[data-star],[data-del],[data-up]');
       if (t){ e.stopPropagation();
         if (t.dataset.edit !== undefined) r3Edit = !r3Edit;
-        else if (t.dataset.star){ const k = t.dataset.star, p = r3Pick(k), i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else { H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); const fi = H.favs().length - 1;
+        else if (t.dataset.star){ const k = t.dataset.star, p = r3Pick(k), i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else { H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon, ...(p.pin ? { pin: true } : {}) }); const fi = H.favs().length - 1;
             H.favsChanged(); r3Draw(); const row = $('r3List').querySelector(`.r3-row[data-k="${k[0] === 'f' ? 'f' + fi : k}"]`); favRename(row, fi); return; } }   // just starred: offer to name it right there
         else if (t.dataset.del){ const k = t.dataset.del; if (k[0] === 'f') H.favs().splice(+k.slice(1), 1); else { r3Recent.splice(+k.slice(1), 1); store.set('wx_r3_recent', r3Recent); } }
         else if (t.dataset.up){ const i = +t.dataset.up; if (i > 0){ const s = H.favs(); [s[i - 1], s[i]] = [s[i], s[i - 1]]; } }

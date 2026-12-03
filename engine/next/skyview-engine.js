@@ -1480,7 +1480,8 @@
       if (mode === 'orbit' && (closeT -= dt) < 0){ closeT = .6;   // zoomed in close: load sharp photos around the spot you're looking at
         const tx = orb.follow ? fc.x : orb.x, tz = orb.follow ? fc.z : orb.z, near = Math.hypot(cam.position.x - tx, cam.position.y - hAt(tx, tz), cam.position.z - tz) * cellKm;
         const spot = { lat: n - (tz + half) / G * (n - s), lon: w + (tx + half) / G * (e - w), grid: true };
-        if (near < 9) loadCloseUp(spot); if (near < 3.5) loadCloseUp({ ...spot, tier: 1 }); if (near < 1.5) loadCloseUp({ ...spot, tier: 2 }); }   // closer still: sharper photos (about 2 m, then 1 m per pixel)   // cloud cover eases in when the place's weather arrives
+        if (near < 9) loadCloseUp(spot); const km3 = Math.hypot((cam.position.x - tx) * cellKm, (cam.position.y - hAt(tx, tz)) * 2000 / TOP / 1000, (cam.position.z - tz) * cellKm);   // real distance: height counted in metres, not map cells
+        if (km3 < 3) loadCloseUp({ ...spot, tier: 1 }); if (km3 < 1.3) loadCloseUp({ ...spot, tier: 2 }); }   // closer still: sharper photos (about 2 m, then 1 m per pixel)   // cloud cover eases in when the place's weather arrives
       // keep it smooth on phones: if frames come slowly, draw at a lower resolution
       perf.n++; perf.t += (now - perf.last) / 1000; perf.last = now;
       if (pageEl.classList.contains('flying')){ perf.n = 0; perf.t = 0; } else if (perf.t > 2){ const fps = perf.n / perf.t; perf.n = 0; perf.t = 0; const pr = renderer.getPixelRatio();

@@ -289,3 +289,10 @@
 .r3-vol-l{font-size:13px;font-weight:600;opacity:.85;align-self:center}
 .r3-tslot .x svg{width:15px;height:15px;display:block;margin:auto}
 .r3-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* read out by screen readers, not shown */
+/* finger-sized buttons: the weather card's close, star and share (were as small as 13 px wide), its bottom buttons and coordinates, and the radar loop's play/pause */
+.r3-info .x,.r3-info .r3-star,.r3-info .r3-share{top:4px;width:40px;height:40px;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:12px;line-height:1}
+.r3-info .x{right:6px}.r3-info .r3-star{right:46px}.r3-info .r3-share{right:86px}
+.r3-info .r3-share~h4{margin-right:126px!important;overflow-wrap:anywhere}
+.r3-info .r3-pop-b button{min-height:42px;cursor:pointer}
+.r3-info-ll{padding:6px 0;margin:-10px 0 4px}
+.r3tl-pp{position:relative}.r3tl-pp::after{content:"";position:absolute;inset:-10px}

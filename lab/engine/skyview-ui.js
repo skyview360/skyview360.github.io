@@ -178,7 +178,7 @@
     $('r3Q').oninput = () => { clearTimeout(r3T); r3T = setTimeout(async () => {
       const q = $('r3Q').value.trim(); if (q.length < 2){ r3Res = []; r3Fl = []; r3Down = false; $('r3FindSay').textContent = ''; return r3Draw(); }
       const ll = parseLatLon(q);
-      if (ll){ r3Fl = []; r3Down = false; const tx = llTxt(ll.lat, ll.lon); r3Res = [{ name: tx, sub: 'Coordinates', lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw();
+      if (ll){ r3Fl = []; r3Down = false; $('r3FindSay').textContent = '1 result found'; const tx = llTxt(ll.lat, ll.lon); r3Res = [{ name: tx, sub: 'Coordinates', lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw();
         try { const nm = H.placeName ? await H.placeName(ll.lat, ll.lon) : null; if (nm && nm.name && $('r3Q').value.trim() === q){ r3Res = [{ name: nm.name, sub: tx + (nm.sub ? ' · ' + nm.sub : ''), lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw(); } } catch {}
         return; }
       // looks like a flight number (QF435, JQ773, VOZ091), a registration (VH-VXH) or a transponder code: look for the plane too
@@ -309,7 +309,7 @@
       if (t.left <= 0) tourGo(t.i + 1); }, 250); }
     // take over at any time: dragging, zooming or tapping the view pauses the tour (Resume picks up where it left off)
     ['pointerdown', 'wheel'].forEach(ev => $('r3View').addEventListener(ev, () => { if (tour && !tour.paused && !tour.flying){ tour.paused = true; tourBar(); } }, { passive: true }));
-    addEventListener('keydown', e => { if (tour && e.key === ' ' && $('r3Page').classList.contains('open') && !e.target.closest('input')){ e.preventDefault(); tour.paused = !tour.paused; tourBar(); } });
+    addEventListener('keydown', e => { if (tour && e.key === ' ' && $('r3Page').classList.contains('open') && !e.target.closest('input,button,a,select,textarea,[role=button],[role=slider]')){ e.preventDefault(); tour.paused = !tour.paused; tourBar(); } });   // Space on a button presses that button (it used to be swallowed during a tour)
     window.r3Ride = 'orbit';   // the plane / balloon / spaceship ride-alongs were removed (Dec 2026); SkyView orbits
     // live flights on or off (remembered)
     window.r3Planes = store.get('wx_planes', false);   // off until you turn them on

@@ -372,7 +372,15 @@
     // ground
     const gt = new THREE.CanvasTexture(groundCanvas); gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 4;
     // heights: metres -> scene units (1 unit = 1 cell), stretched x3 so hills read; capped below the clouds
-    const EX = 2.6, toU = m => Math.min(TOP - 1.5, m / 1000 * (G / (2 * bom.km)) * EX);
+    // Heights, the same rule everywhere in the world:
+    //  - measured from the area's own low ground (its 5th-percentile land height), so a high plateau (Tibet, the Andes, the
+    //    Alps' valleys) shows its real relief instead of being lifted wholesale and squashed flat against the ceiling;
+    //  - exaggerated a little more on coarse maps (a 512 km radar has 8 km cells; real-scale hills would vanish there);
+    //  - no hard ceiling: the tallest peaks ease off softly instead of being cut flat (Everest still stands highest).
+    const EX = 2.6, kmCellH = 2 * bom.km / G, EXv = EX * Math.sqrt(Math.max(1, kmCellH / 2)), hBase = (() => {
+      const land = []; for (let i = 0; i < elev.length; i += 3) if (elev[i] > 0) land.push(elev[i]); if (land.length < 50) return 0;
+      land.sort((a, b) => a - b); return Math.max(0, land[Math.floor(land.length * .05)] - 100); })();
+    const KNEE = TOP - 1.5, toU = m => { const u = Math.max(0, m - hBase) / 1000 * (G / (2 * bom.km)) * EXv; return u <= KNEE ? u : KNEE + (u - KNEE) / (1 + (u - KNEE) / 7); };
     // the radar area is a circle: hills settle down to the flat outer map just inside the ring
     const ringFall = (gx, gy) => { const r = Math.hypot(gx - (G - 1) / 2, gy - (G - 1) / 2) / (G / 2); return r < .9 ? 1 : r > 1 ? 0 : 1 - (r - .9) / .1 * ((r - .9) / .1) * (3 - 2 * (r - .9) / .1); };
     // heights smoothed a little (one soft 3×3 blur: enough to round knife-edge ridges, not so much that narrow ranges like the Hollywood Hills flatten out): on a 1–2 km grid raw heights make knife-edge ridges and spiky peaks
@@ -1613,7 +1621,7 @@
     // valley fog: a soft layer that fills the low ground around the town and stops where the hills rise out of it (only when
     // fog is reported, or lightly when the air is near-saturated and still). It's a surface at the fog top whose thickness at each
     // point is how far the ground sits below it, so it hugs the land: thick in valleys, thinning to nothing up the slopes.
-    const vf = (() => { const mPer = G / (2 * bom.km) * EX / 1000, full = 380 * mPer, R = Math.min(half * .9, 22 / km);
+    const vf = (() => { const mPer = G / (2 * bom.km) * EXv / 1000, full = 380 * mPer, R = Math.min(half * .9, 22 / km);
       // fog top: 150 m above the town, but never less than a full layer above the lowest ground nearby (so a town by the sea still sits in fog)
       let low = gH0; for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++){ if (Math.hypot(gx - half + .5 - px, gy - half + .5 - pz) < R) low = Math.min(low, hAtCell(gx, gy)); }
       const top = Math.max(gH0 + 150 * mPer, low + full);   // thin at the edges: it only reaches full strength in deep valleys
@@ -1674,6 +1682,9 @@
         let sw = 0, sh = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = Math.min(N - 1, Math.max(0, u + dx)), yy = Math.min(N - 1, Math.max(0, v + dy)), q = f[yy * N + xx]; if (q > .05){ sw += q; sh += q * hk[yy * N + xx]; } }
         return sw ? sh / sw : 0; };   // km above the ground, from the cloudiest pixels nearby
       const cov = (lat, lon) => { const u = (lon - b[1]) / (b[3] - b[1]) * (N - 1), v = (b[2] - lat) / (b[2] - b[0]) * (N - 1); if (u < 0 || v < 0 || u > N - 1 || v > N - 1) return -1;
+        const edgeK = Math.min(1, Math.min(u, v, N - 1 - u, N - 1 - v) / ((N - 1) * .14)); if (edgeK < 1){ const v0 = cov0(u, v); return v0 < 0 ? v0 : v0 * edgeK; }   // fade out towards the satellite picture's edges: no square of cloud
+        return cov0(u, v); };
+      const cov0 = (u, v) => {
         const i = Math.min(N - 2, Math.floor(u)), j = Math.min(N - 2, Math.floor(v)), a = u - i, c2 = v - j, g = (xx, yy) => f[yy * N + xx];
         const q = [g(i, j), g(i + 1, j), g(i, j + 1), g(i + 1, j + 1)]; if (q.some(z => z < 0)) return Math.max(...q);
         return (q[0] * (1 - a) + q[1] * a) * (1 - c2) + (q[2] * (1 - a) + q[3] * a) * c2; };

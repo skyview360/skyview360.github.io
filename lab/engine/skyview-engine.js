@@ -1551,7 +1551,10 @@
     // valley fog: a soft layer that fills the low ground around the town and stops where the hills rise out of it (only when
     // fog is reported, or lightly when the air is near-saturated and still). It's a surface at the fog top whose thickness at each
     // point is how far the ground sits below it, so it hugs the land: thick in valleys, thinning to nothing up the slopes.
-    const vf = (() => { const mPer = G / (2 * bom.km) * EX / 1000, top = gH0 + 150 * mPer, full = 380 * mPer, R = Math.min(half * .9, 22 / km);   // thin at the edges: it only reaches full strength in deep valleys
+    const vf = (() => { const mPer = G / (2 * bom.km) * EX / 1000, full = 380 * mPer, R = Math.min(half * .9, 22 / km);
+      // fog top: 150 m above the town, but never less than a full layer above the lowest ground nearby (so a town by the sea still sits in fog)
+      let low = gH0; for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++){ if (Math.hypot(gx - half + .5 - px, gy - half + .5 - pz) < R) low = Math.min(low, hAtCell(gx, gy)); }
+      const top = Math.max(gH0 + 150 * mPer, low + full);   // thin at the edges: it only reaches full strength in deep valleys
       const g2 = new THREE.PlaneGeometry(G, G, G - 1, G - 1), p2 = g2.attributes.position, dep = new Float32Array(p2.count);
       for (let i = 0; i < p2.count; i++){ p2.setZ(i, top); dep[i] = Math.max(0, top - hAtCell(i % G, Math.floor(i / G))) / full; }
       g2.setAttribute('aDepth', new THREE.BufferAttribute(dep, 1));

@@ -353,6 +353,8 @@
     $('r3CineX').onclick = e => { e.stopPropagation(); cine(false); store.set('wx_r3_mode', ''); };
     document.addEventListener('pointerdown', e => { const m = $('r3LayMenu'); if (!m.hidden && !e.target.closest('#r3LayMenu,#r3LayBtn')) m.hidden = true; });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && page.classList.contains('r3-cine')) cine(false); });
+    document.addEventListener('keydown', e => { const m = $('r3LayMenu'); if (e.key === 'Escape' && m && !m.hidden){ m.hidden = true; $('r3LayBtn').focus(); } });   // Escape closes Settings and puts you back on its button
+    $('r3LayBtn').addEventListener('click', () => { const m = $('r3LayMenu'); if (!m.hidden){ const x = $('r3SetX'); if (x) x.focus(); } });   // opening Settings moves the keyboard into it
     // graphics mode: Auto / Battery saver / High, kept on this device (applies the next time the view opens)
     const GFX = { auto: ['Auto', 'Graphics: automatic'], battery: ['Saver', 'Battery saver: fewer pixels, 30 fps'], high: ['High', 'High: full sharpness'] };
     const gfxNow = () => { try { return localStorage.getItem('sv_gfx') || 'auto'; } catch { return 'auto'; } };

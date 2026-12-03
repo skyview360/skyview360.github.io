@@ -1563,7 +1563,7 @@
           float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
           void main(){ vec2 q = vW * .35 - uWind * uT; float wisp = n(q) * .55 + n(q * 2.3 + 7.0) * .3 + n(q * 5.1 - 3.0) * .15;
             float edge = 1.0 - smoothstep(uR * .45, uR, distance(vW, uC) + (n(vW * .12 + 3.0) - .5) * uR * .5);   // ragged, not a neat circle
-            float dd = smoothstep(0.0, 1.0, vD); float look = mix(.3, 1.0, smoothstep(.04, .45, abs(normalize(cameraPosition - vP).y)));   // seen side-on it's a thin veil, not a floor
+            float dd = smoothstep(.05, 1.0, vD + (n(vW * 1.7 + uT * .02) - .5) * .5);   // ragged, wandering edge where it meets the slopes, not the terrain's straight lines float look = mix(.3, 1.0, smoothstep(.04, .45, abs(normalize(cameraPosition - vP).y)));   // seen side-on it's a thin veil, not a floor
             float a = dd * dd * mix(.2, 1.0, wisp) * edge * look * uOp; if (a < .004) discard; gl_FragColor = vec4(uCol, a); }` });
       const m = new THREE.Mesh(g2, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.visible = false; scene.add(m); return m; })();
     window.r3FogPreview = v => { fogGo = fogK = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; };   // for testing the look: r3FogPreview(1) in the console

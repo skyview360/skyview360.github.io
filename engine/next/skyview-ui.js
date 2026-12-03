@@ -249,9 +249,10 @@
     function tourBuilderHTML(){
       return `<div class="r3-tb"><h5>World Tour <small>${tourList.length}/${TOUR_MAX} · tap places below to add</small></h5>
         <div class="r3-tchips">${tourList.length ? tourList.map((p, i) => `<span data-tdel="${i}">${i + 1}. ${esc(p.name)} <i>✕</i></span>`).join('') : '<em>Search for places, or pick favourites and world capitals below</em>'}</div>
-        <div class="r3-tslots"><small>Saved tours</small>${tourSlots().map((t, i) => t
-          ? `<div class="r3-tslot"><button data-tload="${i}" title="Load this tour"><b>${i + 1}</b><span>${esc(t.list.map(p => p.name).join(' → '))}</span><em>${t.list.length}</em></button>${tourList.length ? `<button class="sv" data-tsave="${i}" title="Save the current list over this slot">Save here</button>` : ''}<button class="x" data-tsdel="${i}" aria-label="Delete saved tour ${i + 1}">✕</button></div>`
-          : `<div class="r3-tslot empty"><button data-tsave="${i}" ${tourList.length ? '' : 'disabled'}><b>${i + 1}</b><span>${tourList.length ? 'Save this tour here' : 'Empty slot'}</span></button></div>`).join('')}</div>
+        ${(() => { const sl = tourSlots(), free = sl.findIndex(t => !t), rows = sl.map((t, i) => t
+          ? `<div class="r3-tslot"><button data-tload="${i}" title="Load this tour"><b>${i + 1}</b><span>${esc(t.list.map(p => p.name).join(' → '))}</span><em>${t.list.length}</em></button>${tourList.length ? `<button class="sv" data-tsave="${i}" title="Save the current list over this slot">Save here</button>` : ''}<button class="x" data-tsdel="${i}" aria-label="Delete saved tour ${i + 1}">✕</button></div>` : '').join('')
+            + (tourList.length && free >= 0 ? `<div class="r3-tslot empty"><button data-tsave="${free}"><b>+</b><span>Save this tour (slot ${free + 1} of 3)</span></button></div>` : '');
+          return rows ? `<div class="r3-tslots"><small>Saved tours</small>${rows}</div>` : ''; })()}
         <div class="r3-tgo"><button data-tcancel>Close</button>${tourList.length ? '<button data-tclear>Clear</button>' : ''}<button class="go" data-tgo ${tourList.length ? '' : 'disabled'}>Start tour</button></div></div>`;
     }
     const T_ICON = { pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',

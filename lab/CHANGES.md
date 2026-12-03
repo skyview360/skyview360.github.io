@@ -48,3 +48,4 @@
 - Close-up photos over open sea: Esri "no imagery" placeholder tiles are skipped (they showed as white discs in a line).
 - Close-up photos load quietly (no message in the middle of the view).
 - Satellite names, craft shapes, slow-down and swish reach further, so they actually show on ordinary flights.
+- Search panel: solid background and taller on phones; tour builder only lists saved tours plus one Save row.

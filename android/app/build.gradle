@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Version comes from CI (run number) so every build installs over the last one.
+def buildNo = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'io.github.skyview360.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.skyview360.app'
+        minSdk 23
+        targetSdk 34
+        versionCode buildNo
+        versionName "1.0.${buildNo}"
+    }
+
+    signingConfigs {
+        // A stable key lets each new APK install over the old one. If the repo secret
+        // SKYVIEW_KEYSTORE_B64 is set, CI decodes it to release.jks and signs with it;
+        // otherwise the build falls back to the debug key.
+        release {
+            def ks = file('release.jks')
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('SKYVIEW_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SKYVIEW_KEY_ALIAS') ?: 'skyview360'
+                keyPassword System.getenv('SKYVIEW_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig file('release.jks').exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

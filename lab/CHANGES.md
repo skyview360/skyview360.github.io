@@ -61,3 +61,4 @@
 - Fixed: your rotation speed (Slow/Normal/Fast) was forgotten on every reload. Warm low-sun light on the land at dawn and dusk (was switched off by a stray comment).
 - Sounds: a Volume control (Quiet / Normal / Loud). Checks now catch code swallowed by a comment.
 - Share a saved World Tour as a link; opening it puts the tour in the builder.
+- Saved pins show across the whole wide map in the Radar view. Account sync reads once instead of twice.

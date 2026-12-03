@@ -188,11 +188,11 @@ async function pull(){
   mergeFavs(r.wx_saved, r.wx_saved_del);
   SV_SET.forEach(k => { if (r[k] !== undefined && store.get(k, undefined) === undefined) store.set(k, r[k]); });   // settings: this device's own choice wins; a new device takes the account's
   const rr = r.wx_r3_recent || [], lr = store.get('wx_r3_recent', []) || []; store.set('wx_r3_recent', [...lr, ...rr.filter(p => !lr.some(q => sameP(p, q)))].slice(0, 12));
-  await push();
+  await push(r);
 }
-async function push(){
+async function push(have){   // have: the account's data if it was only just read (pull), so it isn't fetched twice
   if (!sb || !user) return;
-  const { data, error } = await sb.from('weather_profiles').select('data').eq('user_id', user.id).maybeSingle(); if (error) throw error;
+  let data = have ? { data: have } : null; if (!have){ const q = await sb.from('weather_profiles').select('data').eq('user_id', user.id).maybeSingle(); if (q.error) throw q.error; data = q.data; }
   const r0 = (data && data.data) || {}, tomb = mergeFavs(r0.wx_saved, r0.wx_saved_del);   // fold in anything another device saved since, so it isn't overwritten
   // saved World Tours: each of the 3 slots keeps whichever device changed it last (an emptied slot counts as a change)
   const ls0 = store.get('wx_tour_slots', null) || [], rs0 = r0.wx_tour_slots || [], slots = [0, 1, 2].map(i => { const a = ls0[i], b = rs0[i]; return a && b ? ((b.t || 0) > (a.t || 0) ? b : a) : a || b || null; });

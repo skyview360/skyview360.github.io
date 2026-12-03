@@ -1272,8 +1272,9 @@
       const need = favPins.filter(p => !p.isTown && p.hi == null); if (!need.length) return;
       omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${need.map(p => p.f.lat.toFixed(3)).join(',')}&longitude=${need.map(p => p.f.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, 2 * 3600e3)
         .then(j => { if (!st) return; if (!Array.isArray(j)) j = [j]; j.forEach((d, k) => { const p = need[k]; if (p && d.daily && favPins.includes(p)){ p.hi = d.daily.temperature_2m_max[0]; p.lo = d.daily.temperature_2m_min[0]; paintFavPin(p); } }); }).catch(() => {}); }
-    function favPinAt(x, y){ const r = el.getBoundingClientRect(); let best = null, bd = 28;
-      for (const p of favPins){ const v = p.sp.position.clone().project(cam); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width - (x - r.left), (1 - v.y) / 2 * r.height - (y - r.top) + 14); if (d < bd){ bd = d; best = p; } } return best; }
+    function favPinAt(x, y){ if (!favPins.length) return null; const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
+      const hit = ray.intersectObjects(favPins.map(p => p.sp))[0]; if (hit) return favPins.find(p => p.sp === hit.object) || null;   // the pin (or its name tag) under your finger
+      let best = null, bd = 26; for (const p of favPins){ const v = p.sp.position.clone().project(cam); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width - (x - r.left), (1 - v.y) / 2 * r.height - (y - r.top) - 12); if (d < bd){ bd = d; best = p; } } return best; }
     function tapAt(x, y){
       { const pl = planeAt(x, y); if (pl){ planeCard(pl); return true; } }   // a plane under your finger: its details
       { const fp = favPinAt(x, y); if (fp){ hidePop();   // one of your saved places: go there; tap it again once you're there for its weather card

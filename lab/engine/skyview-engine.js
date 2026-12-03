@@ -2052,10 +2052,12 @@
     inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); fin(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); fin(false); } });
     inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => fin(true)); }
   // share a place: a link that opens SkyView360 right there (the phone's share sheet, or the link copied)
-  function svShare(p){ const nm = String(p.name || 'A place').slice(0, 60), url = `https://skyview360.github.io/?lat=${(+p.lat).toFixed(5)}&lon=${(+p.lon).toFixed(5)}&name=${encodeURIComponent(nm)}${p.pin ? '&pin=1' : ''}`, title = `${nm} in SkyView360`;
-    const say = t => { const n2 = document.getElementById('r3Note'); if (!n2) return; n2.textContent = t; n2.style.display = ''; clearTimeout(svShare.t); svShare.t = setTimeout(() => { n2.style.display = 'none'; }, 2600); };
+  function svShareUrl(url, title){
+    const say = t => { const n2 = document.getElementById('r3Note'); if (!n2) return; n2.textContent = t; n2.style.display = ''; clearTimeout(svShareUrl.t); svShareUrl.t = setTimeout(() => { n2.style.display = 'none'; }, 2600); };
     const copy = () => { try { navigator.clipboard.writeText(url).then(() => say('Link copied. Paste it to share'), () => say(url)); } catch { say(url); } };
     if (navigator.share) navigator.share({ title, text: title, url }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy(); }
+  function svShare(p){ const nm = String(p.name || 'A place').slice(0, 60); svShareUrl(`https://skyview360.github.io/?lat=${(+p.lat).toFixed(5)}&lon=${(+p.lon).toFixed(5)}&name=${encodeURIComponent(nm)}${p.pin ? '&pin=1' : ''}`, `${nm} in SkyView360`); }
+  window.r3ShareUrl = svShareUrl;
   window.r3Share = svShare; window.r3ShowPin = p => { if (!st || !st.showPin) return false; st.showPin(p); return true; };   // a shared pin link: show the pin and its card
   function rideModel(k){
     const g = new THREE.Group(), U = { blink: [], strobe: [], flames: [], chase: [], beam: null, ring: null, env: null, under: null, eng: [] };

@@ -182,8 +182,9 @@
       { const fs = e.target.closest('[data-fsort]'); if (fs){ e.stopPropagation(); store.set('wx_r3_favsort', fs.dataset.fsort); r3Draw(); return; } }
       if (e.target.closest('[data-here]')){ e.stopPropagation(); r3Here(e.target.closest('[data-here]')); return; }
       if (e.target.closest('[data-tour]')){ e.stopPropagation(); tourBuild = true; r3Edit = false; r3Draw(); return; }
-      const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear],[data-tsave],[data-tload],[data-tsdel]');
+      const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear],[data-tsave],[data-tload],[data-tsdel],[data-tshare]');
       if (tb){ e.stopPropagation();
+        if (tb.dataset.tshare != null){ const t = tourSlots()[+tb.dataset.tshare]; if (t && window.r3ShareUrl) window.r3ShareUrl(tourLink(t.list), `A SkyView360 world tour: ${t.list.map(p => p.name).join(' → ')}`.slice(0, 140)); return; }
         { const raw = store.get('wx_tour_slots', null), sl = [0, 1, 2].map(i => (Array.isArray(raw) && raw[i]) || null); let n = null;
           if (tb.dataset.tsave != null && tourList.length){ n = +tb.dataset.tsave; sl[n] = { list: tourList.slice(), t: Date.now() }; }
           else if (tb.dataset.tload != null && sl[+tb.dataset.tload] && sl[+tb.dataset.tload].list.length){ tourList = sl[+tb.dataset.tload].list.slice(); }
@@ -251,7 +252,7 @@
       return `<div class="r3-tb"><h5>World Tour <small>${tourList.length}/${TOUR_MAX} · tap places below to add</small></h5>
         <div class="r3-tchips">${tourList.length ? tourList.map((p, i) => `<span data-tdel="${i}">${i + 1}. ${esc(p.name)} <i>✕</i></span>`).join('') : '<em>Search for places, or pick favourites and world capitals below</em>'}</div>
         ${(() => { const sl = tourSlots(), free = sl.findIndex(t => !t), rows = sl.map((t, i) => t
-          ? `<div class="r3-tslot"><button data-tload="${i}" title="Load this tour"><b>${i + 1}</b><span>${esc(t.list.map(p => p.name).join(' → '))}</span><em>${t.list.length}</em></button>${tourList.length ? `<button class="sv" data-tsave="${i}" title="Save the current list over this slot">Save here</button>` : ''}<button class="x" data-tsdel="${i}" aria-label="Delete saved tour ${i + 1}">✕</button></div>` : '').join('')
+          ? `<div class="r3-tslot"><button data-tload="${i}" title="Load this tour"><b>${i + 1}</b><span>${esc(t.list.map(p => p.name).join(' → '))}</span><em>${t.list.length}</em></button>${tourList.length ? `<button class="sv" data-tsave="${i}" title="Save the current list over this slot">Save here</button>` : ''}<button class="x" data-tshare="${i}" aria-label="Share saved tour ${i + 1}" title="Share this tour">${SHARE}</button><button class="x" data-tsdel="${i}" aria-label="Delete saved tour ${i + 1}">✕</button></div>` : '').join('')
             + (tourList.length && free >= 0 ? `<div class="r3-tslot empty"><button data-tsave="${free}"><b>+</b><span>Save this tour (slot ${free + 1} of 3)</span></button></div>` : '');
           return rows ? `<div class="r3-tslots"><small>Saved tours</small>${rows}</div>` : ''; })()}
         <div class="r3-tgo"><button data-tcancel>Close</button>${tourList.length ? '<button data-tclear>Clear</button>' : ''}<button class="go" data-tgo ${tourList.length ? '' : 'disabled'}>Start tour</button></div></div>`;
@@ -271,6 +272,10 @@
     $('r3Tour').onclick = e => { const b = e.target.closest('[data-t]'); if (!b || !tour) return; e.stopPropagation(); const a = b.dataset.t;
       if (a === 'stop') return tourEnd(); if (a === 'next'){ tour.paused = false; return tourGo(tour.i + 1); }
       tour.paused = a === 'pause'; if (!tour.paused && !tour.flying) tour.left = Math.max(tour.left, 6); tourBar(); };
+    // a tour as a link: ?tour=lat,lon,name;lat,lon,name… Opening it puts the tour in the builder, ready to start or save
+    const tourLink = list => 'https://skyview360.github.io/?tour=' + list.slice(0, TOUR_MAX).map(p => [(+p.lat).toFixed(4), (+p.lon).toFixed(4), encodeURIComponent(String(p.name).slice(0, 40))].join(',')).join(';');
+    window.r3TourLoad = list => { if (!Array.isArray(list) || !list.length) return false; tourEnd(); tourList = list.slice(0, TOUR_MAX).map(p => ({ name: String(p.name).slice(0, 40), sub: p.sub || '', lat: +p.lat, lon: +p.lon })); store.set('wx_tour', tourList);
+      tourBuild = true; r3Edit = false; const box = $('r3Find'); box.style.display = ''; box.scrollTop = 0; r3Draw(); return true; };
     function tourStart(){ if (!tourList.length) return; tourEnd(); tour = { list: tourList.slice(0, TOUR_MAX), i: 0, paused: false, flying: false, left: 0, n: 0 }; tourGo(0); tourTick(); }
     function tourEnd(){ if (!tour) return; clearInterval(tour.tick); tour = null; tourBar(); }
     async function tourGo(i){

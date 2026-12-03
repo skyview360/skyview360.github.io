@@ -2,7 +2,8 @@
 // and every element the engine looks up exists in the SkyView markup (so the engine and its UI never drift apart).
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 const fail = m => { console.error('✗ ' + m); process.exitCode = 1; };
-const parse = (name, code) => { try { new Function(code.replace(/\bimport\(/g, 'imp(')); } catch (e) { fail(`${name}: ${e.message}`); } };
+import { Script } from 'node:vm';
+const parse = (name, code) => { try { new Script(code.replace(/\bimport\(/g, 'imp('), { filename: name }); } catch (e) { fail(`${name}: ${e.message}`); } };   // parsed as a real script (a stray top-level `return` fails here, as it would in the browser)
 const dirs = ['engine/next', ...readdirSync('engine').filter(d => /^\d+\.\d+\.\d+$/.test(d)).map(d => 'engine/' + d)];
 for (const d of dirs){
   for (const f of ['skyview-engine.js', 'skyview-ui.js', 'skyview.css']) if (!existsSync(`${d}/${f}`)) fail(`${d}/${f} missing`);

@@ -397,7 +397,7 @@
       .sv-tv .icon-btn,.sv-tv .r3-laym,.sv-tv .r3-ridem,.sv-tv .r3-find,.sv-tv .r3-tour{background-color:rgba(10,16,38,.92)!important}
       .sv-tv :focus{outline:3px solid #5CC8FF!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(92,200,255,.25)!important}
       .sv-tv #r3View canvas:focus{outline:none!important;box-shadow:none!important}
-      #svTvHint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;background:rgba(7,12,34,.9);
+      #svTvHint{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;background:rgba(7,12,34,.9);
         color:#fff;font:600 15px/1.3 system-ui,sans-serif;letter-spacing:.2px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s!important}
       #svTvHint.show{opacity:1} #svTvHint b{color:#5CC8FF;font-weight:800}`;
     document.head.appendChild(css);

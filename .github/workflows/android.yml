@@ -2,6 +2,7 @@ name: Android app
 # Builds the SkyView360 Android / Android TV app (android/) and publishes the APK to the "android" release:
 # https://github.com/skyview360/skyview360.github.io/releases/download/android/SkyView360.apk
 # The app loads the live site, so SkyView changes reach it without a rebuild. Rebuild only when android/ changes.
+# build.log is published next to the APK on every run (pass or fail) so the build can be checked without signing in.
 on:
   push:
     branches: [main]
@@ -12,36 +13,35 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_NUMBER: ${{ github.run_number }}
+      KS: ${{ secrets.SKYVIEW_KEYSTORE_B64 }}
+      SKYVIEW_KEYSTORE_PASSWORD: ${{ secrets.SKYVIEW_KEYSTORE_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
-      - name: Signing key (optional repo secret SKYVIEW_KEYSTORE_B64)
-        env: { KS: '${{ secrets.SKYVIEW_KEYSTORE_B64 }}' }
-        run: if [ -n "$KS" ]; then echo "$KS" | base64 -d > android/app/release.jks; fi
       - name: Build APK
-        working-directory: android
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
-          SKYVIEW_KEYSTORE_PASSWORD: ${{ secrets.SKYVIEW_KEYSTORE_PASSWORD }}
         run: |
-          set -o pipefail
-          chmod +x gradlew && ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee ../build.log
+          exec > >(tee build.log) 2>&1
+          set -x
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > android/app/release.jks; fi
+          cd android
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../SkyView360.apk
-      - name: Publish build log (also on failure)
+      - name: Publish
         if: always()
-        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
         run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "SkyView360 Android app" --notes "Android phone + Android TV / Google TV app." --latest
           touch build.log
-          { echo "== env"; java -version 2>&1; echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" 2>&1;  } >> build.log
-          gh release view android >/dev/null 2>&1 || gh release create android --title "SkyView360 Android app" --notes "Building..." --latest
           gh release upload android build.log --clobber
-      - uses: actions/upload-artifact@v5
-        with: { name: SkyView360-apk, path: SkyView360.apk }
-      - name: Publish to the "android" release
-        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
-        run: |
-          gh release view android >/dev/null 2>&1 || gh release create android --title "SkyView360 Android app" --notes "Android phone + Android TV / Google TV app. Download SkyView360.apk and install it." --latest
-          gh release upload android SkyView360.apk --clobber
-          gh release edit android --notes "Android phone + Android TV / Google TV app (build ${{ github.run_number }}). Download SkyView360.apk and install it."
+          if [ -f SkyView360.apk ]; then
+            gh release upload android SkyView360.apk --clobber
+            gh release edit android --notes "Android phone + Android TV / Google TV app (build $BUILD_NUMBER). Download SkyView360.apk and install it."
+          fi

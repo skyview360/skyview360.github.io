@@ -60,7 +60,7 @@
   <div class="r3-bot">
     <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
     <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
-    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts" role="group" aria-label="View height"><button data-h="low" aria-pressed="false">Low</button><button data-h="mid" class="on" aria-pressed="true">Medium</button><button data-h="high" aria-pressed="false">High</button><button data-h="max" aria-pressed="false">Max</button></div></div>
+    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts" role="group" aria-label="View height"><button data-h="low" aria-pressed="false">Low</button><button data-h="mid" class="on" aria-pressed="true">Medium</button><button data-h="high" aria-pressed="false">High</button><button data-h="max" aria-pressed="false">Max</button><button data-h="radar" aria-pressed="false">Radar</button></div></div>
   </div>
 </div>`;
   function mount(host){

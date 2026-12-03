@@ -1270,8 +1270,9 @@
     // ---- saved favourites (towns, coordinates and pins) shown as pins on the map; tap one for its card ----
     const favPins = []; let favSig = '', favT = 0;
     function paintFavPin(p){ const nm = String(p.f.name).slice(0, 40), c2 = p.c2 || (p.c2 = document.createElement('canvas')), x2 = c2.getContext('2d'), F1 = '700 26px -apple-system,system-ui,sans-serif';
-      const tt = p.hi != null ? [`${Math.round(p.hi)}°`, `${Math.round(p.lo)}°`] : null; x2.font = F1; const w1 = p.isTown ? 0 : Math.ceil(x2.measureText(nm).width), wt = tt && !p.isTown ? Math.ceil(x2.measureText(tt[0] + ' ' + tt[1]).width) + 12 : 0;
-      const tw = p.isTown ? 0 : w1 + wt + 28; c2.width = 44 + (tw ? tw + 6 : 0); c2.height = 64; x2.clearRect(0, 0, c2.width, 64);
+      const tt = p.hi != null ? [`${Math.round(p.hi)}°`, `${Math.round(p.lo)}°`] : null; x2.font = F1; const fullW = 44 + Math.ceil(x2.measureText(nm).width) + (tt ? Math.ceil(x2.measureText(tt[0] + ' ' + tt[1]).width) + 12 : 0) + 34; p.fullW = fullW; const bare = p.isTown || p.crowd;
+      const w1 = bare ? 0 : Math.ceil(x2.measureText(nm).width), wt = tt && !bare ? Math.ceil(x2.measureText(tt[0] + ' ' + tt[1]).width) + 12 : 0;
+      const tw = bare ? 0 : w1 + wt + 28; c2.width = 44 + (tw ? tw + 6 : 0); c2.height = 64; x2.clearRect(0, 0, c2.width, 64);
       x2.fillStyle = '#FFC83D'; x2.strokeStyle = '#fff'; x2.lineWidth = 4; x2.beginPath(); x2.moveTo(22, 62); x2.bezierCurveTo(19, 46, 4, 36, 4, 22); x2.arc(22, 22, 18, Math.PI, 0); x2.bezierCurveTo(40, 36, 25, 46, 22, 62); x2.closePath(); x2.fill(); x2.stroke();
       x2.fillStyle = '#7A4B00'; x2.font = '700 20px -apple-system,system-ui,sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('★', 22, 22);
       if (tw){ x2.textAlign = 'left'; x2.fillStyle = 'rgba(10,16,28,.78)'; x2.beginPath(); x2.roundRect(48, 4, tw, 38, 19); x2.fill(); x2.font = F1; x2.fillStyle = '#fff'; x2.fillText(nm, 62, 24);
@@ -1280,8 +1281,14 @@
       else { p.sp.material.map.dispose(); p.sp.material.map = new THREE.CanvasTexture(c2); p.sp.material.map.colorSpace = THREE.SRGBColorSpace; p.sp.material.needsUpdate = true; }
       const hgt = .042; p.sp.scale.set(hgt * c2.width / 64, hgt, 1); p.sp.center.set(22 / c2.width, 0); p.sp.position.set(p.x, hMesh(p.x, p.z) + .002, p.z); }
     function syncFavPins(dt){ { const on = !(window.r3Layers && window.r3Layers.pins === false); favPins.forEach(p => { p.sp.visible = on; }); }   // Settings › Pins
-      if ((favT -= dt) > 0) return; favT = 1.5;
+      if ((favT -= dt) > 0) return; favT = .6;
       favPins.forEach(p => { const t = labels.some(l => !l.gone && Math.hypot(l.x - p.x, l.z - p.z) < .25) || Math.hypot(fc.x - p.x, fc.z - p.z) < .1; if (t !== p.isTown){ p.isTown = t; paintFavPin(p); if (!t && p.hi == null) favSig = ''; } });   // a town tag (or the spot you're centred on) already names it: just the pin, no second tag
+      // name tags that would sit on top of a town label or a nearer pin's tag step aside: the pin stays, its tag hides until there's room
+      { const Wp = el.clientWidth, Hp = el.clientHeight, kpx = Hp * 1.07, hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], kept = [];
+        labels.forEach(l => { if (!l.sp.visible || l.sp.material.opacity < .3) return; const v = l.sp.position.clone().project(cam); if (v.z > 1) return; const x = (v.x + 1) / 2 * Wp, y = (1 - v.y) / 2 * Hp, w0 = l.sp.scale.x * kpx, h0 = l.sp.scale.y * kpx, cx = l.sp.center.x, cy = l.sp.center.y; kept.push([x - cx * w0, y - (1 - cy) * h0, x + (1 - cx) * w0, y + cy * h0]); });
+        favPins.filter(p => !p.isTown).map(p => [p.sp.position.distanceTo(cam.position), p]).sort((a, b) => a[0] - b[0]).forEach(([, p]) => { const v = p.sp.position.clone().project(cam); if (v.z > 1) return;
+          const x = (v.x + 1) / 2 * Wp, y = (1 - v.y) / 2 * Hp, h0 = .042 * kpx, bx = [x - 22 / 64 * h0, y - h0, x + ((p.fullW || 200) - 22) / 64 * h0, y - h0 * .3], crowd = kept.some(q => hit(bx, q)); if (!crowd) kept.push(bx);
+          if (crowd !== !!p.crowd){ p.crowd = crowd; paintFavPin(p); } }); }
       const L = window.r3Favs ? window.r3Favs() : [], sig = JSON.stringify(L.map(f => [f.name, f.lat, f.lon])); if (sig === favSig) return; favSig = sig;
       const was = new Map(favPins.map(p => [p.f.lat.toFixed(4) + ',' + p.f.lon.toFixed(4), p]));
       favPins.forEach(p => { scene.remove(p.sp); p.sp.material.map.dispose(); p.sp.material.dispose(); }); favPins.length = 0;
@@ -1348,7 +1355,7 @@
       if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
       if (townInfo.kb){ townInfo.kb = false; c.focus({ preventScroll: true }); }
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
-      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><button class="r3-share" data-a="share" aria-label="Share this place" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>${l.pin && !isF() ? '<p class="r3-pin-tip">Tap ☆ to save this spot and name it</p>' : ''}`;
+      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><button class="r3-share" data-a="share" aria-label="Share this place" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>${l.pin && !isF() ? '<p class="r3-pin-tip">' + (l.sub ? esc(l.sub) + '. ' : '') + 'Tap ☆ to save this spot and name it</p>' : ''}`;
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
         c.innerHTML = head + '<div class="r3-info-load">Getting the weather…</div>';
         try {
@@ -1400,6 +1407,8 @@
         const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; pinMk = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false })); pinMk.center.set(.5, 0); pinMk.scale.set(.035, .0525, 1); pinMk.renderOrder = 8; scene.add(pinMk); }
       pinMk.position.set(px, hMesh(px, pz) + .002, pz); pinMk.visible = true; try { navigator.vibrate && navigator.vibrate(15); } catch {}
       const l = { name: 'Pinned spot', sub: '', lat: latOf(pz), lon: lonOf(px), x: px, z: pz, pin: true }; townInfo(l);
+      if (window.r3PlaceName) Promise.resolve(window.r3PlaceName(l.lat, l.lon)).then(nm => { if (!nm || !nm.name) return; l.sub = 'Near ' + nm.name + (nm.sub ? ', ' + nm.sub : '');   // where that is, in words: shown on the card and kept with the saved pin
+        const c = document.getElementById('r3Info'), tip = c && !c.hidden && c._l === l && c.querySelector('.r3-pin-tip'); if (tip) tip.textContent = l.sub + '. Tap ☆ to save this spot and name it'; }).catch(() => {});
     }
     // desktop: right-click drops a pin too (and never the browser's Save Image menu, which a long press also brought up)
     el.addEventListener('contextmenu', ev => { ev.preventDefault(); if (ev.pointerType === 'touch' || ev.pointerType === 'pen') return; clearTimeout(pinHold); downAt = null; pinAt(ev.clientX, ev.clientY); });

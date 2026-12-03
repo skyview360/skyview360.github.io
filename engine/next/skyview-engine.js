@@ -2222,7 +2222,7 @@
       for (let k = 0; k < 3; k++){ const nc = document.createElement('canvas'); nc.width = 640; nc.height = 92; const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace; texs.push(nt);
         const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: nt, transparent: true, depthTest: false, sizeAttenuation: false, opacity: 0 })); tg.center.set(-.04, .5); tg.renderOrder = 7; tg.visible = false; tg.userData = { nc, nt, key: '' }; grp.add(tg); tags.push(tg); }
       tick(0, true); });
-    const craft = [], tags = [], geo = new Map(); let slowK = 1;
+    const craft = [], tags = [], geo = new Map(), slowed = new Set(); let slowK = 1, slowUntil = -1e9;
     const satsOn = () => !(window.r3Layers && window.r3Layers.sats === false);   // Settings › Satellites
     let dbg = null; window.r3SatDbg = () => ({ n: list.length, dbg, craft: craft.filter(m => m.visible).length, tags: tags.filter(t => t.visible).map(t => t.userData.key), slow: +slowK.toFixed(2) });   // for testing
     const nice = n => SAT_TAGS[n] || n.replace(/\s+/g, ' ').replace(/\b([A-Z])([A-Z]+)\b/g, (m0, a, b) => m0.length > 3 ? a + b.toLowerCase() : m0);
@@ -2248,7 +2248,8 @@
           const sub = g3 ? `${Math.round(g3[2]).toLocaleString('en-AU')} km up · ${fmtLL(g3[0], g3[1])}` : '', key = sat.name + '|' + sub; if (tg.userData.key !== key){ tg.userData.key = key; paintTag(tg, nice(sat.name), sub); }
           tg.position.set(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]); tg.material.opacity = Math.max(0, Math.min(1, (60 - q[0]) / 12)); tg.visible = true; });
         dbg = { near: near.length, d0: near[0] ? +near[0][0].toFixed(1) : null, inView: shown.length };
-        const best = near[0]; slowK = shown.length && shown[0][0] < 14 ? .35 : 1;   // one in view and close: ease off so its name can be read
+        const best = near[0]; if (shown.length && shown[0][0] < 14 && !slowed.has(shown[0][1]) && performance.now() > slowUntil + 2500){ slowed.add(shown[0][1]); slowUntil = performance.now() + 1800; }   // ease off for a couple of seconds, once per satellite, never for the whole flight
+        slowK = performance.now() < slowUntil ? .35 : 1;   // one in view and close: ease off so its name can be read
         if (best && best[0] < 3.5) amb.pass(.35 + (1 - best[0] / 3.5) * .65); } }   // passing close to a satellite: a swish
     return { tick, get slow(){ return slowK; } };
   }

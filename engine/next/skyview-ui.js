@@ -90,13 +90,21 @@
     const r3Fav = p => H.favs().findIndex(q => same(q, p));
     // favourite a town straight from its weather card
     window.r3IsFav = p => r3Fav(p) >= 0;
+    window.r3FavRename = (p, name) => { const f = H.favs()[r3Fav(p)]; if (!f || !name || name === f.name) return; if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, `${Math.abs(f.lat).toFixed(4)}° ${f.lat < 0 ? 'S' : 'N'}, ${Math.abs(f.lon).toFixed(4)}° ${f.lon < 0 ? 'W' : 'E'}`].filter(Boolean).join(' · '); f.name = name; H.favsChanged(); };
     window.r3FavToggle = p => { const i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); H.favsChanged(); return i < 0; };
     const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;
     const BIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>`;
+    // rename a favourite in place: its row's name becomes a text box (Enter saves, Esc keeps the old name)
+    function favRename(row, i){ const f = H.favs()[i], b = row && row.querySelector('.r3-n b'); if (!f || !b) return;
+      const inp = document.createElement('input'); inp.className = 'r3-ren'; inp.value = f.name; inp.maxLength = 60; inp.placeholder = 'Name this place'; inp.setAttribute('aria-label', 'Favourite name'); b.replaceWith(inp);
+      const tip = document.createElement('small'); tip.className = 'r3-ren-tip'; tip.textContent = 'Name it, then press Enter'; inp.after(tip); inp.focus(); inp.select();
+      let done = false; const save = keep => { if (done) return; done = true; const v = inp.value.trim(); if (keep && v && v !== f.name){ if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, llTxt(f.lat, f.lon)].filter(Boolean).join(' · '); f.name = v; H.favsChanged(); } r3Draw(); };
+      inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); save(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); save(false); } });
+      inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => save(true)); }
     function r3Rows(list, tag){ return list.map((p, i) => { if (p.i != null) i = p.i; const fav = r3Fav(p) >= 0;
       const act = tag === 'f' && r3Edit ? `<span class="r3-a"><i data-ren="${i}" aria-label="Rename" title="Rename">✎</i><i data-up="${i}" class="${i ? '' : 'off'}">↑</i><i data-del="f${i}" class="del">${BIN}</i></span>`
         : tag === 'c' && r3Edit ? `<span class="r3-a"><i data-del="c${i}" class="del">${BIN}</i></span>`
-        : `<span class="r3-a"><i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
+        : `<span class="r3-a">${tag === 'f' && !tourBuild ? `<i data-ren="${i}" class="ren" aria-label="Rename" title="Rename">✎</i>` : ''}<i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
       const tn = tourBuild ? tourList.findIndex(q => same(q, p)) : -1;
       return `<div class="r3-row" data-k="${tag}${i}">${tourBuild ? `<span class="r3-num ${tn < 0 ? 'off' : ''}">${tn < 0 ? '' : tn + 1}</span>` : ''}<span class="r3-n"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span>${act}</div>`; }).join(''); }
     // the search list is drawn from plain markup: make every tappable bit reachable and announced for keyboards and screen readers
@@ -184,15 +192,12 @@
         if (i >= 0) tourList.splice(i, 1); else if (tourList.length < TOUR_MAX) tourList.push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon });
         else { const n = $('r3Note'); n.textContent = `The tour holds ${TOUR_MAX} places`; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 2000); }
         store.set('wx_tour', tourList); r3Draw(); return; }
-      { const rn = e.target.closest('[data-ren]'); if (rn){ e.stopPropagation(); const i = +rn.dataset.ren, f = H.favs()[i], row = rn.closest('.r3-row'), b = row && row.querySelector('.r3-n b'); if (!f || !b) return;   // rename a favourite (handy for saved coordinates)
-          const inp = document.createElement('input'); inp.className = 'r3-ren'; inp.value = f.name; inp.maxLength = 60; inp.setAttribute('aria-label', 'Favourite name'); b.replaceWith(inp); inp.focus(); inp.select();
-          let done = false; const save = keep => { if (done) return; done = true; const v = inp.value.trim(); if (keep && v && v !== f.name){ if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, llTxt(f.lat, f.lon)].filter(Boolean).join(' · '); f.name = v; H.favsChanged(); } r3Draw(); };
-          inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); save(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); save(false); } });
-          inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => save(true)); return; } }
+      { const rn = e.target.closest('[data-ren]'); if (rn){ e.stopPropagation(); favRename(rn.closest('.r3-row'), +rn.dataset.ren); return; } }
       const t = e.target.closest('[data-edit],[data-star],[data-del],[data-up]');
       if (t){ e.stopPropagation();
         if (t.dataset.edit !== undefined) r3Edit = !r3Edit;
-        else if (t.dataset.star){ const p = r3Pick(t.dataset.star), i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); }
+        else if (t.dataset.star){ const k = t.dataset.star, p = r3Pick(k), i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else { H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); const fi = H.favs().length - 1;
+            H.favsChanged(); r3Draw(); const row = $('r3List').querySelector(`.r3-row[data-k="${k[0] === 'f' ? 'f' + fi : k}"]`); favRename(row, fi); return; } }   // just starred: offer to name it right there
         else if (t.dataset.del){ const k = t.dataset.del; if (k[0] === 'f') H.favs().splice(+k.slice(1), 1); else { r3Recent.splice(+k.slice(1), 1); store.set('wx_r3_recent', r3Recent); } }
         else if (t.dataset.up){ const i = +t.dataset.up; if (i > 0){ const s = H.favs(); [s[i - 1], s[i]] = [s[i], s[i - 1]]; } }
         H.favsChanged(); r3Draw(); return; }

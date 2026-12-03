@@ -1178,7 +1178,7 @@
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', ev => { const a = ev.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') c.hidden = true;
           if (a.dataset.a === 'copy' && c._l){ const t = `${c._l.lat.toFixed(5)}, ${c._l.lon.toFixed(5)}`; try { navigator.clipboard.writeText(t).then(() => { const o = a.textContent; a.textContent = 'Copied ' + t; setTimeout(() => { a.textContent = o; }, 1600); }, () => {}); } catch {} }
-          if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); }
+          if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); if (on) cardNameIt(c); }
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       if (!again){ clearSel(); selP = o; selDraw(); planeRoute(o); }
       c._l = null; c._plane = o; c.hidden = false; const ft = Math.round(o.alt / 100) * 100, m = Math.round(o.alt * .3048 / 10) * 10;
@@ -1293,7 +1293,7 @@
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') hideInfo();
           if (a.dataset.a === 'copy' && c._l){ const t = `${c._l.lat.toFixed(5)}, ${c._l.lon.toFixed(5)}`; try { navigator.clipboard.writeText(t).then(() => { const o = a.textContent; a.textContent = 'Copied ' + t; setTimeout(() => { a.textContent = o; }, 1600); }, () => {}); } catch {} }
-          if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); }   // the star works whichever card opened first
+          if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); if (on) cardNameIt(c); }   // the star works whichever card opened first
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       c._l = l; c._plane = null; c.hidden = false; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', `Weather for ${l.name}`); c.tabIndex = -1;
       if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
@@ -1970,6 +1970,13 @@
   })();
   window.r3Amb = amb;   // for testing: r3Amb.A shows the mix
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { const pg = document.getElementById('r3Page'); if (pg && pg.classList.contains('open')) amb.unlock(); }, true));
+  // just saved from a town card: its title becomes a box to name the favourite (Enter saves, Esc keeps the name)
+  function cardNameIt(c){ const h = c.querySelector('h4'), l = c._l; if (!h || !l || !window.r3FavRename) return;
+    const inp = document.createElement('input'); inp.className = 'r3-ren r3-ren-card'; inp.value = l.name; inp.maxLength = 60; inp.setAttribute('aria-label', 'Name this favourite'); h.replaceWith(inp);
+    const tip = document.createElement('small'); tip.className = 'r3-ren-tip'; tip.textContent = 'Saved to favourites. Name it, then press Enter'; inp.after(tip); inp.focus(); inp.select();
+    let done = false; const fin = keep => { if (done) return; done = true; const v = inp.value.trim(); if (keep && v) window.r3FavRename(l, v); const h2 = document.createElement('h4'); h2.textContent = keep && v ? v : l.name; tip.remove(); inp.replaceWith(h2); };
+    inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); fin(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); fin(false); } });
+    inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => fin(true)); }
   function rideModel(k){
     const g = new THREE.Group(), U = { blink: [], strobe: [], flames: [], chase: [], beam: null, ring: null, env: null, under: null, eng: [] };
     const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .1, ...o }), B = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });

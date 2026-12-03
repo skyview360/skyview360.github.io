@@ -37,3 +37,4 @@
 - Town card shows coordinates (tap to copy). Favourites can be renamed in Edit.
 - Sharper close-ups load for the ground just ahead of the camera.
 - Naming favourites: starring a place asks for a name straight away (search list and town card); a ✎ on every favourite.
+- Zoom much closer (down to a few metres), with an even sharper photo level (~0.5 m per pixel). Press and hold the ground to drop a pin: its weather, coordinates and a star to save and name it.

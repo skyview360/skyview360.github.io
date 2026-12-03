@@ -169,7 +169,7 @@
     const roadJobs = [];
     const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     if (aerial !== 'photo'){ x.fillStyle = '#1B2430'; x.fillRect(0, 0, S, S); }
-    const [[s, w], [n, e]] = b, z = km >= 2048 ? 6 : km >= 1024 ? 7 : km >= 512 ? 8 : km >= 256 ? 9 : km >= 10 ? 10 : km >= 4 ? 14 : km >= 1.5 ? 15 : km >= .7 ? 16 : 17;
+    const [[s, w], [n, e]] = b, z = km >= 2048 ? 6 : km >= 1024 ? 7 : km >= 512 ? 8 : km >= 256 ? 9 : km >= 10 ? 10 : km >= 4 ? 14 : km >= 1.5 ? 15 : km >= .7 ? 16 : km >= .35 ? 17 : 18;
     const tx = lon => (lon + 180) / 360 * 2 ** z, ty = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
     const x0 = tx(w), x1 = tx(e), y0 = ty(n), y1 = ty(s), jobs = [];
     for (let X = Math.floor(x0); X <= Math.floor(x1); X++) for (let Y = Math.floor(y0); Y <= Math.floor(y1); Y++) jobs.push(new Promise(ok => {
@@ -510,6 +510,7 @@
       if (wideS.mesh){ const on = want > .01 && !(window.r3Layers && window.r3Layers.clouds === false); wideS.mesh.visible = wideS.shadow.visible = on; wideS.mesh.material.opacity = want * .9; wideS.shadow.material.opacity = want * .22; }
       // the camera sees further the higher it goes (and keeps depth precision close up)
       { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
+      { const n2 = Math.max(.0015, Math.min(.03, (camH - hAt(cam.position.x, cam.position.z)) * .25)); if (Math.abs(cam.near - n2) > n2 * .3){ cam.near = n2; cam.updateProjectionMatrix(); } }   // right down close: a nearer near-plane so the ground isn't clipped away
       { const skyOn = camH < 110; if (realSky.visible !== skyOn){ realSky.visible = skyOn; stars.visible = skyOn; } }   // above Max you look down: stars and constellations would sit on the land
       const m = wideR.mesh; if (!m) return; const on = want > .01 && !(window.r3Layers && window.r3Layers.rain === false); m.visible = on; m.material.opacity = want * .95; if (wideR.shadow){ wideR.shadow.visible = on; wideR.shadow.material.opacity = want * .35; } if (!on) return;
       let i = wideR.list.length - 1; for (let k = 0; k < wideR.list.length; k++) if (wideR.list[k].time <= tlT + 300) i = k;   // the newest picture at or before the timeline's moment
@@ -897,15 +898,15 @@
     let closeT = 0;
     async function loadCloseUp(spot){
       const at = spot || { lat: fc.lat, lon: fc.lon }, nm = (spot && spot.name) || fc.name || townName;
-      const tier = (spot && spot.tier) || 0, gq = [[.04, .05], [.015, .018], [.006, .008]][tier];
+      const tier = (spot && spot.tier) || 0, gq = [[.04, .05], [.015, .018], [.006, .008], [.003, .004]][tier];
       const key = spot && spot.grid ? (tier + ':' + Math.round(at.lat / gq[0]) + ',' + Math.round(at.lon / gq[1])) : at.lat.toFixed(3) + ',' + at.lon.toFixed(3);
       if (closeUp.done.has(key) || closeUp.busy > 2) return; closeUp.done.add(key); closeUp.started = true; closeUp.busy = (closeUp.busy || 0) + 1;
       const note = document.getElementById('r3Note'); note.textContent = tier ? 'Loading sharper photos…' : spot && spot.grid ? 'Loading close-up photos…' : `Loading ${nm} close-up…`; note.style.display = '';
-      const R = tier === 2 ? 750 : tier === 1 ? 1700 : spot && spot.grid ? 4000 : 2600, dLat = R / 111320, dLon = R / (111320 * Math.cos(at.lat * Math.PI / 180));
+      const R = tier === 3 ? 350 : tier === 2 ? 750 : tier === 1 ? 1700 : spot && spot.grid ? 4000 : 2600, dLat = R / 111320, dLon = R / (111320 * Math.cos(at.lat * Math.PI / 180));
       const b2 = [[at.lat - dLat, at.lon - dLon], [at.lat + dLat, at.lon + dLon]];
       const toX = lon => (lon - w) / (e - w) * G - half, toZ = lat => (n - lat) / (n - s) * G - half;
       try {
-      const photo = await groundTexture(b2, tier === 2 ? .5 : tier === 1 ? 1 : spot && spot.grid ? 5 : 3, 0, 'photo', tier ? 1536 : spot && spot.grid ? 1024 : 2048);
+      const photo = await groundTexture(b2, tier === 3 ? .25 : tier === 2 ? .5 : tier === 1 ? 1 : spot && spot.grid ? 5 : 3, 0, 'photo', tier ? 1536 : spot && spot.grid ? 1024 : 2048);
       if (!st) return;
       const x0 = toX(b2[0][1]), x1 = toX(b2[1][1]), z0 = toZ(b2[1][0]), z1 = toZ(b2[0][0]);
       const pg = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 32, 32), pp = pg.attributes.position;
@@ -1248,7 +1249,7 @@
     setMode('orbit');
     const el = renderer.domElement; el.style.touchAction = 'none';
     const pts = new Map(); let downAt = null, prev2 = null;
-    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let pinHold = 0, pinMk = null;
     function tapAt(x, y){
       { const pl = planeAt(x, y); if (pl){ planeCard(pl); return true; } }   // a plane under your finger: its details
       const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
@@ -1287,7 +1288,7 @@
     const WMO = c => c === 0 ? ['☀️', 'Clear'] : c <= 2 ? ['🌤️', 'Partly cloudy'] : c === 3 ? ['☁️', 'Overcast'] : c <= 48 ? ['🌫️', 'Fog'] : c <= 57 ? ['🌦️', 'Drizzle'] : c <= 67 ? ['🌧️', 'Rain'] : c <= 77 ? ['🌨️', 'Snow'] : c <= 82 ? ['🌧️', 'Showers'] : c <= 86 ? ['🌨️', 'Snow showers'] : ['⛈️', 'Thunderstorm'];
     const compass16 = d => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(d / 22.5) % 16];
     const isFocus = l => l && Math.hypot(l.x - fc.x, l.z - fc.z) < .3;
-    function hideInfo(){ const c = document.getElementById('r3Info'); if (c) c.hidden = true; }
+    function hideInfo(){ const c = document.getElementById('r3Info'); if (c) c.hidden = true; if (pinMk && !(c && c._l && c._l.pin && !c.hidden)) pinMk.visible = false; }
     async function townInfo(l){
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
@@ -1342,7 +1343,16 @@
     }
     let glide = null, lastMove = 0, resumeT = 0;
     const minDist = () => nearTown(tgt) || dist < 3 ? .03 : .3;
-    el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, [ev.clientX, ev.clientY]); downAt = pts.size === 1 ? [ev.clientX, ev.clientY, performance.now()] : null; prev2 = null; });
+    el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, [ev.clientX, ev.clientY]); downAt = pts.size === 1 ? [ev.clientX, ev.clientY, performance.now()] : null; prev2 = null;
+      clearTimeout(pinHold); if (downAt){ const d0 = downAt; pinHold = setTimeout(() => { if (downAt === d0 && pts.size === 1){ downAt = null; pinAt(d0[0], d0[1]); } }, 650); } });   // press and hold the ground: drop a pin there
+    // ---- pins: press and hold anywhere to mark that exact spot, see its weather and coordinates, and save it as a favourite ----
+    function pinAt(x, y){ const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
+      const gh = ray.intersectObject(ground)[0]; if (!gh) return; const px = gh.point.x, pz = gh.point.z;
+      if (!pinMk){ const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 96; const x2 = c2.getContext('2d'); x2.fillStyle = '#FF3D6E'; x2.strokeStyle = '#fff'; x2.lineWidth = 5; x2.beginPath(); x2.moveTo(32, 92); x2.bezierCurveTo(28, 70, 6, 52, 6, 32); x2.arc(32, 32, 26, Math.PI, 0); x2.bezierCurveTo(58, 52, 36, 70, 32, 92); x2.closePath(); x2.fill(); x2.stroke(); x2.fillStyle = '#fff'; x2.beginPath(); x2.arc(32, 32, 9, 0, 7); x2.fill();
+        const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; pinMk = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false })); pinMk.center.set(.5, 0); pinMk.scale.set(.035, .0525, 1); pinMk.renderOrder = 8; scene.add(pinMk); }
+      pinMk.position.set(px, hMesh(px, pz) + .002, pz); pinMk.visible = true; try { navigator.vibrate && navigator.vibrate(15); } catch {}
+      const l = { name: 'Pinned spot', sub: '', lat: latOf(pz), lon: lonOf(px), x: px, z: pz, pin: true }; townInfo(l);
+      const note = document.getElementById('r3Note'); note.textContent = 'Pinned. Tap ☆ to save it and give it a name'; note.style.display = ''; clearTimeout(pinAt.t); pinAt.t = setTimeout(() => { note.style.display = 'none'; }, 3500); }
     el.addEventListener('pointermove', ev => {
       if (!pts.has(ev.pointerId)) return; const [ox, oy] = pts.get(ev.pointerId);
       if (downAt && Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) < 8) return;   // still a tap
@@ -1401,8 +1411,8 @@
     function setHeight(k){ const v = HTS[k]; if (!v) return; orb.follow = true; orb.tR = v[0]; orb.tY = v[1]; hts.querySelectorAll('button').forEach(b => { const on = b.dataset.h === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
     if (hts){ hts.onclick = e => { const b = e.target.closest('button'); if (b && e.detail === 0) setHeight(b.dataset.h); }; hts.onpointerdown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); setHeight(b.dataset.h); } }; setHeight((hts.querySelector('.on') || {}).dataset?.h || 'mid'); }
     function zoomOrbit(f){ if (hts) hts.querySelectorAll('button.on').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });   // your own zoom: no height button is "on" any more
-      const g = orb.follow ? hAt(fc.x, fc.z) : hAt(orb.x, orb.z), R2 = Math.max(.03, Math.min(320, orb.R * f)), k = R2 / orb.R;
-      orb.R = orb.tR = R2; orb.Y = orb.tY = g + Math.max(.015, Math.min(520, (orb.Y - g) * k)); }
+      const g = orb.follow ? hAt(fc.x, fc.z) : hAt(orb.x, orb.z), R2 = Math.max(.004, Math.min(320, orb.R * f)), k = R2 / orb.R;
+      orb.R = orb.tR = R2; orb.Y = orb.tY = g + Math.max(.004, Math.min(520, (orb.Y - g) * k)); }
     // let go and it goes straight back to circling, around whatever you were looking at, at the height you left it
     function resumeOrbit(){
       if (mode !== 'map') return; glide = null;
@@ -1486,7 +1496,7 @@
         const ah = Math.min(hd, Math.max(.3, altKm * 2)), ax = cam.position.x + (hd > .01 ? hx / Math.hypot(hx, hz) : 0) * ah / cellKm, az = cam.position.z + (hd > .01 ? hz / Math.hypot(hx, hz) : 0) * ah / cellKm;
         const spot2 = { lat: n - (az + half) / G * (n - s), lon: w + (ax + half) / G * (e - w), grid: true }, km3 = Math.hypot(ah, altKm);
         window.r3CloseDbg = { near: +near.toFixed(2), km3: +km3.toFixed(2), alt: +altKm.toFixed(2), busy: closeUp.busy || 0, done: [...closeUp.done] };   // for testing
-        if (km3 < 9) loadCloseUp(spot2); if (km3 < 3.2) loadCloseUp({ ...spot2, tier: 1 }); if (km3 < 1.4) loadCloseUp({ ...spot2, tier: 2 }); }   // closer still: sharper photos (about 2 m, then 1 m per pixel)   // cloud cover eases in when the place's weather arrives
+        if (km3 < 9) loadCloseUp(spot2); if (km3 < 3.2) loadCloseUp({ ...spot2, tier: 1 }); if (km3 < 1.4) loadCloseUp({ ...spot2, tier: 2 }); if (km3 < .6) loadCloseUp({ ...spot2, tier: 3 }); }   // closer still: sharper photos (about 2 m, then 1 m per pixel)   // cloud cover eases in when the place's weather arrives
       // keep it smooth on phones: if frames come slowly, draw at a lower resolution
       perf.n++; perf.t += (now - perf.last) / 1000; perf.last = now;
       if (pageEl.classList.contains('flying')){ perf.n = 0; perf.t = 0; } else if (perf.t > 2){ const fps = perf.n / perf.t; perf.n = 0; perf.t = 0; const pr = renderer.getPixelRatio();

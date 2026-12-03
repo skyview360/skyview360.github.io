@@ -827,7 +827,7 @@
     const kmU = km, mU = 1 / (1000 * kmU);       // scene units per metre across the ground
     const nearTown = p => Math.hypot(p.x - fc.x, p.z - fc.z) < 2.2;
     const minH = p => nearTown(p) || mode === 'map' || orb.R < 4 ? .006 : .3;
-    const LIM = half * 1.5, clampPos = p => { p.x = Math.max(-LIM, Math.min(LIM, p.x)); p.z = Math.max(-LIM, Math.min(LIM, p.z)); p.y = Math.max(hAt(p.x, p.z) + minH(p), Math.min(90, p.y)); };
+    const LIM = half * 1.5, CLIM = half * 4, clampPos = p => { p.x = Math.max(-CLIM, Math.min(CLIM, p.x)); p.z = Math.max(-CLIM, Math.min(CLIM, p.z)); p.y = Math.max(hAt(p.x, p.z) + minH(p), Math.min(560, p.y)); };   // the camera may climb to the Radar height
     const closeUp = { started: false, done: new Set(), list: [] };   // list: the photo patches on the ground, oldest first (only a few kept: phones run out of memory)
     const latOf = z => n - (z + half) / G * (n - s), lonOf = x => w + (x + half) / G * (e - w);
     function loadCloseUpAt(x, z){

@@ -1462,9 +1462,9 @@
       const a1 = b.dataset.h === 'radar' ? Math.round(m / 1000).toLocaleString('en-AU') + ' km' : fmtAlt(m), a2 = b.dataset.h === 'radar' ? 'wide view' : toFt(m); if (b._s[0].textContent !== a1) b._s[0].textContent = a1; if (b._s[1].textContent !== a2) b._s[1].textContent = a2; };
     let altT = 0;
     const altMk = document.getElementById('r3AltMk'), altTx = document.getElementById('r3AltTx'), ALT_MAX = 150000;
-    function paintAltMeter(){ if (!altMk) return; const m = altM(cam.position.y), f = Math.log10(1 + m / 100) / Math.log10(1 + ALT_MAX / 100);
+    function paintAltMeter(){ if (!altMk) return; const raw = Math.max(0, (cam.position.y - hAt(fc.x, fc.z)) / TOP * 2000), m = raw < 300 ? Math.round(raw / 10) * 10 : altM(cam.position.y), f = Math.log10(1 + m / 100) / Math.log10(1 + ALT_MAX / 100);
       altMk.style.bottom = altTx.style.bottom = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
-      const t = m >= 10000 ? (m / 1000).toFixed(m >= 100000 ? 0 : 1) + ' km' : m.toLocaleString('en-AU') + ' m', t2 = (Math.round(m * 3.281 / 100) * 100).toLocaleString('en-AU') + ' ft';
+      const low = m < 20, t = low ? 'Ground' : m >= 10000 ? (m / 1000).toFixed(m >= 100000 ? 0 : 1) + ' km' : m.toLocaleString('en-AU') + ' m', t2 = low ? 'level' : (Math.round(m * 3.281 / (m < 300 ? 10 : 100)) * (m < 300 ? 10 : 100)).toLocaleString('en-AU') + ' ft';   // close to the ground: finer steps, and never a bare "0 m"
       if (altTx.dataset.t !== t){ altTx.dataset.t = t; altTx.innerHTML = `<b>${t}</b><small>${t2}</small>`; } }
     function tickAlt(dt){ if (!hts || (altT += dt) < .2) return; altT = 0; paintAltMeter();
       hts.querySelectorAll('button').forEach(b => { const live = b.classList.contains('on'); htLabel(b, live ? altM(cam.position.y) : Math.round(HTS[b.dataset.h][1] / TOP * 2000 / 50) * 50); }); }

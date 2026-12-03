@@ -62,3 +62,4 @@
 - Sounds: a Volume control (Quiet / Normal / Loud). Checks now catch code swallowed by a comment.
 - Share a saved World Tour as a link; opening it puts the tour in the builder.
 - Saved pins show across the whole wide map in the Radar view. Account sync reads once instead of twice.
+- Altitude meter: 10 m steps near the ground and "Ground level" instead of "0 m".

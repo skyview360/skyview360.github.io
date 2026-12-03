@@ -1946,6 +1946,7 @@
       og.gain.setValueAtTime(0, t + .45); og.gain.linearRampToValueAtTime(.018 * k, t + .5); og.gain.exponentialRampToValueAtTime(.0005, t + 1.1); o.connect(og).connect(master); o.start(t + .45); o.stop(t + 1.15); }
     return { unlock, pass, A, get ctx(){ return ctx; }, get brown(){ return brown; }, get out(){ return master; } };
   })();
+  window.r3Amb = amb;   // for testing: r3Amb.A shows the mix
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { const pg = document.getElementById('r3Page'); if (pg && pg.classList.contains('open')) amb.unlock(); }, true));
   function rideModel(k){
     const g = new THREE.Group(), U = { blink: [], strobe: [], flames: [], chase: [], beam: null, ring: null, env: null, under: null, eng: [] };

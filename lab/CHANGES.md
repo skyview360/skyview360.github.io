@@ -44,3 +44,4 @@
 - Saved pins show today's high and low; tap one to travel there (tap again there for its card).
 - Settings › Pinned places: show or hide saved pins on the map.
 - A pin you are centred on (or a town tag) no longer shows a second name tag.
+- Desktop: right-click drops a pin (no browser Save Image menu); pin hint shown inside the card.

@@ -1332,7 +1332,7 @@
       if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
       if (townInfo.kb){ townInfo.kb = false; c.focus({ preventScroll: true }); }
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
-      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><button class="r3-share" data-a="share" aria-label="Share this place" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>`;
+      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><button class="r3-share" data-a="share" aria-label="Share this place" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>${l.pin && !isF() ? '<p class="r3-pin-tip">Tap ☆ to save this spot and name it</p>' : ''}`;
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
         c.innerHTML = head + '<div class="r3-info-load">Getting the weather…</div>';
         try {
@@ -1384,7 +1384,9 @@
         const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; pinMk = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false })); pinMk.center.set(.5, 0); pinMk.scale.set(.035, .0525, 1); pinMk.renderOrder = 8; scene.add(pinMk); }
       pinMk.position.set(px, hMesh(px, pz) + .002, pz); pinMk.visible = true; try { navigator.vibrate && navigator.vibrate(15); } catch {}
       const l = { name: 'Pinned spot', sub: '', lat: latOf(pz), lon: lonOf(px), x: px, z: pz, pin: true }; townInfo(l);
-      const note = document.getElementById('r3Note'); note.textContent = 'Pinned. Tap ☆ to save it and give it a name'; note.style.display = ''; clearTimeout(pinAt.t); pinAt.t = setTimeout(() => { note.style.display = 'none'; }, 3500); }
+    }
+    // desktop: right-click drops a pin too (and never the browser's Save Image menu, which a long press also brought up)
+    el.addEventListener('contextmenu', ev => { ev.preventDefault(); if (ev.pointerType === 'touch' || ev.pointerType === 'pen') return; clearTimeout(pinHold); downAt = null; pinAt(ev.clientX, ev.clientY); });
     el.addEventListener('pointermove', ev => {
       if (!pts.has(ev.pointerId)) return; const [ox, oy] = pts.get(ev.pointerId);
       if (downAt && Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) < 8) return;   // still a tap

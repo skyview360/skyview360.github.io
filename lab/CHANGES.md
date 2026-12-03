@@ -32,3 +32,4 @@
 - Satellites near your flight path look like satellites, and their names pop up only as you pass. Plane sound range grows with your height.
 - ISS, Tiangong and Hubble always show as a craft on their orbit line again (names as you near them); craft shapes from 10 units away.
 - World Tour: 3 slots to save tours and load them again.
+- Satellites toggle in Settings; nearest satellites in view are named with height and position; the flight slows briefly as you pass one.

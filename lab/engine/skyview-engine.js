@@ -2121,7 +2121,7 @@
     return satData;
   }
   const SAT_TAGS = { 'ISS (ZARYA)': 'ISS · International Space Station', 'CSS (TIANHE)': 'Tiangong space station', 'HST': 'Hubble Space Telescope' };
-  function addSats(scene, V, KU, texs){
+  function addSats(scene, V, KU, texs, camRef){
     const grp = new THREE.Group(); scene.add(grp); let list = [], pts = null, pos = null, tagged = [], t0 = 0;
     loadSats().then(all => { if (!all || !all.length) return; list = all;
       pos = new Float32Array(list.length * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -2145,28 +2145,36 @@
       const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; texs.push(ct);
       tagged.forEach(t => { t.ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthTest: false, sizeAttenuation: false })); t.ic.scale.set(.06, .03, 1); t.ic.renderOrder = 7; grp.add(t.ic); });   // ISS, Tiangong, Hubble: always shown as a craft on its orbit line
       for (let k = 0; k < 10; k++){ const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; grp.add(m); craft.push(m); }
-      const nc = document.createElement('canvas'); nc.width = 512; nc.height = 50; const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace; texs.push(nt);
-      passTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nt, transparent: true, depthTest: false, sizeAttenuation: false, opacity: 0 })); passTag.center.set(.04, -.6); passTag.renderOrder = 7; passTag.userData = { nc, nt, name: '' }; grp.add(passTag);
+      for (let k = 0; k < 3; k++){ const nc = document.createElement('canvas'); nc.width = 640; nc.height = 92; const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace; texs.push(nt);
+        const tg = new THREE.Sprite(new THREE.SpriteMaterial({ map: nt, transparent: true, depthTest: false, sizeAttenuation: false, opacity: 0 })); tg.center.set(-.04, .5); tg.renderOrder = 7; tg.visible = false; tg.userData = { nc, nt, key: '' }; grp.add(tg); tags.push(tg); }
       tick(0, true); });
-    const craft = []; let passTag = null, passI = -1;
-    window.r3SatDbg = () => ({ craft: craft.filter(m => m.visible).length, tag: passTag && passTag.visible ? passTag.userData.name : '' });   // for testing
+    const craft = [], tags = [], geo = new Map(); let slowK = 1;
+    const satsOn = () => !(window.r3Layers && window.r3Layers.sats === false);   // Settings › Satellites
+    window.r3SatDbg = () => ({ craft: craft.filter(m => m.visible).length, tags: tags.filter(t => t.visible).map(t => t.userData.key), slow: +slowK.toFixed(2) });   // for testing
     const nice = n => SAT_TAGS[n] || n.replace(/\s+/g, ' ').replace(/\b([A-Z])([A-Z]+)\b/g, (m0, a, b) => m0.length > 3 ? a + b.toLowerCase() : m0);
-    function paintTag(name){ const { nc, nt } = passTag.userData, x = nc.getContext('2d'); x.clearRect(0, 0, 512, 50); x.font = '700 28px -apple-system,system-ui,sans-serif'; const tw = Math.min(512, Math.ceil(x.measureText(name).width) + 56);
-      x.fillStyle = 'rgba(10,16,28,.72)'; x.beginPath(); x.roundRect(0, 0, tw, 50, 25); x.fill(); x.fillStyle = '#9FC2FF'; x.beginPath(); x.arc(26, 25, 8, 0, 7); x.fill(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(name, 44, 26); nt.needsUpdate = true;
-      passTag.scale.set(.034 * 512 / 50, .034, 1); passTag.userData.name = name; }
+    function paintTag(tg, name, sub){ const { nc, nt } = tg.userData, x = nc.getContext('2d'); x.clearRect(0, 0, 640, 92);
+      x.font = '700 30px -apple-system,system-ui,sans-serif'; const w1 = x.measureText(name).width; x.font = '600 23px -apple-system,system-ui,sans-serif'; const w2 = x.measureText(sub).width, tw = Math.min(640, Math.ceil(Math.max(w1, w2)) + 52);
+      x.fillStyle = 'rgba(10,16,28,.78)'; x.beginPath(); x.roundRect(0, 0, tw, 92, 20); x.fill(); x.fillStyle = '#9FC2FF'; x.beginPath(); x.arc(24, 30, 8, 0, 7); x.fill();
+      x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = '700 30px -apple-system,system-ui,sans-serif'; x.fillText(name, 42, 31); x.fillStyle = '#B9C6DA'; x.font = '600 23px -apple-system,system-ui,sans-serif'; x.fillText(sub, 42, 66); nt.needsUpdate = true;
+      tg.scale.set(.05 * 640 / 92, .05, 1); }
     function where(sat, when){ try { const pv = satLib.propagate(sat.rec, when); if (!pv.position) return null; const gd = satLib.eciToGeodetic(pv.position, satLib.gstime(when));
-      return V(satLib.degreesLat(gd.latitude), satLib.degreesLong(gd.longitude), gd.height / KU); } catch { return null; } }
-    function tick(dt, force, cp){ if (!pts) return; t0 += dt; if (!force && t0 < .25) return; t0 = 0; const now = new Date();
+      const la = satLib.degreesLat(gd.latitude), lo = satLib.degreesLong(gd.longitude); if (sat === geo.want) geo.set(sat, [la, lo, gd.height]); return V(la, lo, gd.height / KU); } catch { return null; } }
+    const fmtLL = (la, lo) => `${Math.abs(la).toFixed(1)}° ${la < 0 ? 'S' : 'N'}, ${Math.abs(lo).toFixed(1)}° ${lo < 0 ? 'W' : 'E'}`;
+    function tick(dt, force, cp){ if (!pts) return; const on = satsOn(); grp.visible = on; if (!on){ slowK = 1; return; } t0 += dt; if (!force && t0 < .25) return; t0 = 0; const now = new Date();
       list.forEach((sat, i) => { const p = where(sat, now); if (p) pos.set([p.x, p.y, p.z], i * 3); else pos.set([0, 0, 0], i * 3); });
       pts.geometry.attributes.position.needsUpdate = true;
       const dd = (j, c) => Math.sqrt((pos[j * 3] - c.x) ** 2 + (pos[j * 3 + 1] - c.y) ** 2 + (pos[j * 3 + 2] - c.z) ** 2);
       tagged.forEach(({ i, sp, ic }) => { sp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); if (ic) ic.position.copy(sp.position); const k = cp ? Math.max(0, Math.min(1, (14 - dd(i, cp)) / 6)) : 1; sp.material.opacity = k; sp.visible = k > .01; });   // famous ones: craft and orbit line always, name as you near them
       if (cp){ const near = []; for (let j = 0; j < list.length; j++){ const d = dd(j, cp); if (d < 10) near.push([d, j]); } near.sort((a, b) => a[0] - b[0]);
         craft.forEach((m, k) => { const q = near[k]; if (!q){ m.visible = false; return; } const j = q[1]; m.visible = true; m.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); const sc = Math.max(.012, q[0] * .045); m.scale.set(sc * 2, sc, 1); m.material.opacity = Math.max(0, Math.min(1, (10 - q[0]) / 3)); });
-        const best = near[0]; if (best && best[0] < 2.4){ const j = best[1]; if (passI !== j){ passI = j; paintTag(nice(list[j].name)); } passTag.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); passTag.material.opacity = Math.min(1, (2.4 - best[0]) / .8); passTag.visible = true; }
-        else if (passTag){ passTag.visible = false; passI = -1; }
-        if (best && best[0] < 1.6) amb.pass(.35 + (1 - best[0] / 1.6) * .65); } }   // passing close to a satellite: its name pops up, with a swish
-    return { tick };
+        // names (with height and position) for the nearest few in view; slow down a moment as you pass one so you can read it
+        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camRef.projectionMatrix, camRef.matrixWorldInverse)), shown = near.filter(q => q[0] < 8 && fr.containsPoint(new THREE.Vector3(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]))).slice(0, 3);
+        tags.forEach((tg, k) => { const q = shown[k]; if (!q){ tg.visible = false; tg.material.opacity = 0; return; } const sat = list[q[1]]; geo.want = sat; where(sat, now); const g3 = geo.get(sat); geo.delete(sat); geo.want = null;
+          const sub = g3 ? `${Math.round(g3[2]).toLocaleString('en-AU')} km up · ${fmtLL(g3[0], g3[1])}` : '', key = sat.name + '|' + sub; if (tg.userData.key !== key){ tg.userData.key = key; paintTag(tg, nice(sat.name), sub); }
+          tg.position.set(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]); tg.material.opacity = Math.max(0, Math.min(1, (8 - q[0]) / 2)); tg.visible = true; });
+        const best = near[0]; slowK = best && best[0] < 3 && shown.length ? .3 : 1;
+        if (best && best[0] < 1.6) amb.pass(.35 + (1 - best[0] / 1.6) * .65); } }   // passing close to a satellite: a swish
+    return { tick, get slow(){ return slowK; } };
   }
   // ===== Earth from space: look down from the ISS, Tiangong or Hubble as they really move, or see the whole planet from a weather satellite.
   // The Earth: NASA Blue Marble by day, city lights at night, lit by where the sun really is; live satellite cloud over Asia-Pacific and the Americas.
@@ -2363,7 +2371,7 @@
     const As = V(from.lat, from.lon), Bs = V(to.lat, to.lon); if (from.name) tag(from.name, V(from.lat, from.lon, .05)); tag(to.name, V(to.lat, to.lon, .05));
     const dKm = kmBetween(from, to), a = As.clone().normalize(), b = Bs.clone().normalize(), om = Math.max(1e-4, a.angleTo(b));
     const slerp = e => a.clone().multiplyScalar(Math.sin((1 - e) * om)).add(b.clone().multiplyScalar(Math.sin(e * om))).divideScalar(Math.sin(om));
-    const sats = addSats(scene, V, KU, texs);
+    const sats = addSats(scene, V, KU, texs, cam);
     const dot = kmBall(); dot.renderOrder = 9; scene.add(dot); dot.setText(kmTxt(dKm));
     const trailG = new THREE.BufferGeometry(), tp = new Float32Array(800 * 3); trailG.setAttribute('position', new THREE.BufferAttribute(tp, 3)); trailG.setDrawRange(0, 0);
     // riding a plane, balloon or spaceship: it carries you across the globe instead of the distance ball
@@ -2386,7 +2394,7 @@
     // flight plan: start a little above where you are, rise on long trips, glide down onto the town
     const dur = Math.max(4.5, Math.min(10, 3.5 + dKm / 450)), lift = Math.max(2.5, Math.min(22, om * RE * .28)), h0 = .3;   // climbs enough to see the Earth curve, not up into space
     const north = n => new THREE.Vector3(0, 1, 0).sub(n.clone().multiplyScalar(n.y)).normalize();
-    let dtS = 1 / 60, readyAt = 0, nearSent = false, F = north(a), hold = 1.2, t = 0, ready = null, out = 0, raf = 0, last = performance.now(), n = 0, roll = 0, dive = null; const look = new THREE.Vector3(), up = new THREE.Vector3();
+    let dtS = 1 / 60, slowS = 1, readyAt = 0, nearSent = false, F = north(a), hold = 1.2, t = 0, ready = null, out = 0, raf = 0, last = performance.now(), n = 0, roll = 0, dive = null; const look = new THREE.Vector3(), up = new THREE.Vector3();
     bomP.then(r => { ready = r || 'fail'; }, () => { ready = 'fail'; });
     // begin from exactly where the rain-map camera is, so the switch to the globe is invisible
     let blend = null;
@@ -2398,7 +2406,7 @@
     travel.lastAng = await new Promise(done => {
       const step = now => { raf = requestAnimationFrame(step); try { stepBody(now); } catch (err) { r3Report(err); } };
       const stepBody = now => {
-        const raw = Math.min(.1, (now - last) / 1000); try { sats.tick(raw, false, cam.position); } catch {} last = now; dtS += (raw - dtS) * .15; const dt = dtS; hold -= dt; if (hold < 0) t += dt;   // a moment to read the distance first
+        const raw = Math.min(.1, (now - last) / 1000); try { sats.tick(raw, false, cam.position); } catch {} last = now; dtS += (raw - dtS) * .15; const dt = dtS; hold -= dt; slowS += ((sats.slow || 1) - slowS) * Math.min(1, raw * 2.5); if (hold < 0) t += dt * slowS;   // a moment to read the distance first
         upT += raw; if (dirty.size && upT > .35){ upT = 0; const t2 = dirty.values().next().value; dirty.delete(t2); t2.needsUpdate = true; }   // one texture per upload slot
         if (!nearSent && (t / dur > .8 || hold < -dur)){ nearSent = true; onNear && onNear(); }
         const u = Math.min(1, t / dur), e = u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2, h = h0 + Math.sin(Math.PI * e) * lift; amb.A.fly = hold < 0 && u < 1 ? .25 + .75 * Math.sin(Math.PI * u) : .12;   // the rush of air: loudest mid-flight

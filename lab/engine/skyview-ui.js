@@ -42,6 +42,7 @@
       <button class="r3-tog" data-tg="roads" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v2"/></svg><span>Roads</span><em></em></button>
       <button class="r3-tog" data-tg="fog" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h14M3 13h18M5 17h12M8 5h10"/></svg><span>Fog</span><em></em></button>
       <button class="r3-tog" data-tg="lights" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="10" r="4"/><path d="M12 2v2M4.9 4.9l1.4 1.4M19.1 4.9l-1.4 1.4M3 10h2M19 10h2M8 20h8M9 17h6"/></svg><span>Town lights</span><em></em></button>
+      <button class="r3-tog" data-tg="sats" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M3 6l4 4M17 14l4 4M6 3l4 4M14 17l4 4M2 9l3-3 4 4-3 3zM15 18l3-3 4 4-3 3z"/></svg><span>Satellites</span><em></em></button>
     </div>
     <h6>Auto-rotate</h6>
     <div class="r3-rot"><button class="r3-tog" id="r3AutoBtn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Auto-rotate</span><em></em></button>
@@ -303,7 +304,7 @@
       aviation: ['✈️', 'Aviation', { rain: false, clouds: false, labels: true, wind: false }, true],
       storm: ['⛈️', 'Storm Watch', { rain: true, clouds: true, labels: false, wind: true }, false],
       cine: ['🎬', 'Cinematic', { rain: true, clouds: true, labels: false, wind: false }, null] };
-    window.r3Layers = Object.assign({ rain: true, clouds: true, temps: true, labels: true, wind: true, roads: true, fog: true, lights: true }, store.get('wx_r3_layers', {}) || {});
+    window.r3Layers = Object.assign({ rain: true, clouds: true, temps: true, labels: true, wind: true, roads: true, fog: true, lights: true, sats: true }, store.get('wx_r3_layers', {}) || {});
     const layMenu = () => { const cur = store.get('wx_r3_mode', '');
       $('r3ModeList').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}"><span>${m[0]}</span>${m[1]}</button>`).join(''); };
     const togPaint = () => document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { const on = window.r3Layers[b.dataset.tg] !== false; b.setAttribute('aria-pressed', String(on)); b.querySelector('em').textContent = on ? 'On' : 'Off'; });

@@ -40,6 +40,7 @@
       <button class="r3-tog" data-tg="rain" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1-.3-8A5.5 5.5 0 0 1 17 7.5a3.5 3.5 0 0 1 0 7.5z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg><span>Rain</span><em></em></button>
       <button class="r3-tog" data-tg="wind" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg><span>Wind</span><em></em></button>
       <button class="r3-tog" data-tg="roads" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v2"/></svg><span>Roads</span><em></em></button>
+      <button class="r3-tog" data-tg="fog" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h14M3 13h18M5 17h12M8 5h10"/></svg><span>Fog</span><em></em></button>
     </div>
     <h6>Auto-rotate</h6>
     <div class="r3-rot"><button class="r3-tog" id="r3AutoBtn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Auto-rotate</span><em></em></button>
@@ -60,7 +61,7 @@
   <div class="r3-bot">
     <div class="r3-modes" id="r3Modes" style="display:none;justify-content:center"><button data-m="orbit" class="on">🔄 Back to orbit</button></div>
     <div class="r3-ctl" style="display:none"><button id="r3Play" aria-label="Play">❚❚</button><input type="range" id="r3Slider" min="0" max="9" value="9"></div>
-    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts" role="group" aria-label="View height"><button data-h="low" aria-pressed="false">Low</button><button data-h="mid" class="on" aria-pressed="true">Medium</button><button data-h="high" aria-pressed="false">High</button><button data-h="max" aria-pressed="false">Max</button></div></div>
+    <div class="r3-hrow"><button class="r3-mini r3-hold" id="r3HoldBtn" aria-label="Pause the orbit"></button><div class="r3-hts" id="r3Hts" role="group" aria-label="View height"><button data-h="low" aria-pressed="false">Low</button><button data-h="mid" class="on" aria-pressed="true">Medium</button><button data-h="high" aria-pressed="false">High</button><button data-h="max" aria-pressed="false">Max</button><button data-h="radar" aria-pressed="false">Radar</button></div></div>
   </div>
 </div>`;
   function mount(host){
@@ -265,7 +266,7 @@
       aviation: ['✈️', 'Aviation', { rain: false, clouds: false, labels: true, wind: false }, true],
       storm: ['⛈️', 'Storm Watch', { rain: true, clouds: true, labels: false, wind: true }, false],
       cine: ['🎬', 'Cinematic', { rain: true, clouds: true, labels: false, wind: false }, null] };
-    window.r3Layers = Object.assign({ rain: true, clouds: true, temps: true, labels: true, wind: true, roads: true }, store.get('wx_r3_layers', {}) || {});
+    window.r3Layers = Object.assign({ rain: true, clouds: true, temps: true, labels: true, wind: true, roads: true, fog: true }, store.get('wx_r3_layers', {}) || {});
     const layMenu = () => { const cur = store.get('wx_r3_mode', '');
       $('r3ModeList').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-md="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}"><span>${m[0]}</span>${m[1]}</button>`).join(''); };
     const togPaint = () => document.querySelectorAll('.r3-tog[data-tg]').forEach(b => { const on = window.r3Layers[b.dataset.tg] !== false; b.setAttribute('aria-pressed', String(on)); b.querySelector('em').textContent = on ? 'On' : 'Off'; });

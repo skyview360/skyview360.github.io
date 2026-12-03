@@ -372,10 +372,14 @@
     // ground
     const gt = new THREE.CanvasTexture(groundCanvas); gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 4;
     // heights: metres -> scene units (1 unit = 1 cell), stretched x3 so hills read; capped below the clouds
-    const EX = 3, toU = m => Math.min(TOP - 1.5, m / 1000 * (G / (2 * bom.km)) * EX);
+    const EX = 2.3, toU = m => Math.min(TOP - 1.5, m / 1000 * (G / (2 * bom.km)) * EX);
     // the radar area is a circle: hills settle down to the flat outer map just inside the ring
     const ringFall = (gx, gy) => { const r = Math.hypot(gx - (G - 1) / 2, gy - (G - 1) / 2) / (G / 2); return r < .9 ? 1 : r > 1 ? 0 : 1 - (r - .9) / .1 * ((r - .9) / .1) * (3 - 2 * (r - .9) / .1); };
-    const hAtCell = (gx, gy) => { gx = Math.max(0, Math.min(G - 1, gx)); gy = Math.max(0, Math.min(G - 1, gy)); return toU(elev[gy * G + gx]) * ringFall(gx, gy); };
+    // heights smoothed a little (a soft 3×3 blur, two passes): on a 1–2 km grid raw heights make knife-edge ridges and spiky peaks
+    const elevS = (() => { let a = Float32Array.from(elev); for (let pass = 0; pass < 2; pass++){ const b = new Float32Array(G * G);
+      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++){ let sum = 0, wt = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= G || yy >= G) continue; const w = (dx ? 1 : 2) * (dy ? 1 : 2); sum += a[yy * G + xx] * w; wt += w; }
+        b[y * G + x] = elev[y * G + x] <= 0 ? 0 : sum / wt; } a = b; } return a; })();   // the sea stays flat at sea level
+    const hAtCell = (gx, gy) => { gx = Math.max(0, Math.min(G - 1, gx)); gy = Math.max(0, Math.min(G - 1, gy)); return toU(elevS[gy * G + gx]) * ringFall(gx, gy); };
     const hAt = (x, z) => { const fx = x + half - .5, fz = z + half - .5, ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz;
       return (hAtCell(ix, iz) * (1 - ax) + hAtCell(ix + 1, iz) * ax) * (1 - az) + (hAtCell(ix, iz + 1) * (1 - ax) + hAtCell(ix + 1, iz + 1) * ax) * az; };
     const hMesh = (x, z) => {   // height of the ground mesh itself (same triangles), so photo patches sit exactly on it

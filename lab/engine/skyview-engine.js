@@ -169,7 +169,7 @@
     const roadJobs = [];
     const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     if (aerial !== 'photo'){ x.fillStyle = '#1B2430'; x.fillRect(0, 0, S, S); }
-    const [[s, w], [n, e]] = b, z = km >= 2048 ? 6 : km >= 1024 ? 7 : km >= 512 ? 8 : km >= 256 ? 9 : km >= 10 ? 10 : km >= 4 ? 14 : 15;
+    const [[s, w], [n, e]] = b, z = km >= 2048 ? 6 : km >= 1024 ? 7 : km >= 512 ? 8 : km >= 256 ? 9 : km >= 10 ? 10 : km >= 4 ? 14 : km >= 1.5 ? 15 : km >= .7 ? 16 : 17;
     const tx = lon => (lon + 180) / 360 * 2 ** z, ty = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
     const x0 = tx(w), x1 = tx(e), y0 = ty(n), y1 = ty(s), jobs = [];
     for (let X = Math.floor(x0); X <= Math.floor(x1); X++) for (let Y = Math.floor(y0); Y <= Math.floor(y1); Y++) jobs.push(new Promise(ok => {
@@ -897,24 +897,25 @@
     let closeT = 0;
     async function loadCloseUp(spot){
       const at = spot || { lat: fc.lat, lon: fc.lon }, nm = (spot && spot.name) || fc.name || townName;
-      const key = spot && spot.grid ? (Math.round(at.lat / .04) + ',' + Math.round(at.lon / .05)) : at.lat.toFixed(3) + ',' + at.lon.toFixed(3);
-      if (closeUp.done.has(key) || closeUp.busy > 1) return; closeUp.done.add(key); closeUp.started = true; closeUp.busy = (closeUp.busy || 0) + 1;
-      const note = document.getElementById('r3Note'); note.textContent = spot && spot.grid ? 'Loading close-up photos…' : `Loading ${nm} close-up…`; note.style.display = '';
-      const R = spot && spot.grid ? 4000 : 2600, dLat = R / 111320, dLon = R / (111320 * Math.cos(at.lat * Math.PI / 180));
+      const tier = (spot && spot.tier) || 0, gq = [[.04, .05], [.015, .018], [.006, .008]][tier];
+      const key = spot && spot.grid ? (tier + ':' + Math.round(at.lat / gq[0]) + ',' + Math.round(at.lon / gq[1])) : at.lat.toFixed(3) + ',' + at.lon.toFixed(3);
+      if (closeUp.done.has(key) || closeUp.busy > 2) return; closeUp.done.add(key); closeUp.started = true; closeUp.busy = (closeUp.busy || 0) + 1;
+      const note = document.getElementById('r3Note'); note.textContent = tier ? 'Loading sharper photos…' : spot && spot.grid ? 'Loading close-up photos…' : `Loading ${nm} close-up…`; note.style.display = '';
+      const R = tier === 2 ? 750 : tier === 1 ? 1700 : spot && spot.grid ? 4000 : 2600, dLat = R / 111320, dLon = R / (111320 * Math.cos(at.lat * Math.PI / 180));
       const b2 = [[at.lat - dLat, at.lon - dLon], [at.lat + dLat, at.lon + dLon]];
       const toX = lon => (lon - w) / (e - w) * G - half, toZ = lat => (n - lat) / (n - s) * G - half;
       try {
-      const photo = await groundTexture(b2, spot && spot.grid ? 5 : 3, 0, 'photo', spot && spot.grid ? 1024 : 2048);
+      const photo = await groundTexture(b2, tier === 2 ? .5 : tier === 1 ? 1 : spot && spot.grid ? 5 : 3, 0, 'photo', tier ? 1536 : spot && spot.grid ? 1024 : 2048);
       if (!st) return;
       const x0 = toX(b2[0][1]), x1 = toX(b2[1][1]), z0 = toZ(b2[1][0]), z1 = toZ(b2[0][0]);
       const pg = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 32, 32), pp = pg.attributes.position;
       for (let i = 0; i < pp.count; i++){ const lx = pp.getX(i) + (x0 + x1) / 2, lz = -pp.getY(i) + (z0 + z1) / 2; pp.setZ(i, hMesh(lx, lz) + .0015); }
       pg.computeVertexNormals();
       const ptex = new THREE.CanvasTexture(photo); ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = 8;
-      const patch = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: ptex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-      patch.rotation.x = -Math.PI / 2; patch.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); patch.renderOrder = 1; scene.add(patch);
-      closeUp.list.push({ patch, key }); while (closeUp.list.length > 3){ const o = closeUp.list.shift(); scene.remove(o.patch); o.patch.geometry.dispose(); o.patch.material.map.dispose(); o.patch.material.dispose(); closeUp.done.delete(o.key); }
-      note.textContent = spot && spot.grid ? 'Close-up photos loaded' : `${nm}: close-up photos loaded`;
+      const patch = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: ptex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - tier, polygonOffsetUnits: -tier * 2 }));
+      patch.rotation.x = -Math.PI / 2; patch.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); patch.renderOrder = 1 + tier * .1; scene.add(patch);
+      closeUp.list.push({ patch, key }); while (closeUp.list.length > 5){ const o = closeUp.list.shift(); scene.remove(o.patch); o.patch.geometry.dispose(); o.patch.material.map.dispose(); o.patch.material.dispose(); closeUp.done.delete(o.key); }
+      note.textContent = tier ? 'Sharper photos loaded' : spot && spot.grid ? 'Close-up photos loaded' : `${nm}: close-up photos loaded`;
       } catch (err) { note.textContent = `${nm} close-up didn’t load. Zoom out and back in to try again.`; closeUp.done.delete(key); }
       finally { closeUp.busy--; }
       setTimeout(() => { note.style.display = 'none'; }, 3500);
@@ -1476,7 +1477,8 @@
       cGeo.setDrawRange(0, deckU.value < .02 ? zone.length * 2 : cN);   // no cloud deck reported: skip its points entirely
       if (mode === 'orbit' && (closeT -= dt) < 0){ closeT = .6;   // zoomed in close: load sharp photos around the spot you're looking at
         const tx = orb.follow ? fc.x : orb.x, tz = orb.follow ? fc.z : orb.z, near = Math.hypot(cam.position.x - tx, cam.position.y - hAt(tx, tz), cam.position.z - tz) * cellKm;
-        if (near < 9) loadCloseUp({ lat: n - (tz + half) / G * (n - s), lon: w + (tx + half) / G * (e - w), grid: true }); }   // cloud cover eases in when the place's weather arrives
+        const spot = { lat: n - (tz + half) / G * (n - s), lon: w + (tx + half) / G * (e - w), grid: true };
+        if (near < 9) loadCloseUp(spot); if (near < 3.5) loadCloseUp({ ...spot, tier: 1 }); if (near < 1.5) loadCloseUp({ ...spot, tier: 2 }); }   // closer still: sharper photos (about 2 m, then 1 m per pixel)   // cloud cover eases in when the place's weather arrives
       // keep it smooth on phones: if frames come slowly, draw at a lower resolution
       perf.n++; perf.t += (now - perf.last) / 1000; perf.last = now;
       if (pageEl.classList.contains('flying')){ perf.n = 0; perf.t = 0; } else if (perf.t > 2){ const fps = perf.n / perf.t; perf.n = 0; perf.t = 0; const pr = renderer.getPixelRatio();

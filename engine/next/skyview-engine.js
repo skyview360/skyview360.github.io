@@ -2007,6 +2007,7 @@
     const set = (g, v, tc = .5) => g.gain.setTargetAtTime(v, ctx.currentTime, tc);
     function tick(){ if (!ctx) return;
       if (document.hidden || !svSoundOn()){ if (ctx.state === 'running') ctx.suspend(); return; } if (ctx.state === 'suspended') ctx.resume();
+      master.gain.setTargetAtTime(.8 * (window.r3Vol || 1), ctx.currentTime, .2);   // Settings › Sounds › Volume
       const pg = document.getElementById('r3Page'), live = !!(st && pg && pg.classList.contains('open')), sp = A.space ? 1 : 0, gm = live ? (1 - A.fly) * (1 - sp) : 0, G2 = A.ground;
       if ((gust -= .1) < 0){ gust = 1 + Math.random() * 4; gustTo = .55 + Math.random() * .9; }   // gusts: wind rises and falls every few seconds
       const wd = G2.wind * gm * gustTo * S('wind');

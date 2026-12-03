@@ -60,7 +60,7 @@ SkyView.close();  SkyView.radarFor(lat, lon);  SkyView.version
 | Key | What it holds |
 | --- | --- |
 | `wx_r3_layers` | Show/hide switches: rain, clouds, temps, labels, wind, roads, fog, lights, sats, pins |
-| `wx_r3_snds` | Per-sound switches: wind, rain, nature, thunder, planes, travel. (`wx_r3_sound` in localStorage is the master switch.) |
+| `wx_r3_snds`, `wx_r3_vol` | Per-sound switches: wind, rain, nature, thunder, planes, travel; and the volume (0.45, 1 or 1.8). (`wx_r3_sound` in localStorage is the master switch.) |
 | `wx_tour`, `wx_tour_slots` | The tour being built, and the 3 saved tours: `[{ list, t } \| null]`. An emptied slot is `{ list: [], t }` so the deletion can sync. |
 | `wx_r3_favsort`, `wx_r3_seen`, `wx_r3_recent` | Favourites order (recent / A–Z), when each was last opened, recent searches |
 

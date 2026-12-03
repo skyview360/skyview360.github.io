@@ -2229,7 +2229,7 @@
       x.font = '700 30px -apple-system,system-ui,sans-serif'; const w1 = x.measureText(name).width; x.font = '600 23px -apple-system,system-ui,sans-serif'; const w2 = x.measureText(sub).width, tw = Math.min(640, Math.ceil(Math.max(w1, w2)) + 52);
       x.fillStyle = 'rgba(10,16,28,.78)'; x.beginPath(); x.roundRect(0, 0, tw, 92, 20); x.fill(); x.fillStyle = '#9FC2FF'; x.beginPath(); x.arc(24, 30, 8, 0, 7); x.fill();
       x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = '700 30px -apple-system,system-ui,sans-serif'; x.fillText(name, 42, 31); x.fillStyle = '#B9C6DA'; x.font = '600 23px -apple-system,system-ui,sans-serif'; x.fillText(sub, 42, 66); nt.needsUpdate = true;
-      tg.scale.set(.05 * 640 / 92, .05, 1); }
+      tg.scale.set(.064 * 640 / 92, .064, 1); }
     function where(sat, when){ try { const pv = satLib.propagate(sat.rec, when); if (!pv.position) return null; const gd = satLib.eciToGeodetic(pv.position, satLib.gstime(when));
       const la = satLib.degreesLat(gd.latitude), lo = satLib.degreesLong(gd.longitude); if (sat === geo.want) geo.set(sat, [la, lo, gd.height]); return V(la, lo, gd.height / KU); } catch { return null; } }
     const fmtLL = (la, lo) => `${Math.abs(la).toFixed(1)}° ${la < 0 ? 'S' : 'N'}, ${Math.abs(lo).toFixed(1)}° ${lo < 0 ? 'W' : 'E'}`;
@@ -2247,7 +2247,7 @@
           const sub = g3 ? `${Math.round(g3[2]).toLocaleString('en-AU')} km up · ${fmtLL(g3[0], g3[1])}` : '', key = sat.name + '|' + sub; if (tg.userData.key !== key){ tg.userData.key = key; paintTag(tg, nice(sat.name), sub); }
           tg.position.set(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]); tg.material.opacity = Math.max(0, Math.min(1, (60 - q[0]) / 12)); tg.visible = true; });
         dbg = { near: near.length, d0: near[0] ? +near[0][0].toFixed(1) : null, inView: shown.length };
-        const best = near[0]; slowK = shown.length && shown[0][0] < 8 ? .35 : 1;   // one in view and close: ease off so its name can be read
+        const best = near[0]; slowK = shown.length && shown[0][0] < 14 ? .35 : 1;   // one in view and close: ease off so its name can be read
         if (best && best[0] < 3.5) amb.pass(.35 + (1 - best[0] / 3.5) * .65); } }   // passing close to a satellite: a swish
     return { tick, get slow(){ return slowK; } };
   }

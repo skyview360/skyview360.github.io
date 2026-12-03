@@ -710,7 +710,7 @@
           gl_PointSize = C < .03 ? 0.0 : min(900.0, (dk > .5 ? (3.0 + rnd * 1.4 + (1.0 - cov) * 1.8) * (dk > 1.5 ? 1.9 : 1.0) : 2.2 + C * 3.4 + rnd * 1.2) * scale / max(.5, vD)); }`,
       fragmentShader: `uniform float vis; uniform float lit; uniform float deck; uniform sampler2D puff; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying float vI; varying float vD; varying float vR; varying float vF; varying float vC;
         void main(){ vec2 uv = gl_PointCoord; float c = cos(vR * 6.28), s2 = sin(vR * 6.28); uv = mat2(c, -s2, s2, c) * (uv - .5) + .5;
-          float a = texture2D(puff, uv).a * smoothstep(.03, .18, vC); if (a < .01) discard;
+          float a = texture2D(puff, uv).a * smoothstep(.03, .18, vC) * mix(1.0, mix(.45, 1.0, smoothstep(.12, .4, vI)), step(abs(vC - vI), .0001)); if (a < .01) discard;   // very light rain: thinner puffs, so a lone line of radar specks doesn't read as solid white balls
           vec3 col = mix(vec3(.93,.95,.98), vec3(.30,.33,.40), smoothstep(.1, .75, vI)); col = mix(col, vec3(.70,.73,.79), deck * deck * .5 * (1.0 - smoothstep(.1, .75, vI))); col *= (.74 + .26 * (1.0 - gl_PointCoord.y));   // lit from above, shaded flat bases; overcast reads grey
           col *= vec3(1.0, .99, .97) * (.3 + .7 * lit); col = mix(col, vec3(.9,.93,1.0) * 2.4, clamp(vF * 1.2, 0.0, 1.0));
           float f = clamp((vD - fogN) / (fogF - fogN), 0.0, 1.0); gl_FragColor = vec4(mix(col, fogC, f), a * 1.25 * (1.0 - f) * vis); }` });

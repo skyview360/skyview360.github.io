@@ -282,6 +282,12 @@ $('findQ').oninput = () => { clearTimeout(findT); findT = setTimeout(async () =>
 $('findRes').onclick = e => { const b = e.target.closest('[data-i]'); if (b){ const p = findRes[+b.dataset.i]; if (p){ $('findForm').hidden = true; document.body.classList.remove('finding'); $('findBtn').setAttribute('aria-expanded', 'false'); openAt(p); } } };
 $('findForm').onsubmit = e => { e.preventDefault(); if (findRes[0]){ $('findForm').hidden = true; document.body.classList.remove('finding'); $('findBtn').setAttribute('aria-expanded', 'false'); openAt(findRes[0]); } };
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// TV (the SkyView360 Android TV app, other TV browsers, or ?tv=1): load SkyView's remote-control navigation now, not only once SkyView opens,
+// and start the remote on "Open SkyView"
+if (/SkyView360TV|GoogleTV|Android TV|AFT[A-Z]|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|webOS/i.test(navigator.userAgent) || /[?&]tv=1(&|$)/.test(location.search)){
+  document.documentElement.classList.add('sv-tv'); skyview().catch(() => {});
+  setTimeout(() => { if (document.body.classList.contains('sv-on') || (document.activeElement && document.activeElement !== document.body)) return; const b = document.querySelector('main button'); if (b) b.focus(); }, 400);
+}
 </script>
 </body>
 </html>

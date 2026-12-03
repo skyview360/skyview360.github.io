@@ -376,7 +376,8 @@
     // the radar area is a circle: hills settle down to the flat outer map just inside the ring
     const ringFall = (gx, gy) => { const r = Math.hypot(gx - (G - 1) / 2, gy - (G - 1) / 2) / (G / 2); return r < .9 ? 1 : r > 1 ? 0 : 1 - (r - .9) / .1 * ((r - .9) / .1) * (3 - 2 * (r - .9) / .1); };
     // heights smoothed a little (one soft 3×3 blur: enough to round knife-edge ridges, not so much that narrow ranges like the Hollywood Hills flatten out): on a 1–2 km grid raw heights make knife-edge ridges and spiky peaks
-    const elevS = (() => { let a = Float32Array.from(elev); for (let pass = 0; pass < 1; pass++){ const b = new Float32Array(G * G);
+    const elevS = (() => { let a = Float32Array.from(elev); for (let pass = 0; pass < (bom.km >= 256 ? 0 : 1); pass++){   // big radar ranges (4+ km cells) are coarse already: no smoothing there
+      const b = new Float32Array(G * G);
       for (let y = 0; y < G; y++) for (let x = 0; x < G; x++){ let sum = 0, wt = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= G || yy >= G) continue; const w = (dx ? 1 : 2) * (dy ? 1 : 2); sum += a[yy * G + xx] * w; wt += w; }
         b[y * G + x] = elev[y * G + x] <= 0 ? 0 : sum / wt; } a = b; } return a; })();   // the sea stays flat at sea level
     const hAtCell = (gx, gy) => { gx = Math.max(0, Math.min(G - 1, gx)); gy = Math.max(0, Math.min(G - 1, gy)); return toU(elevS[gy * G + gx]) * ringFall(gx, gy); };

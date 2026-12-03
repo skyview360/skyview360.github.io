@@ -45,4 +45,4 @@
 - Settings › Pinned places: show or hide saved pins on the map.
 - A pin you are centred on (or a town tag) no longer shows a second name tag.
 - Desktop: right-click drops a pin (no browser Save Image menu); pin hint shown inside the card.
-- Very light rain specks on the radar draw as thinner puffs (no lines of solid white balls).
+- Close-up photos over open sea: Esri "no imagery" placeholder tiles are skipped (they showed as white discs in a line).

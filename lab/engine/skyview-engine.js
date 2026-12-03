@@ -165,6 +165,10 @@
     for (let i = 0; i < d.length; i += 4){ d[i] = Math.min(255, d[i] * k[0]); d[i + 1] = Math.min(255, d[i + 1] * k[1]); d[i + 2] = Math.min(255, d[i + 2] * k[2]); }
     x.putImageData(im, 0, 0);
   }
+  // Esri's "Map data not yet available" tile: flat light grey with a little text
+  function blankTile(im){ try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data;
+      let m = 0, m2 = 0, sat = 0; const n = d.length / 4; for (let i = 0; i < d.length; i += 4){ const v = (d[i] + d[i + 1] + d[i + 2]) / 3; m += v; m2 += v * v; sat += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); }
+      m /= n; const sd = Math.sqrt(Math.max(0, m2 / n - m * m)); return m > 180 && sd < 22 && sat / n < 10; } catch { return false; } }
   async function groundTexture(b, km, ring, aerial, S = 2048, split = false, rw = 1){
     const roadJobs = [];
     const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
@@ -177,11 +181,11 @@
       const get = src => new Promise(r2 => { const im = new Image(); im.crossOrigin = 'anonymous'; const tm = setTimeout(() => { im.src = ''; r2(null); }, 12000); im.onload = () => { clearTimeout(tm); r2(im); }; im.onerror = () => { clearTimeout(tm); r2(null); }; im.src = src; });
       (async () => {
         // aerial photos everywhere (Esri World Imagery) with major roads on top; the plain map if a photo is missing
-        const air = aerial !== false ? await get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${Y}/${wrapX(X, z)}`) : null;
+        let air = aerial !== false ? await get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${Y}/${wrapX(X, z)}`) : null; if (air && blankTile(air)) air = null;   // "no imagery here" placeholder (open sea close up): not a photo
         let par = null;
-        if (!air && aerial !== false && z > 2) par = await get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z - 1}/${Y >> 1}/${wrapX(X >> 1, z - 1)}`);   // missing photo: the one a zoom level out, before the plain map
+        if (!air && aerial !== false && z > 2){ par = await get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z - 1}/${Y >> 1}/${wrapX(X >> 1, z - 1)}`); if (par && blankTile(par)) par = null; }   // missing photo: the one a zoom level out, before the plain map
         if (air || par){ if (air) x.drawImage(air, ...at); else x.drawImage(par, (X & 1) * 128, (Y & 1) * 128, 128, 128, ...at); if (z >= 7 && aerial !== 'photo') roadJobs.push({ X, Y, at }); }
-        else { const im = await get(`https://tile.openstreetmap.org/${z}/${wrapX(X, z)}/${Y}.png`); if (im) try { x.drawImage(im, ...at); } catch {} }
+        else if (aerial !== 'photo'){ const im = await get(`https://tile.openstreetmap.org/${z}/${wrapX(X, z)}/${Y}.png`); if (im) try { x.drawImage(im, ...at); } catch {} }   // a close-up with no photo stays see-through (it showed as white discs over the sea)
         ok();
       })();
     }));
@@ -711,7 +715,7 @@
           gl_PointSize = C < .03 ? 0.0 : min(900.0, (dk > .5 ? (3.0 + rnd * 1.4 + (1.0 - cov) * 1.8) * (dk > 1.5 ? 1.9 : 1.0) : 2.2 + C * 3.4 + rnd * 1.2) * scale / max(.5, vD)); }`,
       fragmentShader: `uniform float vis; uniform float lit; uniform float deck; uniform sampler2D puff; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying float vI; varying float vD; varying float vR; varying float vF; varying float vC;
         void main(){ vec2 uv = gl_PointCoord; float c = cos(vR * 6.28), s2 = sin(vR * 6.28); uv = mat2(c, -s2, s2, c) * (uv - .5) + .5;
-          float a = texture2D(puff, uv).a * smoothstep(.03, .18, vC) * mix(1.0, mix(.45, 1.0, smoothstep(.12, .4, vI)), step(abs(vC - vI), .0001)); if (a < .01) discard;   // very light rain: thinner puffs, so a lone line of radar specks doesn't read as solid white balls
+          float a = texture2D(puff, uv).a * smoothstep(.03, .18, vC); if (a < .01) discard;
           vec3 col = mix(vec3(.93,.95,.98), vec3(.30,.33,.40), smoothstep(.1, .75, vI)); col = mix(col, vec3(.70,.73,.79), deck * deck * .5 * (1.0 - smoothstep(.1, .75, vI))); col *= (.74 + .26 * (1.0 - gl_PointCoord.y));   // lit from above, shaded flat bases; overcast reads grey
           col *= vec3(1.0, .99, .97) * (.3 + .7 * lit); col = mix(col, vec3(.9,.93,1.0) * 2.4, clamp(vF * 1.2, 0.0, 1.0));
           float f = clamp((vD - fogN) / (fogF - fogN), 0.0, 1.0); gl_FragColor = vec4(mix(col, fogC, f), a * 1.25 * (1.0 - f) * vis); }` });

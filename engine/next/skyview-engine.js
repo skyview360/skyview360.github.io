@@ -2238,13 +2238,14 @@
       pts.geometry.attributes.position.needsUpdate = true;
       const dd = (j, c) => Math.sqrt((pos[j * 3] - c.x) ** 2 + (pos[j * 3 + 1] - c.y) ** 2 + (pos[j * 3 + 2] - c.z) ** 2);
       tagged.forEach(({ i, sp, ic }) => { sp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); if (ic) ic.position.copy(sp.position); const k = cp ? Math.max(0, Math.min(1, (14 - dd(i, cp)) / 6)) : 1; sp.material.opacity = k; sp.visible = k > .01; });   // famous ones: craft and orbit line always, name as you near them
-      if (cp){ const near = []; for (let j = 0; j < list.length; j++){ const d = dd(j, cp); if (d < 26) near.push([d, j]); } near.sort((a, b) => a[0] - b[0]);
+      if (cp){ const near = []; for (let j = 0; j < list.length; j++){ const d = dd(j, cp); if (d < 60) near.push([d, j]); } near.sort((a, b) => a[0] - b[0]);
         craft.forEach((m, k) => { const q = near[k]; if (!q){ m.visible = false; return; } const j = q[1]; m.visible = true; m.position.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]); const sc = Math.max(.012, q[0] * .045); m.scale.set(sc * 2, sc, 1); m.material.opacity = Math.max(0, Math.min(1, (26 - q[0]) / 6)); });
         // names (with height and position) for the nearest few in view; slow down a moment as you pass one so you can read it
-        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camRef.projectionMatrix, camRef.matrixWorldInverse)), shown = near.filter(q => q[0] < 20 && fr.containsPoint(new THREE.Vector3(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]))).slice(0, 3);
+        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camRef.projectionMatrix, camRef.matrixWorldInverse)), RE2 = 6371 / KU, hid = j => { const sx = pos[j * 3] - cp.x, sy = pos[j * 3 + 1] - cp.y, sz = pos[j * 3 + 2] - cp.z, L2 = sx * sx + sy * sy + sz * sz, t = Math.max(0, Math.min(1, -(cp.x * sx + cp.y * sy + cp.z * sz) / L2)); return Math.hypot(cp.x + sx * t, cp.y + sy * t, cp.z + sz * t) < RE2 * .998; },   // behind the Earth from here
+          shown = near.filter(q => fr.containsPoint(new THREE.Vector3(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2])) && !hid(q[1])).slice(0, 3);   // the nearest few you can actually see (there are only a few hundred up there, so "near" is hundreds of km)
         tags.forEach((tg, k) => { const q = shown[k]; if (!q){ tg.visible = false; tg.material.opacity = 0; return; } const sat = list[q[1]]; geo.want = sat; where(sat, now); const g3 = geo.get(sat); geo.delete(sat); geo.want = null;
           const sub = g3 ? `${Math.round(g3[2]).toLocaleString('en-AU')} km up · ${fmtLL(g3[0], g3[1])}` : '', key = sat.name + '|' + sub; if (tg.userData.key !== key){ tg.userData.key = key; paintTag(tg, nice(sat.name), sub); }
-          tg.position.set(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]); tg.material.opacity = Math.max(0, Math.min(1, (20 - q[0]) / 4)); tg.visible = true; });
+          tg.position.set(pos[q[1] * 3], pos[q[1] * 3 + 1], pos[q[1] * 3 + 2]); tg.material.opacity = Math.max(0, Math.min(1, (60 - q[0]) / 12)); tg.visible = true; });
         dbg = { near: near.length, d0: near[0] ? +near[0][0].toFixed(1) : null, inView: shown.length };
         const best = near[0]; slowK = shown.length && shown[0][0] < 8 ? .35 : 1;   // one in view and close: ease off so its name can be read
         if (best && best[0] < 3.5) amb.pass(.35 + (1 - best[0] / 3.5) * .65); } }   // passing close to a satellite: a swish

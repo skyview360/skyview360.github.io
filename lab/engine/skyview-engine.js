@@ -2148,6 +2148,7 @@
       passTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nt, transparent: true, depthTest: false, sizeAttenuation: false, opacity: 0 })); passTag.center.set(.04, -.6); passTag.renderOrder = 7; passTag.userData = { nc, nt, name: '' }; grp.add(passTag);
       tick(0, true); });
     const craft = []; let passTag = null, passI = -1;
+    window.r3SatDbg = () => ({ craft: craft.filter(m => m.visible).length, tag: passTag && passTag.visible ? passTag.userData.name : '' });   // for testing
     const nice = n => SAT_TAGS[n] || n.replace(/\s+/g, ' ').replace(/\b([A-Z])([A-Z]+)\b/g, (m0, a, b) => m0.length > 3 ? a + b.toLowerCase() : m0);
     function paintTag(name){ const { nc, nt } = passTag.userData, x = nc.getContext('2d'); x.clearRect(0, 0, 512, 50); x.font = '700 28px -apple-system,system-ui,sans-serif'; const tw = Math.min(512, Math.ceil(x.measureText(name).width) + 56);
       x.fillStyle = 'rgba(10,16,28,.72)'; x.beginPath(); x.roundRect(0, 0, tw, 50, 25); x.fill(); x.fillStyle = '#9FC2FF'; x.beginPath(); x.arc(26, 25, 8, 0, 7); x.fill(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(name, 44, 26); nt.needsUpdate = true;

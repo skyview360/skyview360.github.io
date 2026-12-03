@@ -1402,11 +1402,12 @@
       clearTimeout(pinHold); if (downAt){ const d0 = downAt; pinHold = setTimeout(() => { if (downAt === d0 && pts.size === 1){ downAt = null; pinAt(d0[0], d0[1]); } }, 650); } });   // press and hold the ground: drop a pin there
     // ---- pins: press and hold anywhere to mark that exact spot, see its weather and coordinates, and save it as a favourite ----
     function pinAt(x, y){ const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
-      const gh = ray.intersectObject(ground)[0]; if (!gh) return; const px = gh.point.x, pz = gh.point.z;
+      const gh = ray.intersectObject(ground)[0]; if (!gh) return; dropPin(gh.point.x, gh.point.z); }
+    function dropPin(px, pz, given){   // given: a pin someone shared with you (its own name and exact position)
       if (!pinMk){ const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 96; const x2 = c2.getContext('2d'); x2.fillStyle = '#FF3D6E'; x2.strokeStyle = '#fff'; x2.lineWidth = 5; x2.beginPath(); x2.moveTo(32, 92); x2.bezierCurveTo(28, 70, 6, 52, 6, 32); x2.arc(32, 32, 26, Math.PI, 0); x2.bezierCurveTo(58, 52, 36, 70, 32, 92); x2.closePath(); x2.fill(); x2.stroke(); x2.fillStyle = '#fff'; x2.beginPath(); x2.arc(32, 32, 9, 0, 7); x2.fill();
         const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; pinMk = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false })); pinMk.center.set(.5, 0); pinMk.scale.set(.035, .0525, 1); pinMk.renderOrder = 8; scene.add(pinMk); }
-      pinMk.position.set(px, hMesh(px, pz) + .002, pz); pinMk.visible = true; try { navigator.vibrate && navigator.vibrate(15); } catch {}
-      const l = { name: 'Pinned spot', sub: '', lat: latOf(pz), lon: lonOf(px), x: px, z: pz, pin: true }; townInfo(l);
+      pinMk.position.set(px, hMesh(px, pz) + .002, pz); pinMk.visible = true; if (!given) try { navigator.vibrate && navigator.vibrate(15); } catch {}
+      const l = { name: given ? given.name : 'Pinned spot', sub: '', lat: given ? given.lat : latOf(pz), lon: given ? given.lon : lonOf(px), x: px, z: pz, pin: true }; townInfo(l);
       if (window.r3PlaceName) Promise.resolve(window.r3PlaceName(l.lat, l.lon)).then(nm => { if (!nm || !nm.name) return; l.sub = 'Near ' + nm.name + (nm.sub ? ', ' + nm.sub : '');   // where that is, in words: shown on the card and kept with the saved pin
         const c = document.getElementById('r3Info'), tip = c && !c.hidden && c._l === l && c.querySelector('.r3-pin-tip'); if (tip) tip.textContent = l.sub + '. Tap ☆ to save this spot and name it'; }).catch(() => {});
     }
@@ -1973,7 +1974,7 @@
       mr.start(250); recBtn.classList.add('rec'); setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); }, 10000);
     };
     setTimeout(() => { try { updateEta(); } catch {} }, 0);
-    st = { planesNow(){ planesAt = 0; }, follow(hex, name){ followHex = hex; followName = name || null; planesAt = 0; }, el: renderer.domElement, orbState: () => ({ R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, ang: orbA, spin: orb.spin }),
+    st = { showPin(p){ const [x, z] = toXZ(p.lat, p.lon); if (Math.abs(x) < half && Math.abs(z) < half) dropPin(x, z, p); }, planesNow(){ planesAt = 0; }, follow(hex, name){ followHex = hex; followName = name || null; planesAt = 0; }, el: renderer.domElement, orbState: () => ({ R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, ang: orbA, spin: orb.spin }),
       setOrb(o){ orb.follow = true; orb.R = o.R; orb.Y = o.Y; if (o.tR != null) orb.tR = o.tR; if (o.tY != null) orb.tY = o.tY; orbA = o.ang; orb.spin = o.spin || 0; visU.value = 1; fadeSky(1, .1); const p0 = MODES.orbit(0); cam.position.copy(p0[0]); look.copy(fc3); cam.lookAt(look); },
       bid: bom && bom.id, moving: () => !!flight || !!transit, angle: () => orbA, addPlaces(pl){ addPlaces(pl); }, liveOff(){ live.on = false; samples = null; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); }, goTo, arrive, fadeSky, still(on){ orb.spinT = on ? 0 : .12; if (on) orb.spin = orb.spin * .3; }, pose: () => ({ p: [cam.position.x - fc.x, cam.position.y, cam.position.z - fc.z], l: [look.x - fc.x, look.y, look.z - fc.z], cellKm: 2 * bom.km / G }), where: () => ({ lat: fc.lat, lon: fc.lon, name: fc.name }), stop(){ stopped = true; cancelAnimationFrame(raf); removeEventListener('resize', onResize); renderer.dispose(); renderer.forceContextLoss(); ot.dispose(); geo.dispose(); cGeo.dispose(); texs.forEach(t => t.dispose()); gt.dispose(); renderer.domElement.remove(); } };
   }
@@ -2049,11 +2050,11 @@
     inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); fin(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); fin(false); } });
     inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => fin(true)); }
   // share a place: a link that opens SkyView360 right there (the phone's share sheet, or the link copied)
-  function svShare(p){ const nm = String(p.name || 'A place').slice(0, 60), url = `https://skyview360.github.io/?lat=${(+p.lat).toFixed(5)}&lon=${(+p.lon).toFixed(5)}&name=${encodeURIComponent(nm)}`, title = `${nm} in SkyView360`;
+  function svShare(p){ const nm = String(p.name || 'A place').slice(0, 60), url = `https://skyview360.github.io/?lat=${(+p.lat).toFixed(5)}&lon=${(+p.lon).toFixed(5)}&name=${encodeURIComponent(nm)}${p.pin ? '&pin=1' : ''}`, title = `${nm} in SkyView360`;
     const say = t => { const n2 = document.getElementById('r3Note'); if (!n2) return; n2.textContent = t; n2.style.display = ''; clearTimeout(svShare.t); svShare.t = setTimeout(() => { n2.style.display = 'none'; }, 2600); };
     const copy = () => { try { navigator.clipboard.writeText(url).then(() => say('Link copied. Paste it to share'), () => say(url)); } catch { say(url); } };
     if (navigator.share) navigator.share({ title, text: title, url }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy(); }
-  window.r3Share = svShare;
+  window.r3Share = svShare; window.r3ShowPin = p => { if (!st || !st.showPin) return false; st.showPin(p); return true; };   // a shared pin link: show the pin and its card
   function rideModel(k){
     const g = new THREE.Group(), U = { blink: [], strobe: [], flames: [], chase: [], beam: null, ring: null, env: null, under: null, eng: [] };
     const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .1, ...o }), B = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });

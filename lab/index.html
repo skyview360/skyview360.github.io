@@ -151,10 +151,10 @@ function skyview(){
   svP.catch(() => { svP = null; });
   return svP;
 }
-async function openAt(p){
+async function openAt(p, pin){
   store.set('last', p); document.body.classList.add('booting'); try { showLast(); } catch {} status(`Opening SkyView over ${p.name}…`);
   try { if (p && p.name) document.title = p.name + ' · ' + document.title.split(' · ').pop(); } catch {}
-  try { const sv = await skyview(); await sv.open(p); }
+  try { const sv = await skyview(); await sv.open(p); if (pin){ let n = 0; const go = () => { try { if (window.r3ShowPin && window.r3ShowPin(p)) return; } catch {} if (++n < 12) setTimeout(go, 800); }; setTimeout(go, 1200); } }   // opened from a shared pin: show the pin and its card
   catch { status(''); document.body.classList.remove('booting'); toast('SkyView couldn’t load. Check your connection and try again.'); }
 }
 // location only when you ask for it, and only to centre the view
@@ -245,7 +245,7 @@ paintAcct();
 // the home screen is the opening screen; a link to a place (?lat=&lon=&name=) still opens straight in SkyView
 { const q = new URLSearchParams(location.search), la = parseFloat(q.get('lat')), lo = parseFloat(q.get('lon'));
   let back = null; try { back = JSON.parse(sessionStorage.getItem('sv_open') || 'null'); } catch {}   // the phone reloaded the page while SkyView was open: carry on where you were
-  if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) openAt({ name: (q.get('name') || 'Selected place').slice(0, 60), sub: '', lat: la, lon: lo });
+  if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) openAt({ name: (q.get('name') || 'Selected place').slice(0, 60), sub: '', lat: la, lon: lo }, q.get('pin') === '1');
   else if (back && isFinite(back.lat) && isFinite(back.lon)) openAt(back);
   else document.body.classList.remove('booting'); }
 $('ver').textContent = `SkyView360 Lab · based on ${APP_VERSION}`;

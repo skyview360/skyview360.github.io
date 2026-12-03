@@ -57,3 +57,4 @@
 - After flying on, the previous map stops its cloud and lightning refresh timers (they kept running and fetching for every place visited).
 - Weather card: solid background; on phones the chips, compass and altitude meter hide while it is open.
 - A dropped pin says where it is ("Near Cowes, Victoria"). Pin name tags hide when they would cover a town label or another pin tag.
+- Sharing a pin: the link opens with the pin on the map and its card, ready to save.

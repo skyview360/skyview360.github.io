@@ -400,10 +400,11 @@
     const gg = new THREE.PlaneGeometry(G, G, G - 1, G - 1), gp = gg.attributes.position;
     for (let i = 0; i < gp.count; i++) gp.setZ(i, hAtCell(i % G, Math.floor(i / G)));
     gg.computeVertexNormals();
+    { const nm = gg.attributes.normal; for (let i = 0; i < nm.count; i++){ const f = ringFall(i % G, Math.floor(i / G)); if (f < 1){ nm.setXYZ(i, nm.getX(i) * f, nm.getY(i) * f, nm.getZ(i) * f + (1 - f)); } } nm.needsUpdate = true; }   // the edge slopes down to the wider map: light it flat, so low sun doesn't draw a dark or bright ring
     const ambL = new THREE.AmbientLight(0xffffff, 1.6); scene.add(ambL); const sunL = new THREE.DirectionalLight(0xffffff, 1.8); sunL.position.set(-40, 60, -20); scene.add(sunL);
-    const am = document.createElement('canvas'); am.width = am.height = 512; { const ax = am.getContext('2d'), gr = ax.createRadialGradient(256, 256, 250, 256, 256, 256); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000'); ax.fillStyle = gr; ax.fillRect(0, 0, 512, 512); }
-    const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: gt, alphaMap: new THREE.CanvasTexture(am), alphaTest: .5 }));   // square corners cut away: only the round radar area stands up
-    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    const am = document.createElement('canvas'); am.width = am.height = 512; { const ax = am.getContext('2d'), gr = ax.createRadialGradient(256, 256, 226, 256, 256, 256); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000'); ax.fillStyle = gr; ax.fillRect(0, 0, 512, 512); }
+    const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: gt, alphaMap: new THREE.CanvasTexture(am), transparent: true, alphaTest: .02 }));   // square corners cut away, and a soft edge so it melts into the wider map (no circle outline)
+    ground.rotation.x = -Math.PI / 2; ground.renderOrder = -.5; scene.add(ground);
     // roads: a separate layer on the same terrain, faded out as you get low (at close range they're far too wide to look right)
     let roadsL = null;
     if (groundCanvas.roads){ const rt = new THREE.CanvasTexture(groundCanvas.roads); rt.colorSpace = THREE.SRGBColorSpace; rt.anisotropy = 4;

@@ -27,3 +27,4 @@
 - Settings › Town lights toggle.
 
 - Plane sound (nearest plane within ~9 km, panned to its side) and Settings › Sounds to turn each sound on or off.
+- Soft edge on the local map, lit flat at the rim: no circle outline (seen over Egypt at sunrise).

@@ -34,3 +34,4 @@
 - World Tour: 3 slots to save tours and load them again.
 - Satellites toggle in Settings; nearest satellites in view are named with height and position; the flight slows briefly as you pass one.
 - Sharper close-up photos when you get low: about 2 m, then 1 m per pixel.
+- Town card shows coordinates (tap to copy). Favourites can be renamed in Edit.

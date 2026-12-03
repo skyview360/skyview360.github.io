@@ -1177,6 +1177,7 @@
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', ev => { const a = ev.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') c.hidden = true;
+          if (a.dataset.a === 'copy' && c._l){ const t = `${c._l.lat.toFixed(5)}, ${c._l.lon.toFixed(5)}`; try { navigator.clipboard.writeText(t).then(() => { const o = a.textContent; a.textContent = 'Copied ' + t; setTimeout(() => { a.textContent = o; }, 1600); }, () => {}); } catch {} }
           if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); }
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       if (!again){ clearSel(); selP = o; selDraw(); planeRoute(o); }
@@ -1291,13 +1292,14 @@
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') hideInfo();
+          if (a.dataset.a === 'copy' && c._l){ const t = `${c._l.lat.toFixed(5)}, ${c._l.lon.toFixed(5)}`; try { navigator.clipboard.writeText(t).then(() => { const o = a.textContent; a.textContent = 'Copied ' + t; setTimeout(() => { a.textContent = o; }, 1600); }, () => {}); } catch {} }
           if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); }   // the star works whichever card opened first
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       c._l = l; c._plane = null; c.hidden = false; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', `Weather for ${l.name}`); c.tabIndex = -1;
       if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
       if (townInfo.kb){ townInfo.kb = false; c.focus({ preventScroll: true }); }
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
-      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><h4>${esc(l.name)}</h4>`;
+      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>`;
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
         c.innerHTML = head + '<div class="r3-info-load">Getting the weather…</div>';
         try {

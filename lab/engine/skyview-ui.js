@@ -94,7 +94,7 @@
     const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;
     const BIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>`;
     function r3Rows(list, tag){ return list.map((p, i) => { if (p.i != null) i = p.i; const fav = r3Fav(p) >= 0;
-      const act = tag === 'f' && r3Edit ? `<span class="r3-a"><i data-up="${i}" class="${i ? '' : 'off'}">↑</i><i data-del="f${i}" class="del">${BIN}</i></span>`
+      const act = tag === 'f' && r3Edit ? `<span class="r3-a"><i data-ren="${i}" aria-label="Rename" title="Rename">✎</i><i data-up="${i}" class="${i ? '' : 'off'}">↑</i><i data-del="f${i}" class="del">${BIN}</i></span>`
         : tag === 'c' && r3Edit ? `<span class="r3-a"><i data-del="c${i}" class="del">${BIN}</i></span>`
         : `<span class="r3-a"><i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
       const tn = tourBuild ? tourList.findIndex(q => same(q, p)) : -1;
@@ -184,6 +184,11 @@
         if (i >= 0) tourList.splice(i, 1); else if (tourList.length < TOUR_MAX) tourList.push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon });
         else { const n = $('r3Note'); n.textContent = `The tour holds ${TOUR_MAX} places`; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 2000); }
         store.set('wx_tour', tourList); r3Draw(); return; }
+      { const rn = e.target.closest('[data-ren]'); if (rn){ e.stopPropagation(); const i = +rn.dataset.ren, f = H.favs()[i], row = rn.closest('.r3-row'), b = row && row.querySelector('.r3-n b'); if (!f || !b) return;   // rename a favourite (handy for saved coordinates)
+          const inp = document.createElement('input'); inp.className = 'r3-ren'; inp.value = f.name; inp.maxLength = 60; inp.setAttribute('aria-label', 'Favourite name'); b.replaceWith(inp); inp.focus(); inp.select();
+          let done = false; const save = keep => { if (done) return; done = true; const v = inp.value.trim(); if (keep && v && v !== f.name){ if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, llTxt(f.lat, f.lon)].filter(Boolean).join(' · '); f.name = v; H.favsChanged(); } r3Draw(); };
+          inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); save(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); save(false); } });
+          inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => save(true)); return; } }
       const t = e.target.closest('[data-edit],[data-star],[data-del],[data-up]');
       if (t){ e.stopPropagation();
         if (t.dataset.edit !== undefined) r3Edit = !r3Edit;

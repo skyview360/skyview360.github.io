@@ -259,3 +259,4 @@
 .r3tl em{min-width:66px;text-align:center}   /* fixed width: the bar no longer jumps as the tag changes Past / Now / Forecast */
 @media (max-width:440px){ .r3tl{gap:6px}.r3tl>span{font-size:11.5px}.r3tl em{font-size:10px;padding:2px 5px;letter-spacing:.3px;min-width:62px}.r3tl-pp{width:24px;height:24px} }
 .r3-info:focus{outline:none}.r3-info:focus-visible{box-shadow:0 0 0 2px #8FCBFF}
+.r3-fsort{display:inline-flex;gap:2px;margin-left:8px;padding:2px;border-radius:999px;background:rgba(255,255,255,.08);vertical-align:middle}.r3-fsort button{border:0;background:none;color:#fff;font:600 11px/1 inherit;font-family:inherit;padding:5px 9px;border-radius:999px;opacity:.7;cursor:pointer;text-transform:none;letter-spacing:0}.r3-fsort button.on{background:rgba(255,255,255,.9);color:#111;opacity:1}

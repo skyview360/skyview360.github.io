@@ -166,8 +166,13 @@
       { const fs = e.target.closest('[data-fsort]'); if (fs){ e.stopPropagation(); store.set('wx_r3_favsort', fs.dataset.fsort); r3Draw(); return; } }
       if (e.target.closest('[data-here]')){ e.stopPropagation(); r3Here(e.target.closest('[data-here]')); return; }
       if (e.target.closest('[data-tour]')){ e.stopPropagation(); tourBuild = true; r3Edit = false; r3Draw(); return; }
-      const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear]');
+      const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear],[data-tsave],[data-tload],[data-tsdel]');
       if (tb){ e.stopPropagation();
+        { const sl = tourSlots(); let n = null;
+          if (tb.dataset.tsave != null && tourList.length){ n = +tb.dataset.tsave; sl[n] = { list: tourList.slice(), t: Date.now() }; }
+          else if (tb.dataset.tload != null && sl[+tb.dataset.tload]){ tourList = sl[+tb.dataset.tload].list.slice(); }
+          else if (tb.dataset.tsdel != null){ n = +tb.dataset.tsdel; sl[n] = null; }
+          if (tb.dataset.tsave != null || tb.dataset.tload != null || tb.dataset.tsdel != null){ store.set('wx_tour_slots', sl); store.set('wx_tour', tourList); r3Draw(); return; } }
         if (tb.dataset.tdel != null) tourList.splice(+tb.dataset.tdel, 1);
         else if (tb.dataset.tclear != null) tourList = [];
         else if (tb.dataset.tcancel != null) tourBuild = false;
@@ -222,9 +227,13 @@
     const TOUR_MAX = 10, TOUR_STAY = 22;   // seconds of orbit at each place once it has finished loading
     const PLANE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L3 11l1.5-1.5 7.5.5 4-4.5c.8-.9 2.2-1 3-.2s.7 2.2-.2 3l-4.5 4 .5 7.5L13 21.5l-2.5-7.5"/></svg>`;
     let tourList = store.get('wx_tour', []), tourBuild = false, tour = null;
+    const tourSlots = () => { const a = store.get('wx_tour_slots', null); return [0, 1, 2].map(i => (Array.isArray(a) && a[i] && Array.isArray(a[i].list) && a[i].list.length) ? a[i] : null); };   // 3 slots to keep tours in
     function tourBuilderHTML(){
       return `<div class="r3-tb"><h5>World Tour <small>${tourList.length}/${TOUR_MAX} · tap places below to add</small></h5>
         <div class="r3-tchips">${tourList.length ? tourList.map((p, i) => `<span data-tdel="${i}">${i + 1}. ${esc(p.name)} <i>✕</i></span>`).join('') : '<em>Search for places, or pick favourites and world capitals below</em>'}</div>
+        <div class="r3-tslots"><small>Saved tours</small>${tourSlots().map((t, i) => t
+          ? `<div class="r3-tslot"><button data-tload="${i}" title="Load this tour"><b>${i + 1}</b><span>${esc(t.list.map(p => p.name).join(' → '))}</span><em>${t.list.length}</em></button>${tourList.length ? `<button class="sv" data-tsave="${i}" title="Save the current list over this slot">Save here</button>` : ''}<button class="x" data-tsdel="${i}" aria-label="Delete saved tour ${i + 1}">✕</button></div>`
+          : `<div class="r3-tslot empty"><button data-tsave="${i}" ${tourList.length ? '' : 'disabled'}><b>${i + 1}</b><span>${tourList.length ? 'Save this tour here' : 'Empty slot'}</span></button></div>`).join('')}</div>
         <div class="r3-tgo"><button data-tcancel>Close</button>${tourList.length ? '<button data-tclear>Clear</button>' : ''}<button class="go" data-tgo ${tourList.length ? '' : 'disabled'}>Start tour</button></div></div>`;
     }
     const T_ICON = { pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',

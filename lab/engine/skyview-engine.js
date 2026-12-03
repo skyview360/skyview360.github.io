@@ -433,7 +433,7 @@
         const midC = Math.cos((s + n) / 2 * Math.PI / 180), spanKm = (e - w) * 111.32 * midC, z = Math.max(2, Math.min(7, Math.round(Math.log2(4 * 40075 * midC / spanKm))));
         const tx = lon => (lon + 180) / 360 * 2 ** z, ty = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
         const x0 = tx(w), x1 = tx(e), y0 = ty(n), y1 = ty(s), S = 1024, hole = S / 2 / 9;
-        const mask = (x2) => { const g = x2.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(hole * .96 / (S / 2), 'rgba(0,0,0,0)'); g.addColorStop(hole * 1.12 / (S / 2), 'rgba(0,0,0,1)');
+        const mask = (x2) => { const g = x2.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); g.addColorStop(0, 'rgba(0,0,0,1)');
           g.addColorStop(.86, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x2.globalCompositeOperation = 'destination-in'; x2.fillStyle = g; x2.fillRect(0, 0, S, S); x2.globalCompositeOperation = 'source-over'; };
         const one = async path => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), jobs = [];
           for (let X = Math.floor(x0); X <= Math.floor(x1); X++) for (let Y = Math.floor(y0); Y <= Math.floor(y1); Y++) jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous';
@@ -445,14 +445,14 @@
           c.width = c.height = 0; mask(x2); const t = new THREE.CanvasTexture(c2); t.colorSpace = THREE.SRGBColorSpace; return t; };
         const texs = []; for (const f of list){ texs.push(await one(f.path)); if (stopped) return; }
         wideR.tex = texs; wideR.list = list;
-        wideR.mesh = new THREE.Mesh(new THREE.PlaneGeometry(G * 9, G * 9), new THREE.MeshBasicMaterial({ map: texs[texs.length - 1], transparent: true, depthWrite: false, opacity: 0 }));
+        wideR.mesh = new THREE.Mesh(new THREE.PlaneGeometry(G * 9, G * 9), new THREE.MeshBasicMaterial({ map: texs[texs.length - 1], transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
         wideR.mesh.rotation.x = -Math.PI / 2; wideR.mesh.position.y = .4; wideR.mesh.renderOrder = 3; wideR.mesh.visible = false; scene.add(wideR.mesh);
         const cr = document.getElementById('r3Credit'); if (cr && !/Wide radar/.test(cr.textContent)) cr.textContent += ' · Wide radar: RainViewer (observed)';
       } catch { wideR.failed = true; } finally { wideR.busy = false; }
     }
     window.r3WideState = () => ({ camY: cam.position.y, orb: { R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, f: orb.follow }, mode, loaded: !!wideR.list, busy: wideR.busy, failed: wideR.failed, cur: wideR.cur, vis: !!(wideR.mesh && wideR.mesh.visible) });   // for checking
     function tickWideRadar(){
-      const camH = cam.position.y, want = Math.max(0, Math.min(1, (camH - 90) / 80));
+      const camH = cam.position.y, want = Math.max(0, Math.min(1, (camH - 120) / 80));
       if (camH > 60) wideRadarLoad();
       // the camera sees further the higher it goes (and keeps depth precision close up)
       { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
@@ -1319,7 +1319,7 @@
     });
     const orbVel = { v: 0, t: 0 };
     // three set heights, always orbiting: above the clouds, the standard view, and just under the cloud base
-    const HTS = { radar: [110, 430], max: [72, 86], high: [44, 30], mid: [30, 14], low: [13, 4.2] }, hts = document.getElementById('r3Hts');   // radar: high above, looking down on the wide radar map
+    const HTS = { radar: [50, 300], max: [72, 86], high: [44, 30], mid: [30, 14], low: [13, 4.2] }, hts = document.getElementById('r3Hts');   // radar: high above, looking down on the wide radar map
     // approximate real altitude: the cloud base in SkyView stands for about 2,000 m (a typical rain-cloud base)
     const altM = y => Math.max(0, Math.round((y - hAt(fc.x, fc.z)) / TOP * 2000 / 50) * 50), fmtAlt = m => m.toLocaleString('en-AU') + ' m';
     const NAMES = { radar: 'Radar', max: 'Max', high: 'High', mid: 'Medium', low: 'Low' }, toFt = m => (Math.round(m * 3.281 / 100) * 100).toLocaleString('en-AU') + ' ft';
@@ -1403,7 +1403,7 @@
         m3.material.opacity = Math.max(0, Math.min(1, (dd - 6) / 10)) * near;   // fades out when you're right up against it, or when it would sit on top of your town
         const out = cam.position.x * Math.cos(m3.userData.mid) + cam.position.z * Math.sin(m3.userData.mid) > half - 1.6, fl = out ? -1 : 1; if (m3.material.map.repeat.x !== fl){ m3.material.map.repeat.x = fl; m3.material.map.offset.x = out ? 1 : 0; } }
       tickFlight(dt); tickPlanes(dt); tickLive(dt); if (pinBall) kmSync(pinBall, cam, renderer.domElement); tickAlt(dt); tickSky(dt); tickWind(dt); placeOrbs();
-      if (visGo.wait > 0) visGo.wait -= dt; else visU.value += Math.max(-dt * visGo.rate, Math.min(dt * visGo.rate, visGo.to - visU.value));
+      if (visGo.wait > 0) visGo.wait -= dt; else { const hiV = Math.max(0, Math.min(1, 1 - (cam.position.y - 140) / 100)); visU.value += Math.max(-dt * Math.max(visGo.rate, 1), Math.min(dt * visGo.rate, Math.min(visGo.to, hiV) - visU.value)); }   // up at the Radar height the 3D clouds (radar circle only) step aside
       deckU.value += (deckGo.to - deckU.value) * Math.min(1, dt * .8);
       if (sheet){ const above = Math.min(1, Math.max(0, (cam.position.y - sheet.position.y + 1) / 5)); sheet.material.opacity = .62 * visU.value * Math.min(1, deckU.value * 1.5) * above; sheet.visible = above > .01 && !volMesh; }   // the sheet only shows when you're looking down on it
       cGeo.setDrawRange(0, deckU.value < .02 ? zone.length * 2 : cN);   // no cloud deck reported: skip its points entirely

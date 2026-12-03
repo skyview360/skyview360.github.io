@@ -69,7 +69,9 @@ it is listed under "Pinned locations". Hosts that sync favourites should match p
 radius: pins can be metres apart. SkyView360's shell (`shell/index.html`, `mergeFavs`) is the reference: per-place change times
 and deletion markers, so two devices never overwrite each other.
 
-Share links are `https://skyview360.github.io/?lat=..&lon=..&name=..`; both apps' Share buttons produce them.
+Share links are `https://skyview360.github.io/?lat=..&lon=..&name=..`; both apps' Share buttons produce them. Add `&pin=1` and the
+link opens with a pin and its card on that exact spot. A tour is `?tour=lat,lon,name;lat,lon,name…` (up to 10 stops): it opens at the
+first stop with the tour in the builder.
 
 ## Releasing (coordinated, both apps)
 

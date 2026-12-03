@@ -1254,21 +1254,31 @@
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let pinHold = 0, pinMk = null;
     // ---- saved favourites (towns, coordinates and pins) shown as pins on the map; tap one for its card ----
     const favPins = []; let favSig = '', favT = 0;
+    function paintFavPin(p){ const nm = String(p.f.name).slice(0, 40), c2 = p.c2 || (p.c2 = document.createElement('canvas')), x2 = c2.getContext('2d'), F1 = '700 26px -apple-system,system-ui,sans-serif';
+      const tt = p.hi != null ? [`${Math.round(p.hi)}°`, `${Math.round(p.lo)}°`] : null; x2.font = F1; const w1 = p.isTown ? 0 : Math.ceil(x2.measureText(nm).width), wt = tt && !p.isTown ? Math.ceil(x2.measureText(tt[0] + ' ' + tt[1]).width) + 12 : 0;
+      const tw = p.isTown ? 0 : w1 + wt + 28; c2.width = 44 + (tw ? tw + 6 : 0); c2.height = 64; x2.clearRect(0, 0, c2.width, 64);
+      x2.fillStyle = '#FFC83D'; x2.strokeStyle = '#fff'; x2.lineWidth = 4; x2.beginPath(); x2.moveTo(22, 62); x2.bezierCurveTo(19, 46, 4, 36, 4, 22); x2.arc(22, 22, 18, Math.PI, 0); x2.bezierCurveTo(40, 36, 25, 46, 22, 62); x2.closePath(); x2.fill(); x2.stroke();
+      x2.fillStyle = '#7A4B00'; x2.font = '700 20px -apple-system,system-ui,sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('★', 22, 22);
+      if (tw){ x2.textAlign = 'left'; x2.fillStyle = 'rgba(10,16,28,.78)'; x2.beginPath(); x2.roundRect(48, 4, tw, 38, 19); x2.fill(); x2.font = F1; x2.fillStyle = '#fff'; x2.fillText(nm, 62, 24);
+        if (tt){ let xx = 62 + w1 + 12; x2.fillStyle = '#FFB347'; x2.fillText(tt[0], xx, 24); xx += x2.measureText(tt[0] + ' ').width; x2.fillStyle = '#7CC4FF'; x2.fillText(tt[1], xx, 24); } }   // today's high and low, like the town tags
+      if (!p.sp){ const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; p.sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false })); p.sp.renderOrder = 7; scene.add(p.sp); }
+      else { p.sp.material.map.dispose(); p.sp.material.map = new THREE.CanvasTexture(c2); p.sp.material.map.colorSpace = THREE.SRGBColorSpace; p.sp.material.needsUpdate = true; }
+      const hgt = .042; p.sp.scale.set(hgt * c2.width / 64, hgt, 1); p.sp.center.set(22 / c2.width, 0); p.sp.position.set(p.x, hMesh(p.x, p.z) + .002, p.z); }
     function syncFavPins(dt){ if ((favT -= dt) > 0) return; favT = 1.5; const L = window.r3Favs ? window.r3Favs() : [], sig = JSON.stringify(L.map(f => [f.name, f.lat, f.lon])); if (sig === favSig) return; favSig = sig;
+      const was = new Map(favPins.map(p => [p.f.lat.toFixed(4) + ',' + p.f.lon.toFixed(4), p]));
       favPins.forEach(p => { scene.remove(p.sp); p.sp.material.map.dispose(); p.sp.material.dispose(); }); favPins.length = 0;
       L.forEach(f => { const x = (f.lon - w) / (e - w) * G - half, z = (n - f.lat) / (n - s) * G - half; if (!isFinite(x) || Math.abs(x) > G * 1.4 || Math.abs(z) > G * 1.4) return;
-        const isTown = labels.some(l => Math.hypot(l.x - x, l.z - z) < .25), nm = String(f.name).slice(0, 40), c2 = document.createElement('canvas'), x2 = c2.getContext('2d'); x2.font = '700 26px -apple-system,system-ui,sans-serif';
-        const tw = isTown ? 0 : Math.ceil(x2.measureText(nm).width) + 28; c2.width = 44 + (tw ? tw + 6 : 0); c2.height = 64;
-        x2.fillStyle = '#FFC83D'; x2.strokeStyle = '#fff'; x2.lineWidth = 4; x2.beginPath(); x2.moveTo(22, 62); x2.bezierCurveTo(19, 46, 4, 36, 4, 22); x2.arc(22, 22, 18, Math.PI, 0); x2.bezierCurveTo(40, 36, 25, 46, 22, 62); x2.closePath(); x2.fill(); x2.stroke();
-        x2.fillStyle = '#7A4B00'; x2.font = '700 20px -apple-system,system-ui,sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('★', 22, 22);
-        if (tw){ x2.textAlign = 'left'; x2.fillStyle = 'rgba(10,16,28,.78)'; x2.beginPath(); x2.roundRect(48, 4, tw, 38, 19); x2.fill(); x2.fillStyle = '#fff'; x2.font = '700 26px -apple-system,system-ui,sans-serif'; x2.fillText(nm, 62, 24); }
-        const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false }));
-        const hgt = .042; sp.scale.set(hgt * c2.width / 64, hgt, 1); sp.center.set(22 / c2.width, 0); sp.position.set(x, hMesh(x, z) + .002, z); sp.renderOrder = 7; scene.add(sp); favPins.push({ sp, f, x, z }); }); }
+        const old = was.get(f.lat.toFixed(4) + ',' + f.lon.toFixed(4)), p = { f, x, z, isTown: labels.some(l => Math.hypot(l.x - x, l.z - z) < .25), hi: old ? old.hi : null, lo: old ? old.lo : null }; paintFavPin(p); favPins.push(p); });
+      const need = favPins.filter(p => !p.isTown && p.hi == null); if (!need.length) return;
+      omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${need.map(p => p.f.lat.toFixed(3)).join(',')}&longitude=${need.map(p => p.f.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, 2 * 3600e3)
+        .then(j => { if (!st) return; if (!Array.isArray(j)) j = [j]; j.forEach((d, k) => { const p = need[k]; if (p && d.daily && favPins.includes(p)){ p.hi = d.daily.temperature_2m_max[0]; p.lo = d.daily.temperature_2m_min[0]; paintFavPin(p); } }); }).catch(() => {}); }
     function favPinAt(x, y){ const r = el.getBoundingClientRect(); let best = null, bd = 28;
       for (const p of favPins){ const v = p.sp.position.clone().project(cam); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width - (x - r.left), (1 - v.y) / 2 * r.height - (y - r.top) + 14); if (d < bd){ bd = d; best = p; } } return best; }
     function tapAt(x, y){
       { const pl = planeAt(x, y); if (pl){ planeCard(pl); return true; } }   // a plane under your finger: its details
-      { const fp = favPinAt(x, y); if (fp){ hidePop(); townInfo({ name: fp.f.name, sub: fp.f.sub || '', lat: fp.f.lat, lon: fp.f.lon, x: fp.x, z: fp.z }); return true; } }   // one of your saved places
+      { const fp = favPinAt(x, y); if (fp){ hidePop();   // one of your saved places: go there; tap it again once you're there for its weather card
+          if (Math.hypot(fc.x - fp.x, fc.z - fp.z) < .3 || !window.r3GoTo) townInfo({ name: fp.f.name, sub: fp.f.sub || '', lat: fp.f.lat, lon: fp.f.lon, x: fp.x, z: fp.z, pin: !!fp.f.pin }); else { hideInfo(); window.r3GoTo({ name: fp.f.name, sub: fp.f.sub || '', lat: fp.f.lat, lon: fp.f.lon }); }
+          return true; } }
       const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
       const vis = labels.filter(l => l.sp.visible && l.sp.material.opacity > .3).map(l => l.sp);
       const hit = ray.intersectObjects(vis)[0];

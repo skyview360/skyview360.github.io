@@ -91,6 +91,7 @@
     // favourite a town straight from its weather card
     window.r3IsFav = p => r3Fav(p) >= 0;
     window.r3Favs = () => H.favs();
+    window.r3GoTo = p => r3Go(p);   // a saved pin tapped on the map
     window.r3FavRename = (p, name) => { const f = H.favs()[r3Fav(p)]; if (!f || !name || name === f.name) return; if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, `${Math.abs(f.lat).toFixed(4)}° ${f.lat < 0 ? 'S' : 'N'}, ${Math.abs(f.lon).toFixed(4)}° ${f.lon < 0 ? 'W' : 'E'}`].filter(Boolean).join(' · '); f.name = name; H.favsChanged(); };
     window.r3FavToggle = p => { const i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon, ...(p.pin ? { pin: true } : {}) }); H.favsChanged(); return i < 0; };
     const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;

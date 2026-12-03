@@ -504,8 +504,8 @@
       } catch {} finally { wideS.busy = false; }
     }
     function tickWideRadar(){
-      const camH = cam.position.y, want = Math.max(0, Math.min(1, (camH - 120) / 80));
-      if (camH > 60){ wideRadarLoad(); wideSatLoad(); }
+      const camH = cam.position.y, want = Math.max(0, Math.min(1, (camH - 55) / 40));   // the wide clouds take over before the 3D clouds' round edge comes into view
+      if (camH > 35){ wideRadarLoad(); wideSatLoad(); }
       if (wideS.mesh){ const on = want > .01 && !(window.r3Layers && window.r3Layers.clouds === false); wideS.mesh.visible = wideS.shadow.visible = on; wideS.mesh.material.opacity = want * .9; wideS.shadow.material.opacity = want * .22; }
       // the camera sees further the higher it goes (and keeps depth precision close up)
       { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
@@ -1464,7 +1464,7 @@
         m3.material.opacity = Math.max(0, Math.min(1, (dd - 6) / 10)) * near;   // fades out when you're right up against it, or when it would sit on top of your town
         const out = cam.position.x * Math.cos(m3.userData.mid) + cam.position.z * Math.sin(m3.userData.mid) > half - 1.6, fl = out ? -1 : 1; if (m3.material.map.repeat.x !== fl){ m3.material.map.repeat.x = fl; m3.material.map.offset.x = out ? 1 : 0; } }
       tickFlight(dt); tickPlanes(dt); tickLive(dt); if (pinBall) kmSync(pinBall, cam, renderer.domElement); tickAlt(dt); tickSky(dt); tickWind(dt); placeOrbs();
-      if (visGo.wait > 0) visGo.wait -= dt; else { const hiV = Math.max(0, Math.min(1, 1 - (cam.position.y - 140) / 100)); visU.value += Math.max(-dt * Math.max(visGo.rate, 1), Math.min(dt * visGo.rate, Math.min(visGo.to, hiV) - visU.value)); }   // up at the Radar height the 3D clouds (radar circle only) step aside
+      if (visGo.wait > 0) visGo.wait -= dt; else { const hiV = Math.max(0, Math.min(1, 1 - (cam.position.y - 60) / 40)); visU.value += Math.max(-dt * Math.max(visGo.rate, 1), Math.min(dt * visGo.rate, Math.min(visGo.to, hiV) - visU.value)); }   // up at the Radar height the 3D clouds (radar circle only) step aside
       deckU.value += (deckGo.to - deckU.value) * Math.min(1, dt * .8);
       if (sheet){ const above = Math.min(1, Math.max(0, (cam.position.y - sheet.position.y + 1) / 5)); sheet.material.opacity = .62 * visU.value * Math.min(1, deckU.value * 1.5) * above; sheet.visible = above > .01 && !volMesh; }   // the sheet only shows when you're looking down on it
       cGeo.setDrawRange(0, deckU.value < .02 ? zone.length * 2 : cN);   // no cloud deck reported: skip its points entirely

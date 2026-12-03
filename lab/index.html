@@ -119,6 +119,18 @@ async function placeName(lat, lon){
   return (await osmName(lat, lon)) || { name: 'My location', sub: `${lat.toFixed(2)}, ${lon.toFixed(2)}` };
 }
 let favs = store.get('wx_saved', []);
+// favourites sync between devices: each one keyed by its exact spot (pins can be metres apart), with when it was last changed;
+// deleting one leaves a marker so it doesn't come back from another device
+const fKey = p => (+p.lat).toFixed(4) + ',' + (+p.lon).toFixed(4), fJs = p => JSON.stringify(Object.assign({}, p, { mt: undefined }));
+let favSnap = new Map(favs.map(p => [fKey(p), fJs(p)]));
+function noteFavChanges(){ const now = Date.now(), tomb = store.get('wx_saved_del', {}) || {}, cur = new Map();
+  favs.forEach(p => { const k = fKey(p), js = fJs(p); cur.set(k, js); if (favSnap.get(k) !== js){ p.mt = now; delete tomb[k]; } });
+  for (const k of favSnap.keys()) if (!cur.has(k)) tomb[k] = now; favSnap = cur; store.set('wx_saved_del', tomb); }
+function mergeFavs(rf, rt){ const tomb = Object.assign({}, rt || {}), lt = store.get('wx_saved_del', {}) || {}, old = Date.now() - 120 * 864e5;
+  for (const k in lt) tomb[k] = Math.max(tomb[k] || 0, lt[k]); for (const k in tomb) if (tomb[k] < old) delete tomb[k];
+  const out = [], idx = new Map(); favs.forEach(p => { idx.set(fKey(p), out.length); out.push(p); });
+  (rf || []).forEach(q => { const k = fKey(q), i = idx.get(k); if (i == null){ idx.set(k, out.length); out.push(q); } else if ((q.mt || 0) > (out[i].mt || 0)) out[i] = q; });
+  favs = out.filter(p => !(tomb[fKey(p)] && tomb[fKey(p)] >= (p.mt || 0))); store.set('wx_saved', favs); store.set('wx_saved_del', tomb); favSnap = new Map(favs.map(p => [fKey(p), fJs(p)])); return tomb; }
 let svP = null;
 function skyview(){
   if (svP) return svP;
@@ -128,7 +140,7 @@ function skyview(){
     await Promise.all([loadOnce('link', { rel: 'stylesheet', href: base + 'skyview.css' + t, 'data-lib': 'svcss' }), loadOnce('script', { src: base + 'skyview-ui.js' + t, 'data-lib': 'svui' })]);
     SkyView.mount({
       store, supabaseUrl: SB_URL, placeName,
-      favs: () => favs, favsChanged: () => { store.set('wx_saved', favs); syncSoon(); },
+      favs: () => favs, favsChanged: () => { noteFavChanges(); store.set('wx_saved', favs); syncSoon(); },
       account: { label: () => user ? `Account · ${user.email}` : 'Log in or create account', open: () => openAcct() },
       onPlace: p => { store.set('last', p); showLast(); try { if (sessionStorage.getItem('sv_open')) sessionStorage.setItem('sv_open', JSON.stringify(p)); } catch {} },   // a place picked inside SkyView becomes "Open SkyView" and survives a reload
       openWeather: p => { window.open(`https://benwintle73.github.io/throttle/weather/?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}&name=${encodeURIComponent(p.name || '')}`, '_blank', 'noopener'); },
@@ -172,7 +184,7 @@ async function pull(){
   if (!sb || !user) return;
   const { data, error } = await sb.from('weather_profiles').select('data').eq('user_id', user.id).maybeSingle(); if (error) throw error;
   const r = (data && data.data) || {};
-  const rf = r.wx_saved || [], lf = favs; favs = [...rf, ...lf.filter(p => !rf.some(q => sameP(p, q)))]; store.set('wx_saved', favs);
+  mergeFavs(r.wx_saved, r.wx_saved_del);
   SV_SET.forEach(k => { if (r[k] !== undefined && store.get(k, undefined) === undefined) store.set(k, r[k]); });   // settings: this device's own choice wins; a new device takes the account's
   const rr = r.wx_r3_recent || [], lr = store.get('wx_r3_recent', []) || []; store.set('wx_r3_recent', [...lr, ...rr.filter(p => !lr.some(q => sameP(p, q)))].slice(0, 12));
   await push();
@@ -180,12 +192,16 @@ async function pull(){
 async function push(){
   if (!sb || !user) return;
   const { data, error } = await sb.from('weather_profiles').select('data').eq('user_id', user.id).maybeSingle(); if (error) throw error;
-  const d = Object.assign({}, (data && data.data) || {}, { wx_saved: favs, wx_r3_recent: store.get('wx_r3_recent', []) || [] }, svSettings());
+  const r0 = (data && data.data) || {}, tomb = mergeFavs(r0.wx_saved, r0.wx_saved_del);   // fold in anything another device saved since, so it isn't overwritten
+  const d = Object.assign({}, r0, { wx_saved: favs, wx_saved_del: tomb, wx_r3_recent: store.get('wx_r3_recent', []) || [] }, svSettings());
   const { error: e2 } = await sb.from('weather_profiles').upsert({ user_id: user.id, data: d, updated_at: new Date().toISOString() }); if (e2) throw e2;
   store.set('lastsync', Date.now()); paintAcct();
 }
 const SV_SET = ['wx_r3_layers', 'wx_r3_auto', 'wx_r3_speed', 'wx_planes', 'wx_r3_mode'];   // SkyView settings that follow your account
 function svSettings(){ const o = {}; SV_SET.forEach(k => { const v = store.get(k, undefined); if (v !== undefined) o[k] = v; }); return o; }
+// back to the app (or every few minutes while it's open): pick up favourites saved on your other devices
+let pullAt = 0; const pullSoon = () => { if (!user || document.hidden || Date.now() - pullAt < 20e3) return; pullAt = Date.now(); pull().catch(() => {}); };
+document.addEventListener('visibilitychange', pullSoon); addEventListener('focus', pullSoon); setInterval(pullSoon, 180e3);
 function syncSoon(){ if (!user) return; clearTimeout(syncT); syncT = setTimeout(() => push().catch(() => {}), 1200); }
 function paintAcct(){
   $('acctBtn').innerHTML = user ? `Account<small>Signed in · favourites and settings sync</small>` : 'Log in or create account<small>Save your favourites and settings</small>';

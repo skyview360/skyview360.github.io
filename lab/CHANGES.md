@@ -66,3 +66,4 @@
 - Long trips: each closed map now hands its memory back straight away (pictures freed, its cloud and lightning timers stopped) instead of lingering up to 10 minutes; aimed at the phone app closing itself on long-distance moves.
 - Close-up photos: no longer reload in a loop while zoomed in (the oldest one not needed for the view is dropped first), and a dropped or late photo gives its memory back at once.
 - Weather card at night: a moon instead of a sun for clear skies (now and in the hour-by-hour row); no sun in the night-time drizzle icon.
+- Search inside SkyView: if the place search is down or finds nothing it tries OpenStreetMap search as well (finds landmarks and addresses), says "Search isn't answering" instead of "No places found" when offline, gives up on a hung request after 7 s, and screen readers hear how many results came back. Shorter prompt in the search box on phones.

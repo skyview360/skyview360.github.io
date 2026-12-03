@@ -288,3 +288,4 @@
 @media (max-width:699px){ .r3:has(.r3-info:not([hidden])) :is(.r3-chips,.r3-cmp,.r3-am){visibility:hidden} }
 .r3-vol-l{font-size:13px;font-weight:600;opacity:.85;align-self:center}
 .r3-tslot .x svg{width:15px;height:15px;display:block;margin:auto}
+.r3-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* read out by screen readers, not shown */

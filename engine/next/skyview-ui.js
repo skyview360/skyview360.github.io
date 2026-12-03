@@ -56,6 +56,7 @@
   </div>
   <button class="r3-cinex" id="r3CineX" hidden>Show controls</button>
   <div class="r3-msg" id="r3Msg"><div class="r3-spin"></div><b id="r3Pct" aria-hidden="true">0%</b><div class="r3-barw"><i id="r3Bar"></i></div><span id="r3Step" role="status" aria-live="polite">Starting…</span><em id="r3Err" role="alert"></em></div>
+  <div class="r3-alt" id="r3Alt" aria-hidden="true"><i class="r3-alt-bar"><b id="r3AltMk"></b></i><span id="r3AltTx"></span></div>
   <div class="r3-cmp" id="r3Cmp" role="button" tabindex="0" aria-pressed="false" aria-label="Compass. Turn the view to face the way your phone points"><div class="r3-dial"><i class="n">N</i><i class="e">E</i><i class="s">S</i><i class="w">W</i></div><b></b></div>
   <div class="r3-storm" id="r3Storm" hidden></div>
   <div class="r3-bot">

@@ -178,7 +178,9 @@
       (async () => {
         // aerial photos everywhere (Esri World Imagery) with major roads on top; the plain map if a photo is missing
         const air = aerial !== false ? await get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${Y}/${wrapX(X, z)}`) : null;
-        if (air){ x.drawImage(air, ...at); if (z >= 7 && aerial !== 'photo') roadJobs.push({ X, Y, at }); }
+        let par = null;
+        if (!air && aerial !== false && z > 2) par = await get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z - 1}/${Y >> 1}/${wrapX(X >> 1, z - 1)}`);   // missing photo: the one a zoom level out, before the plain map
+        if (air || par){ if (air) x.drawImage(air, ...at); else x.drawImage(par, (X & 1) * 128, (Y & 1) * 128, 128, 128, ...at); if (z >= 7 && aerial !== 'photo') roadJobs.push({ X, Y, at }); }
         else { const im = await get(`https://tile.openstreetmap.org/${z}/${wrapX(X, z)}/${Y}.png`); if (im) try { x.drawImage(im, ...at); } catch {} }
         ok();
       })();
@@ -1351,7 +1353,12 @@
       if (!b._s){ b.innerHTML = `<span>${NAMES[b.dataset.h]}</span><small><i></i><br><i></i></small>`; b._s = b.querySelectorAll('i'); }
       const a1 = b.dataset.h === 'radar' ? Math.round(m / 1000).toLocaleString('en-AU') + ' km' : fmtAlt(m), a2 = b.dataset.h === 'radar' ? 'wide view' : toFt(m); if (b._s[0].textContent !== a1) b._s[0].textContent = a1; if (b._s[1].textContent !== a2) b._s[1].textContent = a2; };
     let altT = 0;
-    function tickAlt(dt){ if (!hts || (altT += dt) < .2) return; altT = 0;
+    const altMk = document.getElementById('r3AltMk'), altTx = document.getElementById('r3AltTx'), ALT_MAX = 150000;
+    function paintAltMeter(){ if (!altMk) return; const m = altM(cam.position.y), f = Math.log10(1 + m / 100) / Math.log10(1 + ALT_MAX / 100);
+      altMk.style.bottom = altTx.style.bottom = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
+      const t = m >= 10000 ? (m / 1000).toFixed(m >= 100000 ? 0 : 1) + ' km' : m.toLocaleString('en-AU') + ' m', t2 = (Math.round(m * 3.281 / 100) * 100).toLocaleString('en-AU') + ' ft';
+      if (altTx.dataset.t !== t){ altTx.dataset.t = t; altTx.innerHTML = `<b>${t}</b><small>${t2}</small>`; } }
+    function tickAlt(dt){ if (!hts || (altT += dt) < .2) return; altT = 0; paintAltMeter();
       hts.querySelectorAll('button').forEach(b => { const live = b.classList.contains('on'); htLabel(b, live ? altM(cam.position.y) : Math.round(HTS[b.dataset.h][1] / TOP * 2000 / 50) * 50); }); }
     function setHeight(k){ const v = HTS[k]; if (!v) return; orb.follow = true; orb.tR = v[0]; orb.tY = v[1]; hts.querySelectorAll('button').forEach(b => { const on = b.dataset.h === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
     if (hts){ hts.onclick = e => { const b = e.target.closest('button'); if (b && e.detail === 0) setHeight(b.dataset.h); }; hts.onpointerdown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); setHeight(b.dataset.h); } }; setHeight((hts.querySelector('.on') || {}).dataset?.h || 'mid'); }

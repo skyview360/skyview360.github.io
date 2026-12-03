@@ -475,6 +475,7 @@
         const cr = document.getElementById('r3Credit'); if (cr && !/Wide radar/.test(cr.textContent)) cr.textContent += ' · Wide view rain clouds: from RainViewer radar (observed)';
       } catch { wideR.failed = true; } finally { wideR.busy = false; }
     }
+    window.r3Scene = () => ({ scene, cam });   // for testing
     window.r3WideState = () => ({ camY: cam.position.y, orb: { R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, f: orb.follow }, mode, loaded: !!wideR.list, busy: wideR.busy, failed: wideR.failed, cur: wideR.cur, vis: !!(wideR.mesh && wideR.mesh.visible) });   // for checking
     // ===== wide satellite clouds: all cloud, raining or not (the radar only sees rain). Latest infrared picture from the
     // geostationary satellite over this part of the world (NASA GIBS), shown at the Radar height under the rain clouds.

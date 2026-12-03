@@ -1230,6 +1230,7 @@
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') hideInfo();
+          if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); }   // the star works whichever card opened first
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
       c._l = l; c._plane = null; c.hidden = false; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', `Weather for ${l.name}`); c.tabIndex = -1;
       if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }

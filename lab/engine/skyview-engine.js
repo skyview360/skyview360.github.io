@@ -442,12 +442,24 @@
           await Promise.all(jobs);
           const c2 = document.createElement('canvas'); c2.width = c2.height = S; const x2 = c2.getContext('2d'), N = 256;   // even steps of latitude, like the maps
           for (let i = 0; i < N; i++){ const a = (ty(n - (n - s) * i / N) - y0) / (y1 - y0) * S, b2 = (ty(n - (n - s) * (i + 1) / N) - y0) / (y1 - y0) * S; x2.drawImage(c, 0, a, S, Math.max(.5, b2 - a), 0, i * S / N, S, S / N + .6); }
-          c.width = c.height = 0; mask(x2); const t = new THREE.CanvasTexture(c2); t.colorSpace = THREE.SRGBColorSpace; return t; };
+          c.width = c.height = 0; mask(x2);
+          // radar colours → cloud: light rain thin white cloud, heavy rain thick dark-grey cloud (the hue says how heavy)
+          const im = x2.getImageData(0, 0, S, S), d = im.data;
+          for (let i = 0; i < d.length; i += 4){ const a0 = d[i + 3]; if (!a0) continue; const r = d[i] / 255, g2 = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), dl = mx - mn;
+            let h = 0; if (dl > .01){ h = mx === r ? ((g2 - b) / dl) % 6 : mx === g2 ? (b - r) / dl + 2 : (r - g2) / dl + 4; h *= 60; if (h < 0) h += 360; }
+            const k = h >= 170 && h < 255 ? .3 + (1 - mx) * .25 : h >= 75 && h < 170 ? .5 : h >= 40 && h < 75 ? .68 : h >= 15 && h < 40 ? .82 : h >= 255 && h < 345 ? 1 : .9;
+            const c3 = Math.round(244 - 120 * k * k); d[i] = c3; d[i + 1] = c3 + 3; d[i + 2] = Math.min(255, c3 + 9); d[i + 3] = Math.round(Math.min(1, .35 + .65 * k) * a0); }
+          x2.putImageData(im, 0, 0);
+          const sm = document.createElement('canvas'); sm.width = sm.height = S / 4; const xs = sm.getContext('2d'); xs.imageSmoothingQuality = 'high'; xs.drawImage(c2, 0, 0, S / 4, S / 4);   // soften: down and back up
+          x2.clearRect(0, 0, S, S); x2.imageSmoothingQuality = 'high'; x2.drawImage(sm, 0, 0, S, S); sm.width = sm.height = 0;
+          const t = new THREE.CanvasTexture(c2); t.colorSpace = THREE.SRGBColorSpace; return t; };
         const texs = []; for (const f of list){ texs.push(await one(f.path)); if (stopped) return; }
         wideR.tex = texs; wideR.list = list;
         wideR.mesh = new THREE.Mesh(new THREE.PlaneGeometry(G * 9, G * 9), new THREE.MeshBasicMaterial({ map: texs[texs.length - 1], transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
-        wideR.mesh.rotation.x = -Math.PI / 2; wideR.mesh.position.y = .4; wideR.mesh.renderOrder = 3; wideR.mesh.visible = false; scene.add(wideR.mesh);
-        const cr = document.getElementById('r3Credit'); if (cr && !/Wide radar/.test(cr.textContent)) cr.textContent += ' · Wide radar: RainViewer (observed)';
+        wideR.mesh.rotation.x = -Math.PI / 2; wideR.mesh.position.y = TOP * .9; wideR.mesh.renderOrder = 4; wideR.mesh.visible = false; scene.add(wideR.mesh);
+        wideR.shadow = new THREE.Mesh(wideR.mesh.geometry, new THREE.MeshBasicMaterial({ map: texs[texs.length - 1], color: 0x000000, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+        wideR.shadow.rotation.x = -Math.PI / 2; wideR.shadow.position.set(1.6, .45, 1.6); wideR.shadow.renderOrder = 3; wideR.shadow.visible = false; scene.add(wideR.shadow);
+        const cr = document.getElementById('r3Credit'); if (cr && !/Wide radar/.test(cr.textContent)) cr.textContent += ' · Wide view rain clouds: from RainViewer radar (observed)';
       } catch { wideR.failed = true; } finally { wideR.busy = false; }
     }
     window.r3WideState = () => ({ camY: cam.position.y, orb: { R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, f: orb.follow }, mode, loaded: !!wideR.list, busy: wideR.busy, failed: wideR.failed, cur: wideR.cur, vis: !!(wideR.mesh && wideR.mesh.visible) });   // for checking
@@ -456,10 +468,10 @@
       if (camH > 60) wideRadarLoad();
       // the camera sees further the higher it goes (and keeps depth precision close up)
       { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
-      const m = wideR.mesh; if (!m) return; const on = want > .01 && !(window.r3Layers && window.r3Layers.rain === false); m.visible = on; m.material.opacity = want * .85; if (!on) return;
+      const m = wideR.mesh; if (!m) return; const on = want > .01 && !(window.r3Layers && window.r3Layers.rain === false); m.visible = on; m.material.opacity = want * .95; if (wideR.shadow){ wideR.shadow.visible = on; wideR.shadow.material.opacity = want * .35; } if (!on) return;
       let i = wideR.list.length - 1; for (let k = 0; k < wideR.list.length; k++) if (wideR.list[k].time <= tlT + 300) i = k;   // the newest picture at or before the timeline's moment
       if (tlT && tlT < wideR.list[0].time - 600) i = 0;
-      if (i !== wideR.cur){ wideR.cur = i; m.material.map = wideR.tex[i]; m.material.needsUpdate = true; }
+      if (i !== wideR.cur){ wideR.cur = i; m.material.map = wideR.tex[i]; m.material.needsUpdate = true; if (wideR.shadow){ wideR.shadow.material.map = wideR.tex[i]; wideR.shadow.material.needsUpdate = true; } }
     }
 
     let ringMesh = null; const edgeTexts = [];   // turned to read the right way up from whichever side of the ring you're looking
@@ -1332,7 +1344,8 @@
       hts.querySelectorAll('button').forEach(b => { const live = b.classList.contains('on'); htLabel(b, live ? altM(cam.position.y) : Math.round(HTS[b.dataset.h][1] / TOP * 2000 / 50) * 50); }); }
     function setHeight(k){ const v = HTS[k]; if (!v) return; orb.follow = true; orb.tR = v[0]; orb.tY = v[1]; hts.querySelectorAll('button').forEach(b => { const on = b.dataset.h === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
     if (hts){ hts.onclick = e => { const b = e.target.closest('button'); if (b && e.detail === 0) setHeight(b.dataset.h); }; hts.onpointerdown = e => { const b = e.target.closest('button'); if (b){ e.preventDefault(); setHeight(b.dataset.h); } }; setHeight((hts.querySelector('.on') || {}).dataset?.h || 'mid'); }
-    function zoomOrbit(f){ const g = orb.follow ? hAt(fc.x, fc.z) : hAt(orb.x, orb.z), R2 = Math.max(.03, Math.min(320, orb.R * f)), k = R2 / orb.R;
+    function zoomOrbit(f){ if (hts) hts.querySelectorAll('button.on').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });   // your own zoom: no height button is "on" any more
+      const g = orb.follow ? hAt(fc.x, fc.z) : hAt(orb.x, orb.z), R2 = Math.max(.03, Math.min(320, orb.R * f)), k = R2 / orb.R;
       orb.R = orb.tR = R2; orb.Y = orb.tY = g + Math.max(.015, Math.min(520, (orb.Y - g) * k)); }
     // let go and it goes straight back to circling, around whatever you were looking at, at the height you left it
     function resumeOrbit(){

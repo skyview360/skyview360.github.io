@@ -25,3 +25,5 @@
 
 - Ambient sound (synthesised, no files): wind and rain from the place's current weather, birds by day and crickets on warm nights near the ground, a rush of air when flying far away, a hum in space and a swish passing satellites. Settings › Sound turns it off.
 - Settings › Town lights toggle.
+
+- Plane sound (nearest plane within ~9 km, panned to its side) and Settings › Sounds to turn each sound on or off.

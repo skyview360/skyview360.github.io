@@ -1102,8 +1102,11 @@
       } catch {} finally { planesBusy = false; }
     }
     function tickPlanes(dt){
-      const on = window.r3Planes !== false;
+      const on = window.r3Planes !== false; amb.A.plane = 0;
       if (!on){ if (planes.size) for (const [id, o] of planes) dropPlane(id, o); return; }
+      if (amb.ctx && planes.size){ let best = 1e9, bo = null; for (const o of planes.values()){ const km = Math.hypot((o.x - cam.position.x) * cellKmP, (o.z - cam.position.z) * cellKmP, (o.y - cam.position.y) * mPerUnit / 1000); if (km < best){ best = km; bo = o; } }
+        if (bo && best < 9){ const rt = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), d = bo.g.position.clone().sub(cam.position).normalize();
+          amb.A.plane = (1 - best / 9) ** 2; amb.A.planePan = Math.max(-.9, Math.min(.9, d.dot(rt))); amb.A.planeF = Math.max(.5, Math.min(1.4, 1 - (bo.gs || 0) / 2000 + .2)); } }   // the nearest plane within about 9 km: louder as it gets close, heard from its side
       if ((planesAt -= dt) <= 0){ planesAt = 10; getPlanes(); }
       const now = performance.now();
       if (selP){ const c = document.getElementById('r3Info'); if (!c || c.hidden || c._plane !== selP) clearSel(); }
@@ -1864,7 +1867,7 @@
     }
     getRealL(); const realLTimer = setInterval(() => { if (st) getRealL(); else clearInterval(realLTimer); }, 120e3);
     function thunder(at){
-      const actx = amb.ctx, noise = amb.brown; if (!actx || !noise || !soundOn() || visU.value < .5) return; const km = Math.hypot(at.x - fc.x, at.z - fc.z) * cellKm; if (km > 45) return;
+      const actx = amb.ctx, noise = amb.brown; if (!actx || !noise || !soundOn() || !amb.S('thunder') || visU.value < .5) return; const km = Math.hypot(at.x - fc.x, at.z - fc.z) * cellKm; if (km > 45) return;
       const src = actx.createBufferSource(), lp = actx.createBiquadFilter(), gn = actx.createGain(), t0 = actx.currentTime + Math.min(6, km / 3.4 * .5);
       src.buffer = noise; lp.type = 'lowpass'; lp.frequency.value = 140 + 260 / (1 + km / 6); const v = Math.min(.9, 1.1 / (1 + km / 8));
       gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(v, t0 + .08); gn.gain.setValueAtTime(v * .7, t0 + .5); gn.gain.exponentialRampToValueAtTime(.001, t0 + 3.6);
@@ -1900,7 +1903,8 @@
   const svSoundOn = () => { try { return localStorage.getItem('wx_r3_sound') !== '0'; } catch { return true; } };
   const amb = (() => {
     let ctx = null, master = null, brown = null, white = null, beds = null, timer = 0, gust = 0, gustTo = 0, lastPass = 0;
-    const A = { ground: { wind: 0, rain: 0, birds: 0, crickets: 0 }, fly: 0, space: 0 };
+    const A = { ground: { wind: 0, rain: 0, birds: 0, crickets: 0 }, fly: 0, space: 0, plane: 0, planePan: 0, planeF: 1 };
+    const S = k => !(window.r3Snds && window.r3Snds[k] === false);   // Settings › Sounds: each one can be turned off
     const buf = kind => { const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let l = 0;
       for (let i = 0; i < n; i++){ const w = Math.random() * 2 - 1; if (kind === 'b'){ l = (l + .02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w * .5; } return b; };
     const loop = (b, ...nodes) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; let p = s; nodes.forEach(nd => { p.connect(nd); p = nd; }); p.connect(g).connect(master); s.start(0, Math.random() * 3); return g; };
@@ -1910,21 +1914,26 @@
           const wLp = filt('lowpass', 380), wBp = filt('bandpass', 700, 1.4), fLp = filt('lowpass', 260);
           beds = { wind: loop(brown, wLp), whistle: loop(white, wBp), rain: loop(white, filt('highpass', 900), filt('lowpass', 6500)), rainLow: loop(brown, filt('lowpass', 900)), fly: loop(brown, fLp), wLp, wBp, fLp };
           const hum = ctx.createGain(); hum.gain.value = 0; [44, 66, 99.5].forEach((f, i) => { const o = ctx.createOscillator(); o.frequency.value = f; const g = ctx.createGain(); g.gain.value = [.5, .3, .12][i]; o.connect(g).connect(hum); o.start(); });
-          hum.connect(master); beds.hum = hum; }
+          hum.connect(master); beds.hum = hum;
+          const pLp = filt('lowpass', 420), pBp = filt('bandpass', 2400, 9), pP = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(), pG = ctx.createGain(); pG.gain.value = 0; pG.connect(pP).connect(master);   // a plane overhead: jet rumble and a faint turbine whine
+          [[brown, pLp, 1], [white, pBp, .06]].forEach(([b, f, v]) => { const s2 = ctx.createBufferSource(), g2 = ctx.createGain(); s2.buffer = b; s2.loop = true; g2.gain.value = v; s2.connect(f).connect(g2).connect(pG); s2.start(0, Math.random() * 3); });
+          Object.assign(beds, { plane: pG, pP, pLp, pBp }); }
         if (ctx.state === 'suspended') ctx.resume(); if (!timer) timer = setInterval(tick, 100); } catch {} }
     const set = (g, v, tc = .5) => g.gain.setTargetAtTime(v, ctx.currentTime, tc);
     function tick(){ if (!ctx) return;
       if (document.hidden || !svSoundOn()){ if (ctx.state === 'running') ctx.suspend(); return; } if (ctx.state === 'suspended') ctx.resume();
       const pg = document.getElementById('r3Page'), live = !!(st && pg && pg.classList.contains('open')), sp = A.space ? 1 : 0, gm = live ? (1 - A.fly) * (1 - sp) : 0, G2 = A.ground;
       if ((gust -= .1) < 0){ gust = 1 + Math.random() * 4; gustTo = .55 + Math.random() * .9; }   // gusts: wind rises and falls every few seconds
-      const wd = G2.wind * gm * gustTo;
+      const wd = G2.wind * gm * gustTo * S('wind');
       set(beds.wind, wd * .55, .9); set(beds.whistle, Math.max(0, wd - .45) * .05, 1.2);
       beds.wLp.frequency.setTargetAtTime(260 + 520 * wd, ctx.currentTime, .9); beds.wBp.frequency.setTargetAtTime(500 + 900 * wd, ctx.currentTime, 1.5);
-      set(beds.rain, G2.rain * gm * .22, .8); set(beds.rainLow, G2.rain * gm * .3, .8);
-      set(beds.fly, A.fly * .5, .35); beds.fLp.frequency.setTargetAtTime(160 + 700 * A.fly, ctx.currentTime, .4);
-      set(beds.hum, sp * .05, 1.2);
-      if (G2.birds * gm > .05 && Math.random() < G2.birds * gm * .07) birdCall(G2.birds * gm);
-      if (G2.crickets * gm > .05 && Math.random() < .35) crickets(G2.crickets * gm);
+      const rn = G2.rain * gm * S('rain'); set(beds.rain, rn * .22, .8); set(beds.rainLow, rn * .3, .8);
+      const pl = A.plane * gm * S('planes'); set(beds.plane, pl * .45, .3); if (beds.pP.pan) beds.pP.pan.setTargetAtTime(A.planePan, ctx.currentTime, .3);
+      beds.pLp.frequency.setTargetAtTime(260 + 380 * A.planeF, ctx.currentTime, .4); beds.pBp.frequency.setTargetAtTime(2100 * A.planeF, ctx.currentTime, .4);
+      const tv = S('travel'); set(beds.fly, A.fly * .5 * tv, .35); beds.fLp.frequency.setTargetAtTime(160 + 700 * A.fly, ctx.currentTime, .4);
+      set(beds.hum, sp * .05 * tv, 1.2);
+      const nat = gm * S('nature'); if (G2.birds * nat > .05 && Math.random() < G2.birds * nat * .07) birdCall(G2.birds * nat);
+      if (G2.crickets * nat > .05 && Math.random() < .35) crickets(G2.crickets * nat);
       if (sp && Math.random() < .012) pass(.5);   // in orbit: now and then a satellite slips past
     }
     const pan = v => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = v; p.connect(master); return p; };
@@ -1936,7 +1945,7 @@
     function crickets(k){ const t0 = ctx.currentTime + Math.random() * .1, f = 4300 + Math.random() * 500, out = pan(Math.random() * 1.4 - .7);
       for (let i = 0; i < 3; i++){ const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * .045; o.frequency.value = f;
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.012 * k, t + .008); g.gain.linearRampToValueAtTime(0, t + .03); o.connect(g).connect(out); o.start(t); o.stop(t + .04); } }
-    function pass(k){ if (!ctx || !svSoundOn() || ctx.currentTime - lastPass < 2.5) return; lastPass = ctx.currentTime; const t = ctx.currentTime + .05, side = Math.random() < .5 ? -1 : 1;
+    function pass(k){ if (!ctx || !svSoundOn() || !S('travel') || ctx.currentTime - lastPass < 2.5) return; lastPass = ctx.currentTime; const t = ctx.currentTime + .05, side = Math.random() < .5 ? -1 : 1;
       const s = ctx.createBufferSource(), bp = filt('bandpass', 2600, 3), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       s.buffer = white; bp.frequency.setValueAtTime(2600, t); bp.frequency.exponentialRampToValueAtTime(700, t + 1.4);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 * k, t + .6); g.gain.exponentialRampToValueAtTime(.001, t + 1.5);
@@ -1944,7 +1953,7 @@
       s.start(t, Math.random() * 2, 1.6);
       const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(1180, t + .45); o.frequency.exponentialRampToValueAtTime(1040, t + 1.1);   // a faint beep with a doppler drop
       og.gain.setValueAtTime(0, t + .45); og.gain.linearRampToValueAtTime(.018 * k, t + .5); og.gain.exponentialRampToValueAtTime(.0005, t + 1.1); o.connect(og).connect(master); o.start(t + .45); o.stop(t + 1.15); }
-    return { unlock, pass, A, get ctx(){ return ctx; }, get brown(){ return brown; }, get out(){ return master; } };
+    return { unlock, pass, A, S, get ctx(){ return ctx; }, get brown(){ return brown; }, get out(){ return master; } };
   })();
   window.r3Amb = amb;   // for testing: r3Amb.A shows the mix
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { const pg = document.getElementById('r3Page'); if (pg && pg.classList.contains('open')) amb.unlock(); }, true));

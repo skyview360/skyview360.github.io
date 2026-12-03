@@ -38,6 +38,14 @@
     try { const b = await fetch('https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/weather-forecast?q=' + encodeURIComponent(url.split('?')[1] || ''), opts); if (b.ok) return b; } catch {}
     if (r) return r; throw new Error('forecast unavailable');
   }
+  // today's high and low for a spot, remembered for a few hours: going back to a place (or passing the same towns again)
+  // asks the forecast service for nothing. Every town in a request counts toward the free daily allowance.
+  const tempMemo = (() => { const K = 'sv_temps'; let m = null;
+    const load = () => { if (m) return m; try { m = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch { m = {}; } if (m.d !== new Date().toDateString()) m = { d: new Date().toDateString(), v: {} }; return m; };
+    const key = (la, lo) => (+la).toFixed(2) + ',' + (+lo).toFixed(2);
+    return { get(la, lo){ const e = load().v[key(la, lo)]; return e && Date.now() - e[2] < 3 * 3600e3 ? e : null; },
+      put(la, lo, hi, lo2){ const M = load(); M.v[key(la, lo)] = [Math.round(hi * 10) / 10, Math.round(lo2 * 10) / 10, Date.now()]; },
+      save(){ const M = load(), ks = Object.keys(M.v); if (ks.length > 1500) ks.sort((a, b) => M.v[a][2] - M.v[b][2]).slice(0, ks.length - 1200).forEach(k => delete M.v[k]); try { localStorage.setItem(K, JSON.stringify(M)); } catch {} } }; })();
   async function omJSON(url, ttl){   // omFetch + a small cache in localStorage (keys "svc:…", oldest dropped first)
     const key = url + '|' + new Date().toDateString(), k = 'svc:' + [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);   // per day, so yesterday's highs never show
     try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && c.u === key && Date.now() - c.t < ttl) return c.j; } catch {}
@@ -570,12 +578,13 @@
       const hh = l.big ? .042 : l.small ? .031 : .036; l.sp.scale.set(hh * tw / H, hh, 1);
     }
     async function addTemps(only){
-      const ls = (only || labels.filter(l => !l.small)).filter(l => l.hi == null && !l.req); if (!ls.length) return; ls.forEach(l => { l.req = true; });
+      const ls = (only || labels.filter(l => !l.small)).filter(l => l.hi == null && !l.req).filter(l => { const m = tempMemo.get(l.lat, l.lon); if (!m) return true; l.hi = m[0]; l.lo = m[1]; if (st && l.sp.material.map) drawLabel(l); return false; });   // remembered ones need no request
+      if (!ls.length) return; ls.forEach(l => { l.req = true; });
       for (let i = 0; i < ls.length; i += 50){ const part = ls.slice(i, i + 50);
         try {
           let j = await omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${part.map(l => l.lat.toFixed(3)).join(',')}&longitude=${part.map(l => l.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, 2 * 3600e3);
           if (!Array.isArray(j)) j = [j];
-          j.forEach((d, k) => { const l = part[k]; if (l && d.daily){ l.hi = d.daily.temperature_2m_max[0]; l.lo = d.daily.temperature_2m_min[0]; if (st && l.sp.material.map) drawLabel(l); } });
+          j.forEach((d, k) => { const l = part[k]; if (l && d.daily){ l.hi = d.daily.temperature_2m_max[0]; l.lo = d.daily.temperature_2m_min[0]; if (l.hi != null && l.lo != null) tempMemo.put(l.lat, l.lon, l.hi, l.lo); if (st && l.sp.material.map) drawLabel(l); } }); tempMemo.save();
         } catch { part.forEach(l => { l.req = false; }); }
       }
     }
@@ -1278,9 +1287,10 @@
       favPins.forEach(p => { scene.remove(p.sp); p.sp.material.map.dispose(); p.sp.material.dispose(); }); favPins.length = 0;
       L.forEach(f => { const x = (f.lon - w) / (e - w) * G - half, z = (n - f.lat) / (n - s) * G - half; if (!isFinite(x) || Math.abs(x) > G * 1.4 || Math.abs(z) > G * 1.4) return;
         const old = was.get(f.lat.toFixed(4) + ',' + f.lon.toFixed(4)), p = { f, x, z, isTown: labels.some(l => !l.gone && Math.hypot(l.x - x, l.z - z) < .25) || Math.hypot(fc.x - x, fc.z - z) < .1, hi: old ? old.hi : null, lo: old ? old.lo : null }; paintFavPin(p); favPins.push(p); });
+      favPins.forEach(p => { if (p.hi == null){ const m = tempMemo.get(p.f.lat, p.f.lon); if (m){ p.hi = m[0]; p.lo = m[1]; if (!p.isTown) paintFavPin(p); } } });
       const need = favPins.filter(p => !p.isTown && p.hi == null); if (!need.length) return;
       omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${need.map(p => p.f.lat.toFixed(3)).join(',')}&longitude=${need.map(p => p.f.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, 2 * 3600e3)
-        .then(j => { if (!st) return; if (!Array.isArray(j)) j = [j]; j.forEach((d, k) => { const p = need[k]; if (p && d.daily && favPins.includes(p)){ p.hi = d.daily.temperature_2m_max[0]; p.lo = d.daily.temperature_2m_min[0]; paintFavPin(p); } }); }).catch(() => {}); }
+        .then(j => { if (!st) return; if (!Array.isArray(j)) j = [j]; j.forEach((d, k) => { const p = need[k]; if (p && d.daily && d.daily.temperature_2m_max[0] != null){ tempMemo.put(p.f.lat, p.f.lon, d.daily.temperature_2m_max[0], d.daily.temperature_2m_min[0]); if (favPins.includes(p)){ p.hi = d.daily.temperature_2m_max[0]; p.lo = d.daily.temperature_2m_min[0]; paintFavPin(p); } } }); tempMemo.save(); }).catch(() => {}); }
     function favPinAt(x, y){ if (!favPins.length || (window.r3Layers && window.r3Layers.pins === false)) return null; const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects(favPins.map(p => p.sp))[0]; if (hit) return favPins.find(p => p.sp === hit.object) || null;   // the pin (or its name tag) under your finger
       let best = null, bd = 26; for (const p of favPins){ const v = p.sp.position.clone().project(cam); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width - (x - r.left), (1 - v.y) / 2 * r.height - (y - r.top) - 12); if (d < bd){ bd = d; best = p; } } return best; }

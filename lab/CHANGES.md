@@ -21,3 +21,4 @@
 - 3 Dec 2026: Wide view rain shown as clouds (white to dark grey by intensity) at cloud height with ground shadows; height buttons let go when you zoom yourself; town card star fixed.
 - 3 Dec 2026: Magnifier again jumps to the top of search; favourites sort Recent / A–Z.
 - 3 Dec 2026: Altitude meter; missing satellite photos fall back to the zoom-out photo instead of a plain map.
+- 3 Dec 2026: Wide view shows all satellite clouds (not just rain) at the Radar height.

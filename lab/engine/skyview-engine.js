@@ -475,9 +475,38 @@
       } catch { wideR.failed = true; } finally { wideR.busy = false; }
     }
     window.r3WideState = () => ({ camY: cam.position.y, orb: { R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, f: orb.follow }, mode, loaded: !!wideR.list, busy: wideR.busy, failed: wideR.failed, cur: wideR.cur, vis: !!(wideR.mesh && wideR.mesh.visible) });   // for checking
+    // ===== wide satellite clouds: all cloud, raining or not (the radar only sees rain). Latest infrared picture from the
+    // geostationary satellite over this part of the world (NASA GIBS), shown at the Radar height under the rain clouds.
+    const wideS = { mesh: null, shadow: null, busy: false, done: false };
+    async function wideSatLoad(){
+      if (wideS.busy || wideS.done) return; wideS.busy = true; wideS.done = true;
+      try {
+        const [[s0, w0], [n0, e0]] = bom.bounds, dl = n0 - s0, dw = e0 - w0, s = s0 - dl * 4, w = w0 - dw * 4, n = n0 + dl * 4, e = e0 + dw * 4, sat = SAT((w + e) / 2); if (!sat) return;
+        const S = 1024, r = await fetch(`https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${sat[0]}&CRS=EPSG:4326&BBOX=${[s, w, n, e].map(v => v.toFixed(3))}&WIDTH=${S}&HEIGHT=${S}&FORMAT=image/png&STYLES=`);
+        if (!r.ok || stopped) return; const bmp = await createImageBitmap(await r.blob()); if (stopped) return;
+        const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0);
+        const im = x.getImageData(0, 0, S, S), d = im.data, vals = [];
+        for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 128 && Math.abs(d[i] - d[i + 1]) + Math.abs(d[i] - d[i + 2]) < 7) vals.push(d[i]);
+        if (vals.length < 1000) return; vals.sort((a, b2) => a - b2);
+        const base = vals[Math.floor(vals.length * .15)], lo = Math.max(85, Math.min(130, base + 16)), hi = lo + 55;   // clear ground from the scene itself, as for the 3D clouds
+        for (let i = 0; i < d.length; i += 4){ if (d[i + 3] <= 128){ d[i + 3] = 0; continue; } const col = Math.abs(d[i] - d[i + 1]) + Math.abs(d[i] - d[i + 2]) >= 7;
+          const a = col ? 1 : Math.max(0, Math.min(1, (d[i] - lo) / (hi - lo))); const sh = Math.round(250 - 40 * a); d[i] = sh; d[i + 1] = sh + 2; d[i + 2] = Math.min(255, sh + 6); d[i + 3] = Math.round(Math.pow(a, .8) * 235); }
+        x.putImageData(im, 0, 0);
+        const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); g.addColorStop(0, '#000'); g.addColorStop(.86, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'source-over';
+        const sm = document.createElement('canvas'); sm.width = sm.height = S / 2; sm.getContext('2d').drawImage(c, 0, 0, S / 2, S / 2); x.clearRect(0, 0, S, S); x.drawImage(sm, 0, 0, S, S); sm.width = sm.height = 0;   // soften
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        wideS.mesh = new THREE.Mesh(new THREE.PlaneGeometry(G * 9, G * 9), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+        wideS.mesh.rotation.x = -Math.PI / 2; wideS.mesh.position.y = TOP * .8; wideS.mesh.renderOrder = 3.5; wideS.mesh.visible = false; scene.add(wideS.mesh);
+        wideS.shadow = new THREE.Mesh(wideS.mesh.geometry, new THREE.MeshBasicMaterial({ map: t, color: 0x000000, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+        wideS.shadow.rotation.x = -Math.PI / 2; wideS.shadow.position.set(1.4, .44, 1.4); wideS.shadow.renderOrder = 2.9; wideS.shadow.visible = false; scene.add(wideS.shadow);
+        const cr = document.getElementById('r3Credit'); if (cr && !/Wide view clouds/.test(cr.textContent)) cr.textContent += ` · Wide view clouds: ${sat[1]} infrared, latest (NASA GIBS)`;
+      } catch {} finally { wideS.busy = false; }
+    }
     function tickWideRadar(){
       const camH = cam.position.y, want = Math.max(0, Math.min(1, (camH - 120) / 80));
-      if (camH > 60) wideRadarLoad();
+      if (camH > 60){ wideRadarLoad(); wideSatLoad(); }
+      if (wideS.mesh){ const on = want > .01 && !(window.r3Layers && window.r3Layers.clouds === false); wideS.mesh.visible = wideS.shadow.visible = on; wideS.mesh.material.opacity = want * .9; wideS.shadow.material.opacity = want * .22; }
       // the camera sees further the higher it goes (and keeps depth precision close up)
       { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
       { const skyOn = camH < 110; if (realSky.visible !== skyOn){ realSky.visible = skyOn; stars.visible = skyOn; } }   // above Max you look down: stars and constellations would sit on the land

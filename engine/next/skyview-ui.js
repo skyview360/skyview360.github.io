@@ -90,6 +90,7 @@
     const r3Fav = p => H.favs().findIndex(q => same(q, p));
     // favourite a town straight from its weather card
     window.r3IsFav = p => r3Fav(p) >= 0;
+    window.r3Favs = () => H.favs();
     window.r3FavRename = (p, name) => { const f = H.favs()[r3Fav(p)]; if (!f || !name || name === f.name) return; if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, `${Math.abs(f.lat).toFixed(4)}° ${f.lat < 0 ? 'S' : 'N'}, ${Math.abs(f.lon).toFixed(4)}° ${f.lon < 0 ? 'W' : 'E'}`].filter(Boolean).join(' · '); f.name = name; H.favsChanged(); };
     window.r3FavToggle = p => { const i = r3Fav(p); if (i >= 0) H.favs().splice(i, 1); else H.favs().push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon }); H.favsChanged(); return i < 0; };
     const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;
@@ -101,10 +102,11 @@
       let done = false; const save = keep => { if (done) return; done = true; const v = inp.value.trim(); if (keep && v && v !== f.name){ if (!f.sub || !/°/.test(f.sub)) f.sub = [f.sub, llTxt(f.lat, f.lon)].filter(Boolean).join(' · '); f.name = v; H.favsChanged(); } r3Draw(); };
       inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); save(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); save(false); } });
       inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => save(true)); }
+    const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
     function r3Rows(list, tag){ return list.map((p, i) => { if (p.i != null) i = p.i; const fav = r3Fav(p) >= 0;
       const act = tag === 'f' && r3Edit ? `<span class="r3-a"><i data-ren="${i}" aria-label="Rename" title="Rename">✎</i><i data-up="${i}" class="${i ? '' : 'off'}">↑</i><i data-del="f${i}" class="del">${BIN}</i></span>`
         : tag === 'c' && r3Edit ? `<span class="r3-a"><i data-del="c${i}" class="del">${BIN}</i></span>`
-        : `<span class="r3-a">${tag === 'f' && !tourBuild ? `<i data-ren="${i}" class="ren" aria-label="Rename" title="Rename">✎</i>` : ''}<i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
+        : `<span class="r3-a">${tag === 'f' && !tourBuild ? `<i data-share="${i}" class="shr" aria-label="Share" title="Share">${SHARE}</i><i data-ren="${i}" class="ren" aria-label="Rename" title="Rename">✎</i>` : ''}<i data-star="${tag}${i}" class="star ${fav ? 'on' : ''}" aria-label="${fav ? 'Remove from' : 'Add to'} favourites">${STAR(fav)}</i></span>`;
       const tn = tourBuild ? tourList.findIndex(q => same(q, p)) : -1;
       return `<div class="r3-row" data-k="${tag}${i}">${tourBuild ? `<span class="r3-num ${tn < 0 ? 'off' : ''}">${tn < 0 ? '' : tn + 1}</span>` : ''}<span class="r3-n"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span>${act}</div>`; }).join(''); }
     // the search list is drawn from plain markup: make every tappable bit reachable and announced for keyboards and screen readers
@@ -192,6 +194,7 @@
         if (i >= 0) tourList.splice(i, 1); else if (tourList.length < TOUR_MAX) tourList.push({ name: p.name, sub: p.sub || '', lat: p.lat, lon: p.lon });
         else { const n = $('r3Note'); n.textContent = `The tour holds ${TOUR_MAX} places`; n.style.display = ''; setTimeout(() => { n.style.display = 'none'; }, 2000); }
         store.set('wx_tour', tourList); r3Draw(); return; }
+      { const sh = e.target.closest('[data-share]'); if (sh){ e.stopPropagation(); const f = H.favs()[+sh.dataset.share]; if (f && window.r3Share) window.r3Share(f); return; } }
       { const rn = e.target.closest('[data-ren]'); if (rn){ e.stopPropagation(); favRename(rn.closest('.r3-row'), +rn.dataset.ren); return; } }
       const t = e.target.closest('[data-edit],[data-star],[data-del],[data-up]');
       if (t){ e.stopPropagation();

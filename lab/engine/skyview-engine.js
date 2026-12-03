@@ -1178,6 +1178,7 @@
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', ev => { const a = ev.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') c.hidden = true;
+          if (a.dataset.a === 'share' && c._l) svShare(c._l);
           if (a.dataset.a === 'copy' && c._l){ const t = `${c._l.lat.toFixed(5)}, ${c._l.lon.toFixed(5)}`; try { navigator.clipboard.writeText(t).then(() => { const o = a.textContent; a.textContent = 'Copied ' + t; setTimeout(() => { a.textContent = o; }, 1600); }, () => {}); } catch {} }
           if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); if (on) cardNameIt(c); }
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
@@ -1250,8 +1251,23 @@
     const el = renderer.domElement; el.style.touchAction = 'none';
     const pts = new Map(); let downAt = null, prev2 = null;
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let pinHold = 0, pinMk = null;
+    // ---- saved favourites (towns, coordinates and pins) shown as pins on the map; tap one for its card ----
+    const favPins = []; let favSig = '', favT = 0;
+    function syncFavPins(dt){ if ((favT -= dt) > 0) return; favT = 1.5; const L = window.r3Favs ? window.r3Favs() : [], sig = JSON.stringify(L.map(f => [f.name, f.lat, f.lon])); if (sig === favSig) return; favSig = sig;
+      favPins.forEach(p => { scene.remove(p.sp); p.sp.material.map.dispose(); p.sp.material.dispose(); }); favPins.length = 0;
+      L.forEach(f => { const x = (f.lon - w) / (e - w) * G - half, z = (n - f.lat) / (n - s) * G - half; if (!isFinite(x) || Math.abs(x) > G * 1.4 || Math.abs(z) > G * 1.4) return;
+        const isTown = labels.some(l => Math.hypot(l.x - x, l.z - z) < .25), nm = String(f.name).slice(0, 40), c2 = document.createElement('canvas'), x2 = c2.getContext('2d'); x2.font = '700 26px -apple-system,system-ui,sans-serif';
+        const tw = isTown ? 0 : Math.ceil(x2.measureText(nm).width) + 28; c2.width = 44 + (tw ? tw + 6 : 0); c2.height = 64;
+        x2.fillStyle = '#FFC83D'; x2.strokeStyle = '#fff'; x2.lineWidth = 4; x2.beginPath(); x2.moveTo(22, 62); x2.bezierCurveTo(19, 46, 4, 36, 4, 22); x2.arc(22, 22, 18, Math.PI, 0); x2.bezierCurveTo(40, 36, 25, 46, 22, 62); x2.closePath(); x2.fill(); x2.stroke();
+        x2.fillStyle = '#7A4B00'; x2.font = '700 20px -apple-system,system-ui,sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('★', 22, 22);
+        if (tw){ x2.textAlign = 'left'; x2.fillStyle = 'rgba(10,16,28,.78)'; x2.beginPath(); x2.roundRect(48, 4, tw, 38, 19); x2.fill(); x2.fillStyle = '#fff'; x2.font = '700 26px -apple-system,system-ui,sans-serif'; x2.fillText(nm, 62, 24); }
+        const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false }));
+        const hgt = .042; sp.scale.set(hgt * c2.width / 64, hgt, 1); sp.center.set(22 / c2.width, 0); sp.position.set(x, hMesh(x, z) + .002, z); sp.renderOrder = 7; scene.add(sp); favPins.push({ sp, f, x, z }); }); }
+    function favPinAt(x, y){ const r = el.getBoundingClientRect(); let best = null, bd = 28;
+      for (const p of favPins){ const v = p.sp.position.clone().project(cam); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width - (x - r.left), (1 - v.y) / 2 * r.height - (y - r.top) + 14); if (d < bd){ bd = d; best = p; } } return best; }
     function tapAt(x, y){
       { const pl = planeAt(x, y); if (pl){ planeCard(pl); return true; } }   // a plane under your finger: its details
+      { const fp = favPinAt(x, y); if (fp){ hidePop(); townInfo({ name: fp.f.name, sub: fp.f.sub || '', lat: fp.f.lat, lon: fp.f.lon, x: fp.x, z: fp.z }); return true; } }   // one of your saved places
       const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
       const vis = labels.filter(l => l.sp.visible && l.sp.material.opacity > .3).map(l => l.sp);
       const hit = ray.intersectObjects(vis)[0];
@@ -1293,6 +1309,7 @@
       hidePop(); let c = document.getElementById('r3Info');
       if (!c){ c = document.createElement('div'); c.id = 'r3Info'; c.className = 'r3-info'; document.getElementById('r3Page').appendChild(c);
         c.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'x') hideInfo();
+          if (a.dataset.a === 'share' && c._l) svShare(c._l);
           if (a.dataset.a === 'copy' && c._l){ const t = `${c._l.lat.toFixed(5)}, ${c._l.lon.toFixed(5)}`; try { navigator.clipboard.writeText(t).then(() => { const o = a.textContent; a.textContent = 'Copied ' + t; setTimeout(() => { a.textContent = o; }, 1600); }, () => {}); } catch {} }
           if (a.dataset.a === 'fav' && window.r3FavToggle && c._l){ const on = window.r3FavToggle({ name: c._l.name, sub: c._l.sub || '', lat: c._l.lat, lon: c._l.lon }); a.classList.toggle('on', on); a.textContent = on ? '★' : '☆'; a.setAttribute('aria-label', on ? 'Remove from favourites' : 'Save to favourites'); if (on) cardNameIt(c); }   // the star works whichever card opened first
           if (a.dataset.a === 'wx' && window.r3OpenWeather && c._l) window.r3OpenWeather({ name: c._l.name, lat: c._l.lat, lon: c._l.lon }); }); }
@@ -1300,7 +1317,7 @@
       if (!c._kb){ c._kb = true; c.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); hideInfo(); el.focus({ preventScroll: true }); } }); }
       if (townInfo.kb){ townInfo.kb = false; c.focus({ preventScroll: true }); }
       const isF = () => !!(window.r3IsFav && window.r3IsFav(l));
-      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>`;
+      const head = `<button class="x" data-a="x" aria-label="Close">×</button><button class="r3-star ${isF() ? 'on' : ''}" data-a="fav" aria-label="${isF() ? 'Remove from favourites' : 'Save to favourites'}" title="Favourite">${isF() ? '★' : '☆'}</button><button class="r3-share" data-a="share" aria-label="Share this place" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><h4>${esc(l.name)}</h4><button class="r3-info-ll" data-a="copy" title="Copy coordinates">${Math.abs(l.lat).toFixed(4)}° ${l.lat < 0 ? 'S' : 'N'}, ${Math.abs(l.lon).toFixed(4)}° ${l.lon < 0 ? 'W' : 'E'}</button>`;
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
         c.innerHTML = head + '<div class="r3-info-load">Getting the weather…</div>';
         try {
@@ -1482,7 +1499,7 @@
       for (const m3 of edgeTexts){ const dd = cam.position.distanceTo(m3.geometry.boundingSphere ? m3.geometry.boundingSphere.center : (m3.geometry.computeBoundingSphere(), m3.geometry.boundingSphere.center)); const ta = Math.atan2(fc.z, fc.x), da = Math.abs(Math.atan2(Math.sin(m3.userData.mid - ta), Math.cos(m3.userData.mid - ta))), near = Math.hypot(fc.x, fc.z) > half * .6 ? Math.min(1, Math.max(0, (da - .35) / .2)) : 1;
         m3.material.opacity = Math.max(0, Math.min(1, (dd - 6) / 10)) * near;   // fades out when you're right up against it, or when it would sit on top of your town
         const out = cam.position.x * Math.cos(m3.userData.mid) + cam.position.z * Math.sin(m3.userData.mid) > half - 1.6, fl = out ? -1 : 1; if (m3.material.map.repeat.x !== fl){ m3.material.map.repeat.x = fl; m3.material.map.offset.x = out ? 1 : 0; } }
-      tickFlight(dt); tickPlanes(dt); tickLive(dt); if (pinBall) kmSync(pinBall, cam, renderer.domElement); tickAlt(dt); tickSky(dt); tickWind(dt); placeOrbs(); tickAmb();
+      tickFlight(dt); tickPlanes(dt); tickLive(dt); if (pinBall) kmSync(pinBall, cam, renderer.domElement); tickAlt(dt); tickSky(dt); tickWind(dt); placeOrbs(); tickAmb(); syncFavPins(dt);
       if (visGo.wait > 0) visGo.wait -= dt; else { const hiV = Math.max(0, Math.min(1, 1 - (cam.position.y - 60) / 40)); visU.value += Math.max(-dt * Math.max(visGo.rate, 1), Math.min(dt * visGo.rate, Math.min(visGo.to, hiV) - visU.value)); }   // up at the Radar height the 3D clouds (radar circle only) step aside
       deckU.value += (deckGo.to - deckU.value) * Math.min(1, dt * .8);
       if (sheet){ const above = Math.min(1, Math.max(0, (cam.position.y - sheet.position.y + 1) / 5)); sheet.material.opacity = .62 * visU.value * Math.min(1, deckU.value * 1.5) * above; sheet.visible = above > .01 && !volMesh; }   // the sheet only shows when you're looking down on it
@@ -1987,6 +2004,12 @@
     let done = false; const fin = keep => { if (done) return; done = true; const v = inp.value.trim(); if (keep && v) window.r3FavRename(l, v); const h2 = document.createElement('h4'); h2.textContent = keep && v ? v : l.name; tip.remove(); inp.replaceWith(h2); };
     inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter'){ ev.preventDefault(); fin(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); fin(false); } });
     inp.addEventListener('click', ev => ev.stopPropagation()); inp.addEventListener('blur', () => fin(true)); }
+  // share a place: a link that opens SkyView360 right there (the phone's share sheet, or the link copied)
+  function svShare(p){ const nm = String(p.name || 'A place').slice(0, 60), url = `https://skyview360.github.io/?lat=${(+p.lat).toFixed(5)}&lon=${(+p.lon).toFixed(5)}&name=${encodeURIComponent(nm)}`, title = `${nm} in SkyView360`;
+    const say = t => { const n2 = document.getElementById('r3Note'); if (!n2) return; n2.textContent = t; n2.style.display = ''; clearTimeout(svShare.t); svShare.t = setTimeout(() => { n2.style.display = 'none'; }, 2600); };
+    const copy = () => { try { navigator.clipboard.writeText(url).then(() => say('Link copied. Paste it to share'), () => say(url)); } catch { say(url); } };
+    if (navigator.share) navigator.share({ title, text: title, url }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy(); }
+  window.r3Share = svShare;
   function rideModel(k){
     const g = new THREE.Group(), U = { blink: [], strobe: [], flames: [], chase: [], beam: null, ring: null, env: null, under: null, eng: [] };
     const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .1, ...o }), B = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });

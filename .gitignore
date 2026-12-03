@@ -3,3 +3,4 @@ tests/*.png
 /android/app/build/
 /android/.gradle/
 /android/app/release.jks
+/android/local.properties

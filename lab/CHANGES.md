@@ -42,3 +42,4 @@
 - Favourites: a Pinned locations section for pins and typed-in coordinates.
 - Favourites sync properly between devices (no lost pins, renames and deletions carry over; picks up changes when you come back to the app). Wide view: no more striped blocks when zoomed far out.
 - Saved pins show today's high and low; tap one to travel there (tap again there for its card).
+- Settings › Pinned places: show or hide saved pins on the map.

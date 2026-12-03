@@ -1264,7 +1264,8 @@
       if (!p.sp){ const t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; p.sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t2, depthTest: false, transparent: true, sizeAttenuation: false })); p.sp.renderOrder = 7; scene.add(p.sp); }
       else { p.sp.material.map.dispose(); p.sp.material.map = new THREE.CanvasTexture(c2); p.sp.material.map.colorSpace = THREE.SRGBColorSpace; p.sp.material.needsUpdate = true; }
       const hgt = .042; p.sp.scale.set(hgt * c2.width / 64, hgt, 1); p.sp.center.set(22 / c2.width, 0); p.sp.position.set(p.x, hMesh(p.x, p.z) + .002, p.z); }
-    function syncFavPins(dt){ if ((favT -= dt) > 0) return; favT = 1.5; const L = window.r3Favs ? window.r3Favs() : [], sig = JSON.stringify(L.map(f => [f.name, f.lat, f.lon])); if (sig === favSig) return; favSig = sig;
+    function syncFavPins(dt){ { const on = !(window.r3Layers && window.r3Layers.pins === false); favPins.forEach(p => { p.sp.visible = on; }); }   // Settings › Pins
+      if ((favT -= dt) > 0) return; favT = 1.5; const L = window.r3Favs ? window.r3Favs() : [], sig = JSON.stringify(L.map(f => [f.name, f.lat, f.lon])); if (sig === favSig) return; favSig = sig;
       const was = new Map(favPins.map(p => [p.f.lat.toFixed(4) + ',' + p.f.lon.toFixed(4), p]));
       favPins.forEach(p => { scene.remove(p.sp); p.sp.material.map.dispose(); p.sp.material.dispose(); }); favPins.length = 0;
       L.forEach(f => { const x = (f.lon - w) / (e - w) * G - half, z = (n - f.lat) / (n - s) * G - half; if (!isFinite(x) || Math.abs(x) > G * 1.4 || Math.abs(z) > G * 1.4) return;
@@ -1272,7 +1273,7 @@
       const need = favPins.filter(p => !p.isTown && p.hi == null); if (!need.length) return;
       omJSON(`https://api.open-meteo.com/v1/forecast?latitude=${need.map(p => p.f.lat.toFixed(3)).join(',')}&longitude=${need.map(p => p.f.lon.toFixed(3)).join(',')}&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, 2 * 3600e3)
         .then(j => { if (!st) return; if (!Array.isArray(j)) j = [j]; j.forEach((d, k) => { const p = need[k]; if (p && d.daily && favPins.includes(p)){ p.hi = d.daily.temperature_2m_max[0]; p.lo = d.daily.temperature_2m_min[0]; paintFavPin(p); } }); }).catch(() => {}); }
-    function favPinAt(x, y){ if (!favPins.length) return null; const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
+    function favPinAt(x, y){ if (!favPins.length || (window.r3Layers && window.r3Layers.pins === false)) return null; const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects(favPins.map(p => p.sp))[0]; if (hit) return favPins.find(p => p.sp === hit.object) || null;   // the pin (or its name tag) under your finger
       let best = null, bd = 26; for (const p of favPins){ const v = p.sp.position.clone().project(cam); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 * r.width - (x - r.left), (1 - v.y) / 2 * r.height - (y - r.top) - 12); if (d < bd){ bd = d; best = p; } } return best; }
     function tapAt(x, y){

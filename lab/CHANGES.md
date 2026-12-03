@@ -16,3 +16,4 @@
 - 3 Dec 2026: Settings › Roads (on by default): off hides roads completely; on, they still fade out up close.
 - 3 Dec 2026: Valley fog: fills low ground around the town, thins up the slopes, drifts with the wind (only when foggy).
 - 3 Dec 2026: Roads on the wider maps are their own thinner layers; Settings › Roads now hides them everywhere.
+- 3 Dec 2026: Town lights only at dusk and night (they showed as blotchy dots all day). Valley fog also works for towns near sea level.

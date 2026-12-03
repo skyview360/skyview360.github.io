@@ -444,7 +444,7 @@
     const dot = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 12), new THREE.MeshBasicMaterial({ color: 0xFF2E78 })); dot.position.set(px, TOP + 2.2, pz); scene.add(dot);
 
     // towns (added once OpenStreetMap answers): a scatter of low houses sized to the town, plus name labels that take turns
-    const labels = [], glows = [];
+    const labels = [], glows = []; let lightsK = 1;   // town lights: on at dusk and night, off in daylight (set from the sun in tickSky)
     window.r3RedrawLabels = () => labels.forEach(l => { if (l.sp.material.map) drawLabel(l); });   // after the Temps switch changes
     // name tag: town name, plus today's high and low once the forecast arrives
     function drawLabel(l){
@@ -1382,7 +1382,7 @@
       }
       if (playing){ if (ft >= frames.length - 1){ hold2 -= dt; if (hold2 <= 0){ ft = 0; hold2 = 1.5; } } else ft = Math.min(frames.length - 1, ft + dt * Math.max(1, nowIdx) / 15); show(ft); }
       tickLabels(dt); tickLightning(dt);
-      glows.forEach(g => { const d2 = Math.hypot(cam.position.x - g.position.x, cam.position.z - g.position.z) + (cam.position.y - g.position.y) * 2; g.material.opacity = g.userData.op * Math.max(0, Math.min(1, (d2 - 1.5) / 4)); });
+      glows.forEach(g => { const d2 = Math.hypot(cam.position.x - g.position.x, cam.position.z - g.position.z) + (cam.position.y - g.position.y) * 2; g.material.opacity = g.userData.op * lightsK * Math.max(0, Math.min(1, (d2 - 1.5) / 4)); g.visible = lightsK > .01; });
       { const dh = Math.hypot(cam.position.x - fc.x, cam.position.z - fc.z), op = Math.max(0, Math.min(1, (dh - 1) / 3)); pin.material.opacity = .7 * op; pin.visible = dot.visible = op > .02; }
       { const hg = cam.position.y - hAt(cam.position.x, cam.position.z), nn = Math.max(.0008, Math.min(2.5, hg * .08)); if (Math.abs(cam.near - nn) > nn * .2){ cam.near = nn; cam.updateProjectionMatrix(); } }
       tickWxFx(dt); scene.fog.far = (170 + cam.position.y * 2) * (1 - fogK * .5); scene.fog.near = (60 + cam.position.y) * (1 - fogK * .7);   // fog = the distance closes in (no flat sheets: they looked like a grey wall)
@@ -1508,7 +1508,7 @@
       const md = moonDir(here.lat, here.lon, Date.now()); moonV = md.v; const sd0 = sunDir(here.lat, here.lon, Date.now()); sunV = sd0.v;
       const k = (1 - Math.cos(sunV.angleTo(moonV))) / 2; if (Math.abs(k - moonK) > .01){ moonK = k; paintMoon(k); }
       moonS.material.opacity = .55 + .45 * (1 - Math.max(0, Math.min(1, (Math.sin(sd0.el) + .1) / .35)));
-      const sd = sd0, e = Math.sin(sd.el), day = Math.max(0, Math.min(1, (e + .1) / .35)), tw = Math.exp(-(((sd.el * 180 / Math.PI) / 7) ** 2));
+      const sd = sd0, e = Math.sin(sd.el), day = Math.max(0, Math.min(1, (e + .1) / .35)), tw = Math.exp(-(((sd.el * 180 / Math.PI) / 7) ** 2)); lightsK = Math.max(0, Math.min(1, 1 - day * 1.6));
       const col = i => mixC(mixC(SK.night[i], SK.day[i], day), SK.dawn[i], tw * .75);
       const top = col(0), mid = col(1), hor = col(2); paintSky('#' + top.getHexString(), '#' + mid.getHexString(), '#' + hor.getHexString());
       const fogc = mixC(hor, mid, .35); scene.fog.color.copy(fogc); skyU.hor.value.copy(fogc); scene.background.copy(fogc); cloudMat.uniforms.fogC.value.copy(fogc); mat.uniforms.fogC.value.copy(fogc); far.material.color.copy(fogc);

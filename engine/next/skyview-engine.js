@@ -1471,6 +1471,7 @@
       if (k === 'Enter'){   // details for the town in the middle of the view
         ev.preventDefault(); const l = labels.find(isFocus) || labels.filter(q => q.sp.visible).sort((a, b) => Math.hypot(a.x - fc.x, a.z - fc.z) - Math.hypot(b.x - fc.x, b.z - fc.z))[0];
         if (l){ townInfo.kb = true; townInfo(l); } return; }
+      if (k === 'p' || k === 'P'){ ev.preventDefault(); const r = el.getBoundingClientRect(); pinAt(r.left + r.width / 2, r.top + r.height * .6); return; }   // pin the spot in the middle of the view
       const turn = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, zin = k === 'ArrowUp' || k === '+' || k === '=', zout = k === 'ArrowDown' || k === '-' || k === '_';
       if (!turn && !zin && !zout) return; ev.preventDefault(); if (live.on) setLive(false); hidePop();
       if (mode === 'map') resumeOrbit(); if (mode !== 'orbit') return;

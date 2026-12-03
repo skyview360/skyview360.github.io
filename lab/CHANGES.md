@@ -49,3 +49,4 @@
 - Close-up photos load quietly (no message in the middle of the view).
 - Satellite names, craft shapes, slow-down and swish reach further, so they actually show on ordinary flights.
 - Search panel: solid background and taller on phones; tour builder only lists saved tours plus one Save row.
+- Pinning is explained where you look for it (Favourites and How to use); P pins from the keyboard; share and rename reachable by keyboard.

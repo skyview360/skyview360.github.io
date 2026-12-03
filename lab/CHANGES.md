@@ -51,3 +51,4 @@
 - Search panel: solid background and taller on phones; tour builder only lists saved tours plus one Save row.
 - Pinning is explained where you look for it (Favourites and How to use); P pins from the keyboard; share and rename reachable by keyboard.
 - Town and pin temperatures are remembered for a few hours, so revisiting places makes far fewer forecast requests (stays inside the free allowance).
+- Saved World Tours sync between devices; the account is only written to when something changed.

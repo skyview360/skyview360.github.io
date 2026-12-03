@@ -183,10 +183,10 @@
       if (e.target.closest('[data-tour]')){ e.stopPropagation(); tourBuild = true; r3Edit = false; r3Draw(); return; }
       const tb = e.target.closest('[data-tdel],[data-tgo],[data-tcancel],[data-tclear],[data-tsave],[data-tload],[data-tsdel]');
       if (tb){ e.stopPropagation();
-        { const sl = tourSlots(); let n = null;
+        { const raw = store.get('wx_tour_slots', null), sl = [0, 1, 2].map(i => (Array.isArray(raw) && raw[i]) || null); let n = null;
           if (tb.dataset.tsave != null && tourList.length){ n = +tb.dataset.tsave; sl[n] = { list: tourList.slice(), t: Date.now() }; }
-          else if (tb.dataset.tload != null && sl[+tb.dataset.tload]){ tourList = sl[+tb.dataset.tload].list.slice(); }
-          else if (tb.dataset.tsdel != null){ n = +tb.dataset.tsdel; sl[n] = null; }
+          else if (tb.dataset.tload != null && sl[+tb.dataset.tload] && sl[+tb.dataset.tload].list.length){ tourList = sl[+tb.dataset.tload].list.slice(); }
+          else if (tb.dataset.tsdel != null){ n = +tb.dataset.tsdel; sl[n] = { list: [], t: Date.now() }; }   // an emptied slot keeps its time, so the deletion carries to your other devices
           if (tb.dataset.tsave != null || tb.dataset.tload != null || tb.dataset.tsdel != null){ store.set('wx_tour_slots', sl); store.set('wx_tour', tourList); r3Draw(); return; } }
         if (tb.dataset.tdel != null) tourList.splice(+tb.dataset.tdel, 1);
         else if (tb.dataset.tclear != null) tourList = [];

@@ -92,7 +92,7 @@
 <script>
 /* SkyView360 — the standalone app. This page is only a thin shell: the SkyView engine itself is shared with the Weather app and lives in
    engine/<version>/ in this repo. Production uses the approved release in engine/stable.json; /preview/ uses engine/next/. See README.md. */
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const CHANNEL = /\/preview\//.test(location.pathname) ? 'next' : 'stable';
 const ENGINE = new URL('/engine/', location.origin).href;
 const SB_URL = 'https://nkkhbtrrytctpfwjenrz.supabase.co';
@@ -100,7 +100,7 @@ const DEFAULT_PLACE = { name: 'Melbourne', sub: 'Victoria, Australia', lat: -37.
 const NS = CHANNEL === 'next' ? 'svp.' : 'sv.';   // the preview keeps its own settings
 const store = {
   get(k, d){ try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v){ try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} if ((k === 'wx_r3_recent' || /^wx_r3_|^wx_planes$/.test(k)) && typeof syncSoon === 'function') syncSoon(); }
+  set(k, v){ try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch {} if ((k === 'wx_r3_recent' || /^wx_r3_|^wx_planes$|^wx_tour_slots$/.test(k)) && typeof syncSoon === 'function') syncSoon(); }
 };
 const $ = id => document.getElementById(id);
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -195,7 +195,11 @@ async function push(){
   if (!sb || !user) return;
   const { data, error } = await sb.from('weather_profiles').select('data').eq('user_id', user.id).maybeSingle(); if (error) throw error;
   const r0 = (data && data.data) || {}, tomb = mergeFavs(r0.wx_saved, r0.wx_saved_del);   // fold in anything another device saved since, so it isn't overwritten
-  const d = Object.assign({}, r0, { wx_saved: favs, wx_saved_del: tomb, wx_r3_recent: store.get('wx_r3_recent', []) || [] }, svSettings());
+  // saved World Tours: each of the 3 slots keeps whichever device changed it last (an emptied slot counts as a change)
+  const ls0 = store.get('wx_tour_slots', null) || [], rs0 = r0.wx_tour_slots || [], slots = [0, 1, 2].map(i => { const a = ls0[i], b = rs0[i]; return a && b ? ((b.t || 0) > (a.t || 0) ? b : a) : a || b || null; });
+  if (JSON.stringify(slots) !== JSON.stringify([0, 1, 2].map(i => ls0[i] || null))) store.set('wx_tour_slots', slots);
+  const d = Object.assign({}, r0, { wx_saved: favs, wx_saved_del: tomb, wx_r3_recent: store.get('wx_r3_recent', []) || [] }, slots.some(Boolean) ? { wx_tour_slots: slots } : {}, svSettings());
+  if (JSON.stringify(d) === JSON.stringify(r0)){ store.set('lastsync', Date.now()); paintAcct(); return; }   // nothing new: no write
   const { error: e2 } = await sb.from('weather_profiles').upsert({ user_id: user.id, data: d, updated_at: new Date().toISOString() }); if (e2) throw e2;
   store.set('lastsync', Date.now()); paintAcct();
 }

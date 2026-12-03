@@ -450,7 +450,7 @@
         const one = async path => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), jobs = [];
           for (let X = Math.floor(x0); X <= Math.floor(x1); X++) for (let Y = Math.floor(y0); Y <= Math.floor(y1); Y++) jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous';
             const tm = setTimeout(() => { im.src = ''; ok(); }, 12000); im.onload = () => { clearTimeout(tm); try { x.drawImage(im, (X - x0) / (x1 - x0) * S, (Y - y0) / (y1 - y0) * S, S / (x1 - x0) + 1, S / (y1 - y0) + 1); } catch {} ok(); }; im.onerror = () => { clearTimeout(tm); ok(); };
-            im.src = `${host}${path}/256/${z}/${wrapX(X, z)}/${Y}/2/1_1.png`; }));
+            im.src = `${host}${path}/256/${z}/${wrapX(X, z)}/${Y}/2/1_1.png?sv=1`;   /* own cache entry: a copy cached without CORS headers would block the canvas */ }));
           await Promise.all(jobs);
           const c2 = document.createElement('canvas'); c2.width = c2.height = S; const x2 = c2.getContext('2d'), N = 256;   // even steps of latitude, like the maps
           for (let i = 0; i < N; i++){ const a = (ty(n - (n - s) * i / N) - y0) / (y1 - y0) * S, b2 = (ty(n - (n - s) * (i + 1) / N) - y0) / (y1 - y0) * S; x2.drawImage(c, 0, a, S, Math.max(.5, b2 - a), 0, i * S / N, S, S / N + .6); }

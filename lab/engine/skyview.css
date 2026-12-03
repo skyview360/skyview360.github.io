@@ -261,10 +261,10 @@
 .r3-info:focus{outline:none}.r3-info:focus-visible{box-shadow:0 0 0 2px #8FCBFF}
 .r3-fsort{display:inline-flex;gap:2px;margin-left:8px;padding:2px;border-radius:999px;background:rgba(255,255,255,.08);vertical-align:middle}.r3-fsort button{border:0;background:none;color:#fff;font:600 11px/1 inherit;font-family:inherit;padding:5px 9px;border-radius:999px;opacity:.7;cursor:pointer;text-transform:none;letter-spacing:0}.r3-fsort button.on{background:rgba(255,255,255,.9);color:#111;opacity:1}
 /* altitude meter: under the compass, a log scale from the ground to 150 km, with the height in metres and feet */
-.r3-alt{position:absolute;right:30px;top:calc(env(safe-area-inset-top) + 176px);width:28px;height:170px;pointer-events:none;z-index:4;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
-.r3-alt-bar{position:absolute;right:11px;top:0;bottom:0;width:4px;border-radius:2px;background:linear-gradient(#2a3a8c,#4f8cff 55%,#8fcbff 80%,#5d8a4a);opacity:.85;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
-.r3-alt-bar b{position:absolute;left:50%;width:14px;height:14px;margin:0 0 -7px -7px;border-radius:50%;background:#fff;border:3px solid #FF2E78;box-sizing:border-box;transition:bottom .25s ease-out}
-#r3AltTx{position:absolute;right:30px;bottom:0;transform:translateY(50%);transition:bottom .25s ease-out;text-align:right;white-space:nowrap;display:flex;flex-direction:column;line-height:1.15}
+.r3-am{position:absolute;right:30px;top:calc(env(safe-area-inset-top) + 176px);width:28px;height:170px;pointer-events:none;z-index:4;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.r3-am-bar{position:absolute;right:11px;top:0;bottom:0;width:4px;border-radius:2px;background:linear-gradient(#2a3a8c,#4f8cff 55%,#8fcbff 80%,#5d8a4a);opacity:.85;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.r3-am-bar b{position:absolute;left:50%;width:14px;height:14px;margin:0 0 -7px -7px;border-radius:50%;background:#fff;border:3px solid #FF2E78;box-sizing:border-box;transition:bottom .25s ease-out}
+#r3AltTx{position:absolute;right:30px;bottom:0;width:max-content;transform:translateY(50%);transition:bottom .25s ease-out;text-align:right;white-space:nowrap;display:flex;flex-direction:column;line-height:1.15}
 #r3AltTx b{font-size:13px;font-weight:700}#r3AltTx small{font-size:10.5px;opacity:.8;font-weight:600}
-.r3.flying .r3-alt,.r3-cine .r3-alt{display:none!important}
-@media (max-width:430px){ .r3-alt{right:24px;top:calc(env(safe-area-inset-top) + 176px);height:140px} }
+.r3.flying .r3-am,.r3-cine .r3-am{display:none!important}
+@media (max-width:430px){ .r3-am{right:24px;top:calc(env(safe-area-inset-top) + 176px);height:140px} }

@@ -1612,7 +1612,7 @@
             float look = mix(.3, 1.0, smoothstep(.04, .45, abs(normalize(cameraPosition - vP).y)));   // seen side-on it's a thin veil, not a floor
             float a = dd * dd * mix(.2, 1.0, wisp) * edge * look * uOp; if (a < .004) discard; gl_FragColor = vec4(uCol, a); }` });
       const m = new THREE.Mesh(g2, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.visible = false; scene.add(m); return m; })();
-    window.r3FogPreview = v => { fogGo = fogK = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; };   // for testing the look: r3FogPreview(1) in the console
+    window.r3FogPreview = v => { fogGo = fogK = Math.max(0, Math.min(1, +v || 0)); fogPrev = true; if (window.r3Layers) window.r3Layers.fog = true; };   // for testing the look: r3FogPreview(1) in the console
     let fogPrev = false;
     try { const fq = new URLSearchParams(location.search).get('fog'); if (fq != null) window.r3FogPreview(fq === '' ? 1 : fq); } catch {}   // ?fog=1 in the address shows the fog look without waiting for foggy weather
     function applyWxFx(){ const c = wxNow; if (!c) return;
@@ -1621,7 +1621,7 @@
       const sd = sunDir(here.lat, here.lon, Date.now()), early = sd.el < .35 && sd.v.x > 0;   // night, or the sun still low in the east (morning)
       frostGo = c.temperature_2m != null && c.temperature_2m <= 2 && !wet && (sd.el < 0 || early) ? Math.min(1, (2.5 - c.temperature_2m) / 4) : 0; }
     function tickWxFx(dt){
-      fogK += (fogGo - fogK) * Math.min(1, dt * .6);
+      fogK += ((window.r3Layers && window.r3Layers.fog === false ? 0 : fogGo) - fogK) * Math.min(1, dt * .6);   // Settings › Fog turns it off
       fogs.forEach(m => { m.visible = false; });
       { const U = vf.material.uniforms; U.uOp.value = fogK * .6; vf.visible = fogK > .01; if (vf.visible){ U.uT.value += dt; U.uWind.value.set(.03 + wv.x * wKmh * .004, wv.y * wKmh * .004); U.uCol.value.copy(scene.fog.color).lerp(new THREE.Color(0xF2F5F8), .7); } }   // the flat fog sheets stay hidden: fog shows as haze closing in instead
       if (roadsL){ const hh = cam.position.y - hAt(cam.position.x, cam.position.z), ro = Math.max(0, Math.min(1, (hh - 3) / 5)); roadsL.material.opacity = ro; roadsL.visible = ro > .01 && !(window.r3Layers && window.r3Layers.roads === false); }

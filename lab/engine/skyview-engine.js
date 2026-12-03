@@ -1850,7 +1850,7 @@
       satU.value = satAt ? 1 : 0; fadeRU.value.set(G * 1.2, G * 1.45); locAttr.needsUpdate = true; deckGo.to = 1; buildVol();   // with a satellite picture the cloud carries on past the radar
       try { const cr = document.getElementById('r3Credit'); if (cr && satAt && !cr.textContent.includes('Clouds:')) cr.textContent += ` · Clouds: ${satName} via NASA GIBS`; } catch {}
     };
-    getCloudField(); const cloudTimer = setInterval(() => { if (st) getCloudField(); else clearInterval(cloudTimer); }, 10 * 60e3);   // satellites send a new picture every 10 minutes
+    getCloudField(); const cloudTimer = setInterval(() => { if (st && !stopped) getCloudField(); else clearInterval(cloudTimer); }, 10 * 60e3);   // satellites send a new picture every 10 minutes
     startClock(null, guessOff);
     // -- the local time where you're looking (handy when you've flown somewhere in another time zone)
     function startClock(tz, off){
@@ -1939,7 +1939,7 @@
       if (!realQ.length) return; flNext -= dt; if (flNext > 0) return;
       const q = realQ.shift(); flPos.set(q.x, TOP + 1, q.z); cloudMat.uniforms.flP.value.copy(flPos); flT = 0; thunder(flPos); flNext = .6 + Math.random() * 1.6;
     }
-    getRealL(); const realLTimer = setInterval(() => { if (st) getRealL(); else clearInterval(realLTimer); }, 120e3);
+    getRealL(); const realLTimer = setInterval(() => { if (st && !stopped) getRealL(); else clearInterval(realLTimer); }, 120e3);   // stops with this map: after flying on, the old map's timers must not keep fetching
     function thunder(at){
       const actx = amb.ctx, noise = amb.brown; if (!actx || !noise || !soundOn() || !amb.S('thunder') || visU.value < .5) return; const km = Math.hypot(at.x - fc.x, at.z - fc.z) * cellKm; if (km > 45) return;
       const src = actx.createBufferSource(), lp = actx.createBiquadFilter(), gn = actx.createGain(), t0 = actx.currentTime + Math.min(6, km / 3.4 * .5);

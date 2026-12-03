@@ -54,3 +54,4 @@
 - Saved World Tours sync between devices; the account is only written to when something changed.
 - Shared links show a preview card; the tab title names the place; Escape closes Settings.
 - Plane sound carries further and is easier to hear; planes reload straight away when you come back to the app.
+- After flying on, the previous map stops its cloud and lightning refresh timers (they kept running and fetching for every place visited).

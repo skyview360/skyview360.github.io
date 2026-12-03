@@ -446,11 +446,12 @@
         const cr = document.getElementById('r3Credit'); if (cr && !/Wide radar/.test(cr.textContent)) cr.textContent += ' · Wide radar: RainViewer (observed)';
       } catch { wideR.failed = true; } finally { wideR.busy = false; }
     }
+    window.r3WideState = () => ({ camY: cam.position.y, loaded: !!wideR.list, busy: wideR.busy, failed: wideR.failed, cur: wideR.cur, vis: !!(wideR.mesh && wideR.mesh.visible) });   // for checking
     function tickWideRadar(){
       const camH = cam.position.y, want = Math.max(0, Math.min(1, (camH - 90) / 80));
       if (camH > 60) wideRadarLoad();
       // the camera sees further the higher it goes (and keeps depth precision close up)
-      { const f2 = Math.max(400, camH * 3.5), n2 = Math.max(.03, camH * .0012); if (Math.abs(cam.far - f2) > 20 || Math.abs(cam.near - n2) > .005){ cam.far = f2; cam.near = n2; cam.updateProjectionMatrix(); } }
+      { const f2 = Math.max(400, camH * 3.5); if (Math.abs(cam.far - f2) > 20){ cam.far = f2; cam.updateProjectionMatrix(); } }
       const m = wideR.mesh; if (!m) return; const on = want > .01 && !(window.r3Layers && window.r3Layers.rain === false); m.visible = on; m.material.opacity = want * .85; if (!on) return;
       let i = wideR.list.length - 1; for (let k = 0; k < wideR.list.length; k++) if (wideR.list[k].time <= tlT + 300) i = k;   // the newest picture at or before the timeline's moment
       if (tlT && tlT < wideR.list[0].time - 600) i = 0;
@@ -1287,7 +1288,7 @@
           orb.x = Math.max(-lim, Math.min(lim, orb.x - (rx * dx - fx * dy) * k)); orb.z = Math.max(-lim, Math.min(lim, orb.z - (rz * dx - fz * dy) * k)); return; }
         if (pts.size === 1){ const now2 = performance.now(), da = (ev.clientX - ox) * 1.3 / el.clientWidth;
           orbA += da; const dtm = Math.max(16, now2 - (orbVel.t || now2 - 16)) / 1000; orbVel.v = orbVel.v * .6 + (da / dtm) * .4; orbVel.t = now2;
-          const f = Math.exp((ev.clientY - oy) * .004); orb.Y = g + Math.max(.02, Math.min(120, (orb.Y - g) * f)); orb.tY = orb.Y; }
+          const f = Math.exp((ev.clientY - oy) * .004); orb.Y = g + Math.max(.02, Math.min(520, (orb.Y - g) * f)); orb.tY = orb.Y; }
         else if (pts.size === 2){ const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
           const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
           if (prev2){ const f = Math.max(.8, Math.min(1.25, prev2.dd / dd)); zoomOrbit(f); if (prev2.ang != null) orbA += Math.atan2(Math.sin(ang - prev2.ang), Math.cos(ang - prev2.ang)); } prev2 = { dd, ang, my: 0 }; }   // pinch to zoom, twist to turn

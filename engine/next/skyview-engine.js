@@ -907,7 +907,8 @@
       const tier = (spot && spot.tier) || 0, gq = [[.04, .05], [.015, .018], [.006, .008], [.003, .004]][tier];
       const key = spot && spot.grid ? (tier + ':' + Math.round(at.lat / gq[0]) + ',' + Math.round(at.lon / gq[1])) : at.lat.toFixed(3) + ',' + at.lon.toFixed(3);
       if (closeUp.done.has(key) || closeUp.busy > 2) return; closeUp.done.add(key); closeUp.started = true; closeUp.busy = (closeUp.busy || 0) + 1;
-      const note = document.getElementById('r3Note'); note.textContent = tier ? 'Loading sharper photos…' : spot && spot.grid ? 'Loading close-up photos…' : `Loading ${nm} close-up…`; note.style.display = '';
+      const quiet = !!(spot && spot.grid), note = quiet ? { style: {} } : document.getElementById('r3Note');   // sharper photos as you zoom load quietly (no message in the middle of the view)
+      note.textContent = tier ? 'Loading sharper photos…' : spot && spot.grid ? 'Loading close-up photos…' : `Loading ${nm} close-up…`; note.style.display = '';
       const R = tier === 3 ? 350 : tier === 2 ? 750 : tier === 1 ? 1700 : spot && spot.grid ? 4000 : 2600, dLat = R / 111320, dLon = R / (111320 * Math.cos(at.lat * Math.PI / 180));
       const b2 = [[at.lat - dLat, at.lon - dLon], [at.lat + dLat, at.lon + dLon]];
       const toX = lon => (lon - w) / (e - w) * G - half, toZ = lat => (n - lat) / (n - s) * G - half;

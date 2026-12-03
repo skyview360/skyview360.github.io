@@ -64,3 +64,4 @@
 - Saved pins show across the whole wide map in the Radar view. Account sync reads once instead of twice.
 - Altitude meter: 10 m steps near the ground and "Ground level" instead of "0 m".
 - Long trips: each closed map now hands its memory back straight away (pictures freed, its cloud and lightning timers stopped) instead of lingering up to 10 minutes; aimed at the phone app closing itself on long-distance moves.
+- Close-up photos: no longer reload in a loop while zoomed in (the oldest one not needed for the view is dropped first), and a dropped or late photo gives its memory back at once.

@@ -933,6 +933,7 @@
       const at = spot || { lat: fc.lat, lon: fc.lon }, nm = (spot && spot.name) || fc.name || townName;
       const tier = (spot && spot.tier) || 0, gq = [[.04, .05], [.015, .018], [.006, .008], [.003, .004]][tier];
       const key = spot && spot.grid ? (tier + ':' + Math.round(at.lat / gq[0]) + ',' + Math.round(at.lon / gq[1])) : at.lat.toFixed(3) + ',' + at.lon.toFixed(3);
+      (closeUp.want || (closeUp.want = new Set())).add(key);
       if (closeUp.done.has(key) || closeUp.busy > 2) return; closeUp.done.add(key); closeUp.started = true; closeUp.busy = (closeUp.busy || 0) + 1;
       const quiet = !!(spot && spot.grid), note = quiet ? { style: {} } : document.getElementById('r3Note');   // sharper photos as you zoom load quietly (no message in the middle of the view)
       note.textContent = tier ? 'Loading sharper photos…' : spot && spot.grid ? 'Loading close-up photos…' : `Loading ${nm} close-up…`; note.style.display = '';
@@ -941,7 +942,7 @@
       const toX = lon => (lon - w) / (e - w) * G - half, toZ = lat => (n - lat) / (n - s) * G - half;
       try {
       const photo = await groundTexture(b2, tier === 3 ? .25 : tier === 2 ? .5 : tier === 1 ? 1 : spot && spot.grid ? 5 : 3, 0, 'photo', tier ? 1536 : spot && spot.grid ? 1024 : 2048);
-      if (!st) return;
+      if (!st || stopped){ photo.width = 0; photo.height = 0; return; }   // the map closed while this loaded: give the photo's memory straight back
       const x0 = toX(b2[0][1]), x1 = toX(b2[1][1]), z0 = toZ(b2[1][0]), z1 = toZ(b2[0][0]);
       const pg = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 32, 32), pp = pg.attributes.position;
       for (let i = 0; i < pp.count; i++){ const lx = pp.getX(i) + (x0 + x1) / 2, lz = -pp.getY(i) + (z0 + z1) / 2; pp.setZ(i, hMesh(lx, lz) + .0015); }
@@ -949,7 +950,11 @@
       const ptex = new THREE.CanvasTexture(photo); ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = 8;
       const patch = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: ptex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - tier, polygonOffsetUnits: -tier * 2 }));
       patch.rotation.x = -Math.PI / 2; patch.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); patch.renderOrder = 1 + tier * .1; scene.add(patch);
-      closeUp.list.push({ patch, key }); while (closeUp.list.length > 5){ const o = closeUp.list.shift(); scene.remove(o.patch); o.patch.geometry.dispose(); o.patch.material.map.dispose(); o.patch.material.dispose(); closeUp.done.delete(o.key); }
+      closeUp.list.push({ patch, key });
+      // keep a handful of close-ups. Drop the oldest one that isn't needed for the current view first: dropping one still in view made it reload at once,
+      // round and round (constant downloading and memory use while zoomed in). A dropped photo's memory is given back straight away
+      while (closeUp.list.length > 5){ const want = closeUp.want || new Set(); let i = closeUp.list.findIndex(o => !want.has(o.key)); if (i < 0){ if (closeUp.list.length <= 9) break; i = 0; }
+        const o = closeUp.list.splice(i, 1)[0], im = o.patch.material.map.image; scene.remove(o.patch); o.patch.geometry.dispose(); o.patch.material.map.dispose(); o.patch.material.dispose(); if (im && im.getContext){ im.width = 0; im.height = 0; } closeUp.done.delete(o.key); }
       note.textContent = tier ? 'Sharper photos loaded' : spot && spot.grid ? 'Close-up photos loaded' : `${nm}: close-up photos loaded`;
       } catch (err) { note.textContent = `${nm} close-up didn’t load. Zoom out and back in to try again.`; closeUp.done.delete(key); }
       finally { closeUp.busy--; }
@@ -1569,6 +1574,7 @@
       if (mode === 'orbit' && (closeT -= dt) < 0){ closeT = .6;   // zoomed in close: load sharp photos around the spot you're looking at
         const tx = orb.follow ? fc.x : orb.x, tz = orb.follow ? fc.z : orb.z, near = Math.hypot(cam.position.x - tx, cam.position.y - hAt(tx, tz), cam.position.z - tz) * cellKm;
         const spot = { lat: n - (tz + half) / G * (n - s), lon: w + (tx + half) / G * (e - w), grid: true };
+        closeUp.want = new Set();   // the close-ups this view needs right now (filled in by the calls below)
         if (near < 9) loadCloseUp(spot);
         // sharper photos where you're actually looking: the ground just ahead of the camera, toward the spot (low views look at it from far off)
         const altKm = Math.max(.05, (cam.position.y - hAt(cam.position.x, cam.position.z)) * 2000 / TOP / 1000), hx = tx - cam.position.x, hz = tz - cam.position.z, hd = Math.hypot(hx, hz) * cellKm;

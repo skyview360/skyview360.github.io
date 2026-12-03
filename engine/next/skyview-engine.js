@@ -1120,7 +1120,6 @@
         if (selP){ selDraw(); const c = document.getElementById('r3Info'); if (c && !c.hidden && c._plane === selP) planeCard(selP, true); }
       } catch {} finally { planesBusy = false; }
     }
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) planesAt = 0; });   // back to the app: planes straight away, not up to 10 seconds later
     function tickPlanes(dt){
       const on = window.r3Planes !== false; amb.A.plane = 0;
       if (!on){ if (planes.size) for (const [id, o] of planes) dropPlane(id, o); return; }
@@ -1965,7 +1964,7 @@
       mr.start(250); recBtn.classList.add('rec'); setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); }, 10000);
     };
     setTimeout(() => { try { updateEta(); } catch {} }, 0);
-    st = { follow(hex, name){ followHex = hex; followName = name || null; planesAt = 0; }, el: renderer.domElement, orbState: () => ({ R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, ang: orbA, spin: orb.spin }),
+    st = { planesNow(){ planesAt = 0; }, follow(hex, name){ followHex = hex; followName = name || null; planesAt = 0; }, el: renderer.domElement, orbState: () => ({ R: orb.R, Y: orb.Y, tR: orb.tR, tY: orb.tY, ang: orbA, spin: orb.spin }),
       setOrb(o){ orb.follow = true; orb.R = o.R; orb.Y = o.Y; if (o.tR != null) orb.tR = o.tR; if (o.tY != null) orb.tY = o.tY; orbA = o.ang; orb.spin = o.spin || 0; visU.value = 1; fadeSky(1, .1); const p0 = MODES.orbit(0); cam.position.copy(p0[0]); look.copy(fc3); cam.lookAt(look); },
       bid: bom && bom.id, moving: () => !!flight || !!transit, angle: () => orbA, addPlaces(pl){ addPlaces(pl); }, liveOff(){ live.on = false; samples = null; removeEventListener('deviceorientation', onOrient); removeEventListener('deviceorientationabsolute', onOrient); }, goTo, arrive, fadeSky, still(on){ orb.spinT = on ? 0 : .12; if (on) orb.spin = orb.spin * .3; }, pose: () => ({ p: [cam.position.x - fc.x, cam.position.y, cam.position.z - fc.z], l: [look.x - fc.x, look.y, look.z - fc.z], cellKm: 2 * bom.km / G }), where: () => ({ lat: fc.lat, lon: fc.lon, name: fc.name }), stop(){ stopped = true; cancelAnimationFrame(raf); removeEventListener('resize', onResize); renderer.dispose(); renderer.forceContextLoss(); ot.dispose(); geo.dispose(); cGeo.dispose(); texs.forEach(t => t.dispose()); gt.dispose(); renderer.domElement.remove(); } };
   }
@@ -2030,6 +2029,7 @@
       og.gain.setValueAtTime(0, t + .45); og.gain.linearRampToValueAtTime(.018 * k, t + .5); og.gain.exponentialRampToValueAtTime(.0005, t + 1.1); o.connect(og).connect(master); o.start(t + .45); o.stop(t + 1.15); }
     return { unlock, pass, A, S, get ctx(){ return ctx; }, get brown(){ return brown; }, get out(){ return master; } };
   })();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && st && st.planesNow) st.planesNow(); });   // back to the app: planes straight away, not up to 10 seconds later
   window.r3Amb = amb;   // for testing: r3Amb.A shows the mix
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { const pg = document.getElementById('r3Page'); if (pg && pg.classList.contains('open')) amb.unlock(); }, true));
   // just saved from a town card: its title becomes a box to name the favourite (Enter saves, Esc keeps the name)

@@ -1706,7 +1706,8 @@
       const col = i => mixC(mixC(SK.night[i], SK.day[i], day), SK.dawn[i], tw * .75);
       const top = col(0), mid = col(1), hor = col(2); paintSky('#' + top.getHexString(), '#' + mid.getHexString(), '#' + hor.getHexString());
       const fogc = mixC(hor, mid, .35); scene.fog.color.copy(fogc); skyU.hor.value.copy(fogc); scene.background.copy(fogc); cloudMat.uniforms.fogC.value.copy(fogc); mat.uniforms.fogC.value.copy(fogc); far.material.color.copy(fogc);
-      (sd.v.y > -.05 ? sunL.position.copy(sd.v.clone().multiplyScalar(100).setY(Math.max(8, sd.v.y * 100))) : sunL.position.copy(moonV.clone().multiplyScalar(100).setY(Math.max(30, moonV.y * 100))));   // light from the moon's side at night sunL.intensity = .55 + 1.25 * day; sunL.color.copy(day > .05 ? mixC(C('#ffffff'), C('#FFB27A'), tw) : C('#B8C8F0'));
+      (sd.v.y > -.05 ? sunL.position.copy(sd.v.clone().multiplyScalar(100).setY(Math.max(8, sd.v.y * 100))) : sunL.position.copy(moonV.clone().multiplyScalar(100).setY(Math.max(30, moonV.y * 100))));   // light from the moon's side at night
+      sunL.color.copy(mixC(C('#ffffff'), C('#FFB27A'), tw * .8 * Math.min(1, day / .3)));   // warm low sun at dawn and dusk; nights keep their brightness so the land stays readable
       ambL.intensity = 1.05 + .55 * day; ambL.color.copy(mixC(mixC(C('#9FB2E6'), C('#ffffff'), day), C('#FFD2A8'), tw * day * .55)); litU.value = .5 + .5 * Math.max(day, tw * .6);   // at night the land stays softly lit, as if by moonlight
       const clr = wxNow && wxNow.cloud_cover != null ? 1 - Math.min(.92, wxNow.cloud_cover / 100 * .95) : 1;   // cloud over this place hides the stars
       stars.material.opacity = Math.max(0, .85 - day * 1.6) * .6 * clr; realSky.setOpacity(Math.max(0, 1 - day * 1.8) * clr);

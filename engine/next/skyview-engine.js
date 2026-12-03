@@ -1266,7 +1266,8 @@
       const hgt = .042; p.sp.scale.set(hgt * c2.width / 64, hgt, 1); p.sp.center.set(22 / c2.width, 0); p.sp.position.set(p.x, hMesh(p.x, p.z) + .002, p.z); }
     function syncFavPins(dt){ { const on = !(window.r3Layers && window.r3Layers.pins === false); favPins.forEach(p => { p.sp.visible = on; }); }   // Settings › Pins
       if ((favT -= dt) > 0) return; favT = 1.5;
-      favPins.forEach(p => { const t = labels.some(l => !l.gone && Math.hypot(l.x - p.x, l.z - p.z) < .25) || Math.hypot(fc.x - p.x, fc.z - p.z) < .1; if (t !== p.isTown){ p.isTown = t; paintFavPin(p); if (!t && p.hi == null) favSig = ''; } });   // a town tag (or the spot you're centred on) already names it: just the pin, no second tag const L = window.r3Favs ? window.r3Favs() : [], sig = JSON.stringify(L.map(f => [f.name, f.lat, f.lon])); if (sig === favSig) return; favSig = sig;
+      favPins.forEach(p => { const t = labels.some(l => !l.gone && Math.hypot(l.x - p.x, l.z - p.z) < .25) || Math.hypot(fc.x - p.x, fc.z - p.z) < .1; if (t !== p.isTown){ p.isTown = t; paintFavPin(p); if (!t && p.hi == null) favSig = ''; } });   // a town tag (or the spot you're centred on) already names it: just the pin, no second tag
+      const L = window.r3Favs ? window.r3Favs() : [], sig = JSON.stringify(L.map(f => [f.name, f.lat, f.lon])); if (sig === favSig) return; favSig = sig;
       const was = new Map(favPins.map(p => [p.f.lat.toFixed(4) + ',' + p.f.lon.toFixed(4), p]));
       favPins.forEach(p => { scene.remove(p.sp); p.sp.material.map.dispose(); p.sp.material.dispose(); }); favPins.length = 0;
       L.forEach(f => { const x = (f.lon - w) / (e - w) * G - half, z = (n - f.lat) / (n - s) * G - half; if (!isFinite(x) || Math.abs(x) > G * 1.4 || Math.abs(z) > G * 1.4) return;

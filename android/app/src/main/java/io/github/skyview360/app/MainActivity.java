@@ -3,6 +3,8 @@ package io.github.skyview360.app;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.res.Configuration;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -28,6 +30,7 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION = 7;
 
     private WebView web;
+    private boolean isTv;
     private GeolocationPermissions.Callback pendingGeo;
     private String pendingOrigin;
 
@@ -53,7 +56,11 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " SkyView360App/1");
+        // On a TV the page switches to its TV mode (light graphics, remote-control navigation)
+        UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
+        isTv = um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION
+                || getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+        s.setUserAgentString(s.getUserAgentString() + " SkyView360App/2" + (isTv ? " SkyView360TV" : ""));
         if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
 
         web.setWebViewClient(new WebViewClient() {
@@ -126,7 +133,11 @@ public class MainActivity extends Activity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (web.canGoBack()) web.goBack(); else finish();
+            // The page decides first (close a panel, leave the buttons, "press Back again to exit"); false means leave
+            web.evaluateJavascript("(function(){try{return window.svTvBack?(window.svTvBack()?1:0):-1}catch(e){return -1}})()", r -> {
+                if ("1".equals(r)) return;
+                if ("-1".equals(r) && web.canGoBack()) web.goBack(); else finish();
+            });
             return true;
         }
         return super.onKeyDown(keyCode, event);

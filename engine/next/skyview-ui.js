@@ -8,6 +8,9 @@
   const VERSION = 'next';
   let H = null, SB = '', mounted = false, engineP = null;
   const $ = id => document.getElementById(id);
+  // TV: the SkyView360 Android app adds "SkyView360TV" to its user agent on a TV; other TV browsers are recognised by theirs; ?tv=1 forces it (testing)
+  const TV = (() => { try { return /SkyView360TV|GoogleTV|Android TV|AFT[A-Z]|BRAVIA|SMART-TV|SmartTV|Tizen|Web0S|webOS/i.test(navigator.userAgent) || /[?&]tv=1(&|$)/.test(location.search); } catch { return false; } })();
+  if (TV) document.documentElement.classList.add('sv-tv');
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const same = (a, b) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
   let store = { get: (k, d) => d, set: () => {} };
@@ -382,6 +385,80 @@
     api.radarFor = radar3D; api.tourEnd = tourEnd;
     if (H.onMount) H.onMount(page);
   }
+  // ---- TV (Android TV / Google TV): remote-control navigation; the engine also switches to its light TV graphics profile ----
+  // How it works with a remote:
+  //   on the 3D view:  ◀ ▶ turn, ▲ ▼ zoom (hold to keep going), OK = go to the buttons, Back = "press Back again to exit"
+  //   on the buttons:  arrows move between them, OK presses, Back = back to the 3D view (closes any open panel first)
+  // The SkyView360 Android app calls window.svTvBack() for the remote's Back key: true = handled here, false = leave the app.
+  function tvSetup(){
+    const css = document.createElement('style');
+    css.textContent = `
+      .sv-tv *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition-duration:0s!important}
+      .sv-tv .icon-btn,.sv-tv .r3-laym,.sv-tv .r3-ridem,.sv-tv .r3-find,.sv-tv .r3-tour{background-color:rgba(10,16,38,.92)!important}
+      .sv-tv :focus{outline:3px solid #5CC8FF!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(92,200,255,.25)!important}
+      .sv-tv #r3View canvas:focus{outline:none!important;box-shadow:none!important}
+      #svTvHint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;background:rgba(7,12,34,.9);
+        color:#fff;font:600 15px/1.3 system-ui,sans-serif;letter-spacing:.2px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s!important}
+      #svTvHint.show{opacity:1} #svTvHint b{color:#5CC8FF;font-weight:800}`;
+    document.head.appendChild(css);
+    const hint = document.createElement('div'); hint.id = 'svTvHint'; hint.setAttribute('role', 'status');
+    const say = (html, ms = 5000) => { if (!hint.isConnected) document.body.appendChild(hint); hint.innerHTML = html; hint.classList.add('show'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('show'), ms); };
+    const MAP_HINT = '<b>◀ ▶</b> Turn &nbsp; <b>▲ ▼</b> Zoom &nbsp; <b>OK</b> Buttons &nbsp; <b>Back</b> Exit';
+    const page = () => $('r3Page'), isOpen = () => !!(page() && page().classList.contains('open'));
+    const canvas = () => { const v = $('r3View'); return v && v.querySelector('canvas'); };
+    const shown = e => { if (!e || e.disabled || e.closest('[hidden]')) return false; const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false;
+      const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05 && !e.closest('[style*="display:none"],[style*="display: none"]'); };
+    // the panel the remote should stay inside: an open settings/space menu or search beats the rest of the screen
+    const scope = () => { for (const id of ['r3LayMenu', 'r3SpaceMenu', 'r3Find']){ const m = $(id); if (m && shown(m)) return m; } return isOpen() ? page() : document.body; };
+    const items = () => [...scope().querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [role="button"]')].filter(e => e !== canvas() && shown(e));
+    const onMap = () => { const a = document.activeElement, c = canvas(); return isOpen() && (!a || a === document.body || a === c || a === page()); };
+    const toMap = () => { const c = canvas(); if (c){ c.focus({ preventScroll: true }); say(MAP_HINT); } };
+    const toButtons = () => { const list = items(); if (!list.length) return; const top = list.slice().sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return (ra.top - rb.top) || (rb.left - ra.left); });
+      top[0].focus({ preventScroll: true }); say('<b>Arrows</b> Move &nbsp; <b>OK</b> Select &nbsp; <b>Back</b> Return to the view', 4000); };
+    // spatial navigation: the nearest control in the pressed direction (closest along the direction, penalising sideways drift)
+    function move(dir){
+      const cur = document.activeElement, list = items(); if (!list.length) return false;
+      if (!cur || cur === document.body || !list.includes(cur)){ list[0].focus({ preventScroll: true }); return true; }
+      const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = Infinity;
+      for (const e of list){ if (e === cur) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = x - ax, dy = y - ay;
+        const along = dir === 'ArrowRight' ? dx : dir === 'ArrowLeft' ? -dx : dir === 'ArrowDown' ? dy : -dy, side = dir === 'ArrowRight' || dir === 'ArrowLeft' ? Math.abs(dy) : Math.abs(dx);
+        if (along <= 2) continue; const sc = along + side * 2.5; if (sc < bs){ bs = sc; best = e; } }
+      if (best){ best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      return true;
+    }
+    function closePanel(){
+      const lay = $('r3LayMenu'), sp = $('r3SpaceMenu'), f = $('r3Find'), info = $('r3Info');
+      if (lay && !lay.hidden){ lay.hidden = true; return true; }
+      if (sp && !sp.hidden){ sp.hidden = true; return true; }
+      if (f && shown(f) && window.r3FindClose){ window.r3FindClose(); return true; }
+      if (info && !info.hidden){ const c = canvas(); if (c) c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true; }
+      if (page() && page().classList.contains('r3-cine')){ document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true; }
+      return false;
+    }
+    let exitAt = 0;
+    window.svTvBack = () => {
+      if (isOpen() && closePanel()){ toMap(); return true; }
+      if (isOpen() && !onMap()){ toMap(); return true; }
+      if (Date.now() - exitAt < 2500) return false;   // second Back within a moment: leave the app
+      exitAt = Date.now(); say('Press <b>Back</b> again to exit', 2500); return true;
+    };
+    document.addEventListener('keydown', e => {
+      const k = e.key, t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      if (onMap()){
+        if (k === 'Enter' || k === ' ' || k === 'MediaPlayPause'){ e.preventDefault(); e.stopPropagation(); toButtons(); return; }   // OK: go to the buttons (not the engine's town card)
+        if (/^Arrow/.test(k) && document.activeElement !== canvas()){ const c = canvas(); if (c){ c.focus({ preventScroll: true }); c.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); e.preventDefault(); } }
+        return;   // arrows on the canvas: the engine turns and zooms
+      }
+      if (!/^Arrow/.test(k)) return;
+      if (typing && (k === 'ArrowLeft' || k === 'ArrowRight')) return;   // moving the cursor in a search box
+      if (move(k)){ e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    // when SkyView opens (or a panel closes), give the remote to the 3D view
+    const watch = () => { const p = page(); if (!p) return setTimeout(watch, 500);
+      let was = false; new MutationObserver(() => { const on = isOpen(); if (on && !was) setTimeout(() => { if (onMap() || document.activeElement === document.body) toMap(); }, 600); was = on; }).observe(p, { attributes: true, attributeFilter: ['class'] }); };
+    watch();
+    document.addEventListener('focusout', () => setTimeout(() => { if (isOpen() && (!document.activeElement || document.activeElement === document.body)) toMap(); }, 50));
+  }
   // open SkyView at a place: finds the best radar for it, loads the 3D engine, shows it
   async function open(place, bom){
     try { if (place && isFinite(place.lat)) { const m = store.get('wx_r3_seen', {}) || {}; m[(+place.lat).toFixed(2) + ',' + (+place.lon).toFixed(2)] = Date.now(); store.set('wx_r3_seen', m); } } catch {}
@@ -390,6 +467,7 @@
     const b = bom || await api.radarFor(place.lat, place.lon);
     await loadEngine(); window.Rain3D.open(b, { lat: place.lat, lon: place.lon, name: place.name, sub: place.sub || '' });
   }
-  const api = { version: VERSION, base: BASE, mount, open, loadEngine, radarFor: null, close: () => window.Rain3D && window.Rain3D.close(), tourEnd: () => {} };
+  const api = { version: VERSION, base: BASE, mount, open, loadEngine, radarFor: null, close: () => window.Rain3D && window.Rain3D.close(), tourEnd: () => {}, tv: TV };
   window.SkyView = api;
+  if (TV) tvSetup();
 })();

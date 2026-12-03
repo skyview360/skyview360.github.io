@@ -381,13 +381,14 @@
     const cellKm = 2 * bom.km / G, motion = { mx, my, dtF, kmh: Math.hypot(mx, my) * cellKm / (dtF / 3600) };
     const host = document.getElementById('r3View');
     const W = host.clientWidth, H = host.clientHeight;
-    let stopped = false; const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let stopped = false; const onTV = document.documentElement.classList.contains('sv-tv'); const renderer = new THREE.WebGLRenderer({ antialias: !onTV, powerPreference: 'high-performance' });   // TV chips are slow: no anti-aliasing (the picture is far away anyway)
     // if the phone takes the 3D view's memory back (the picture freezes), rebuild this map where you were
     renderer.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); if (stopped) return; r3Report('3D view was dropped by the phone, rebuilding'); const me = st; setTimeout(() => { if (st && st === me && !stopped) open(bom, { lat: fc.lat ?? here.lat, lon: fc.lon ?? here.lon, name: fc.name || here.name }); }, 400); });
     // cap the pixels drawn: a big desktop window at full Retina sharpness is 4-8x a phone's work
     // graphics mode (sv_gfx): auto = adapt to the device; battery = fewer pixels, 30 fps; high = full sharpness, no downgrades
-    const gfx = (() => { try { return localStorage.getItem('sv_gfx') || 'auto'; } catch { return 'auto'; } })();
-    const prMax = gfx === 'battery' ? Math.min(devicePixelRatio, 1, Math.sqrt(1.2e6 / Math.max(1, W * H))) : gfx === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / Math.max(1, W * H)));
+    // TV (sv-tv on <html>, set by the Android TV app or ?tv=1): its own light profile unless you pick High: about 0.5 MP, 30 fps, fewer raymarch steps, adapts down further when it struggles
+    const gfx = (() => { let g = 'auto'; try { g = localStorage.getItem('sv_gfx') || 'auto'; } catch {} return onTV && g !== 'high' ? 'tv' : g; })();
+    const prMax = gfx === 'tv' ? Math.min(devicePixelRatio, 1, Math.sqrt(5.2e5 / Math.max(1, W * H))) : gfx === 'battery' ? Math.min(devicePixelRatio, 1, Math.sqrt(1.2e6 / Math.max(1, W * H))) : gfx === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / Math.max(1, W * H)));
     renderer.setPixelRatio(prMax); renderer.setSize(W, H); host.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#46597A', 60, 170);
     // sky: a dome around the camera, shaded by how high you look; its horizon is exactly the fog colour so land melts into sky with no seam (wide desktop windows see the horizon)
@@ -754,7 +755,7 @@
     const volOn = false;   // 3D ray-marched cloud: switched off (the puff clouds look better)
     const VS = 128, VE = G * 1.45, vD = new Uint8Array(VS * VS * 4), vAcc = new Float32Array(VS * VS * 3);
     const volT = new THREE.DataTexture(vD, VS, VS, THREE.RGBAFormat); volT.magFilter = volT.minFilter = THREE.LinearFilter; volT.needsUpdate = true;
-    const volU = { vol: { value: volT }, nz: { value: null }, VE: { value: VE }, yR: { value: new THREE.Vector2(TOP - 1, TOP + 8) }, steps: { value: /Mobi|iPhone|iPad|Android/.test(navigator.userAgent) ? 30 : 44 },
+    const volU = { vol: { value: volT }, nz: { value: null }, VE: { value: VE }, yR: { value: new THREE.Vector2(TOP - 1, TOP + 8) }, steps: { value: onTV ? 20 : /Mobi|iPhone|iPad|Android/.test(navigator.userAgent) ? 30 : 44 },
       sun: { value: new THREE.Vector3(0, 1, 0) }, t: { value: 0 }, deck: deckU, sat: satU, fadeR: fadeRU, lit: litU, vis: visU, wind: windU,
       fogC: cloudMat.uniforms.fogC, fogN: cloudMat.uniforms.fogN, fogF: cloudMat.uniforms.fogF, flP: cloudMat.uniforms.flP, flA: cloudMat.uniforms.flA, ...fieldU };
     let volMesh = null;
@@ -1557,7 +1558,7 @@
     document.getElementById('r3Credit').textContent = `${bom.rv ? 'Radar: RainViewer' : `Radar: ${bom.name} (${bom.km} km) © Bureau of Meteorology`} · Imagery © Esri, Maxar, Earthstar Geographics · Roads and places © OpenStreetMap contributors (OpenFreeMap) · Elevation © Mapzen/AWS Terrain · Heights exaggerated · Flashes mark storm-strength rain, not measured lightning · about ${Math.round(km)} km per square on the radar`;
     show(ft);
     const perf = { n: 0, t: 0, last: performance.now(), good: 0 }; let hidN = 0; const pageEl = document.getElementById('r3Page');
-    let skipF = false; const loop = now => { raf = requestAnimationFrame(loop); if (gfx === 'battery' && (skipF = !skipF)) return; try { loopBody(now); } catch (err) { r3Report(err); } };   // battery: every other frame (about 30 fps)   // a fault in one frame is reported on screen, and the view keeps going
+    let skipF = false; const loop = now => { raf = requestAnimationFrame(loop); if ((gfx === 'battery' || gfx === 'tv') && (skipF = !skipF)) return; try { loopBody(now); } catch (err) { r3Report(err); } };   // battery: every other frame (about 30 fps)   // a fault in one frame is reported on screen, and the view keeps going
     const loopBody = now => {
       const dt = Math.min(.05, (now - last) / 1000); last = now;
       { const on = !!window.r3Ring; if (ringMesh) ringMesh.visible = on; for (const m3 of edgeTexts) m3.visible = on; }
@@ -1588,6 +1589,10 @@
         if (volMesh && fps < 45 && volU.steps.value > 28) volU.steps.value -= 4; else if (volMesh && fps > 57 && volU.steps.value < 44) volU.steps.value += 4;
         // Auto: a phone in Low Power Mode draws a steady ~30 fps on purpose; that isn't struggling, so don't blur for it.
         // Never go below 1 pixel per screen point (labels and roads turn to mush), and sharpen again once it's smooth or simply capped.
+        else if (gfx === 'tv'){   // TV draws every other frame (about 30 fps): when even that slips, trade sharpness (down to 0.6) and cloud detail for smoothness
+          if (fps < 24 && volMesh && volU.steps.value > 14) volU.steps.value -= 2;
+          else if (fps < 24 && pr > .61){ renderer.setPixelRatio(Math.max(.6, pr - .1)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; }
+          else if (fps >= 28 && pr < prMax - .01 && ++perf.good >= 3){ renderer.setPixelRatio(Math.min(prMax, pr + .1)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; } }
         else { const capped = fps >= 26 && fps <= 34, floor = Math.min(1, prMax);
           if (gfx === 'auto' && !capped && fps < 45 && pr > floor + .01){ renderer.setPixelRatio(Math.max(floor, pr - .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; }
           else if (gfx === 'auto' && (fps > 52 || capped) && pr < prMax - .01 && ++perf.good >= 2){ renderer.setPixelRatio(Math.min(prMax, pr + .25)); renderer.setSize(host.clientWidth, host.clientHeight); perf.good = 0; } } }

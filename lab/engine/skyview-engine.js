@@ -1105,8 +1105,9 @@
       const on = window.r3Planes !== false; amb.A.plane = 0;
       if (!on){ if (planes.size) for (const [id, o] of planes) dropPlane(id, o); return; }
       if (amb.ctx && planes.size){ let best = 1e9, bo = null; for (const o of planes.values()){ const km = Math.hypot((o.x - cam.position.x) * cellKmP, (o.z - cam.position.z) * cellKmP, (o.y - cam.position.y) * mPerUnit / 1000); if (km < best){ best = km; bo = o; } }
-        if (bo && best < 9){ const rt = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), d = bo.g.position.clone().sub(cam.position).normalize();
-          amb.A.plane = (1 - best / 9) ** 2; amb.A.planePan = Math.max(-.9, Math.min(.9, d.dot(rt))); amb.A.planeF = Math.max(.5, Math.min(1.4, 1 - (bo.gs || 0) / 2000 + .2)); } }   // the nearest plane within about 9 km: louder as it gets close, heard from its side
+        amb.A.planeKm = Math.round(best * 10) / 10; amb.A.planeN = planes.size;
+        if (bo && best < 15){ const rt = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), d = bo.g.position.clone().sub(cam.position).normalize();
+          amb.A.plane = (1 - best / 15) ** 2; amb.A.planePan = Math.max(-.9, Math.min(.9, d.dot(rt))); amb.A.planeF = Math.max(.5, Math.min(1.4, 1 - (bo.gs || 0) / 2000 + .2)); } }   // the nearest plane within about 15 km: louder as it gets close, heard from its side
       if ((planesAt -= dt) <= 0){ planesAt = 10; getPlanes(); }
       const now = performance.now();
       if (selP){ const c = document.getElementById('r3Info'); if (!c || c.hidden || c._plane !== selP) clearSel(); }

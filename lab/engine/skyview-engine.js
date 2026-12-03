@@ -410,6 +410,7 @@
     const ot = new THREE.CanvasTexture(outerCanvas); ot.colorSpace = THREE.SRGBColorSpace;
     const outer = new THREE.Mesh(new THREE.PlaneGeometry(G * 3, G * 3), new THREE.MeshLambertMaterial({ map: ot }));
     outer.rotation.x = -Math.PI / 2; outer.position.y = -.15; scene.add(outer);
+    let wideMap = null;   // the widest map, once loaded (frost tints it too)
     // the wider maps' roads: their own layers too, so Settings › Roads hides them as well
     const roadsFar = [];
     function roadsOn(base, cv, ro){ if (!cv) return; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
@@ -428,7 +429,7 @@
       if (c3.roads){ const xr = c3.roads.getContext('2d'); xr.globalCompositeOperation = 'destination-in'; xr.fillStyle = gr; xr.fillRect(0, 0, S3, S3); xr.globalCompositeOperation = 'source-over'; }
       const t3 = new THREE.CanvasTexture(c3); t3.colorSpace = THREE.SRGBColorSpace;
       const wide = new THREE.Mesh(new THREE.PlaneGeometry(G * 9, G * 9), new THREE.MeshLambertMaterial({ map: t3, transparent: true, depthWrite: false }));
-      wide.rotation.x = -Math.PI / 2; wide.position.y = -.5; wide.renderOrder = -1; scene.add(wide); roadsOn(wide, c3.roads, -.9); } catch {} })();
+      wide.rotation.x = -Math.PI / 2; wide.position.y = -.5; wide.renderOrder = -1; scene.add(wide); wideMap = wide; roadsOn(wide, c3.roads, -.9); } catch {} })();
 
     // ===== wide radar (the Radar height): observed rain from RainViewer over a much wider area, so you can see what's coming.
     // Drawn on the flat wider maps around the 3D radar circle (inside the circle the 3D rain shows). Loaded the first time you climb.
@@ -1654,7 +1655,7 @@
       { const U = vf.material.uniforms; U.uOp.value = fogK * .6; vf.visible = fogK > .01; if (vf.visible){ U.uT.value += dt; U.uWind.value.set(.03 + wv.x * wKmh * .004, wv.y * wKmh * .004); U.uCol.value.copy(scene.fog.color).lerp(new THREE.Color(0xF2F5F8), .7); } }   // the flat fog sheets stay hidden: fog shows as haze closing in instead
       if (roadsL){ const hh = cam.position.y - hAt(cam.position.x, cam.position.z), ro = Math.max(0, Math.min(1, (hh - 3) / 5)); roadsL.material.opacity = ro; roadsL.visible = ro > .01 && !(window.r3Layers && window.r3Layers.roads === false); }
       { const on = !(window.r3Layers && window.r3Layers.roads === false); roadsFar.forEach(m => { m.visible = on; }); }   // Settings › Roads turns them off altogether   // roads fade out below about 2,000 m
-      const fr = frostGo; [ground, outer].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });
+      const fr = frostGo; [ground, outer, wideMap].forEach(g => { if (g && g.material && g.material.emissive){ g.material.emissive.setRGB(.55 * fr * .32, .66 * fr * .32, .8 * fr * .32); } });
     }
     // cloud cover across the whole area: forecasts on a 5 x 5 grid of spots, blended smoothly, so it's overcast where the towns around are overcast
     const cc01 = v => Math.max(0, Math.min(1, (v - 15) / 80));   // 15% or less: clear; 95%+: full cover

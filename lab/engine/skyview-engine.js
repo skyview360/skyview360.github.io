@@ -543,7 +543,7 @@
     const dot = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 12), new THREE.MeshBasicMaterial({ color: 0xFF2E78 })); dot.position.set(px, TOP + 2.2, pz); scene.add(dot);
 
     // towns (added once OpenStreetMap answers): a scatter of low houses sized to the town, plus name labels that take turns
-    const labels = [], glows = []; let lightsK = 1;   // town lights: on at dusk and night, off in daylight (set from the sun in tickSky)
+    const labels = [], glows = []; let lightsK = 1, ambDay = 1;   // town lights: on at dusk and night, off in daylight (set from the sun in tickSky)
     window.r3RedrawLabels = () => labels.forEach(l => { if (l.sp.material.map) drawLabel(l); });   // after the Temps switch changes
     // name tag: town name, plus today's high and low once the forecast arrives
     function drawLabel(l){
@@ -1463,7 +1463,7 @@
       for (const m3 of edgeTexts){ const dd = cam.position.distanceTo(m3.geometry.boundingSphere ? m3.geometry.boundingSphere.center : (m3.geometry.computeBoundingSphere(), m3.geometry.boundingSphere.center)); const ta = Math.atan2(fc.z, fc.x), da = Math.abs(Math.atan2(Math.sin(m3.userData.mid - ta), Math.cos(m3.userData.mid - ta))), near = Math.hypot(fc.x, fc.z) > half * .6 ? Math.min(1, Math.max(0, (da - .35) / .2)) : 1;
         m3.material.opacity = Math.max(0, Math.min(1, (dd - 6) / 10)) * near;   // fades out when you're right up against it, or when it would sit on top of your town
         const out = cam.position.x * Math.cos(m3.userData.mid) + cam.position.z * Math.sin(m3.userData.mid) > half - 1.6, fl = out ? -1 : 1; if (m3.material.map.repeat.x !== fl){ m3.material.map.repeat.x = fl; m3.material.map.offset.x = out ? 1 : 0; } }
-      tickFlight(dt); tickPlanes(dt); tickLive(dt); if (pinBall) kmSync(pinBall, cam, renderer.domElement); tickAlt(dt); tickSky(dt); tickWind(dt); placeOrbs();
+      tickFlight(dt); tickPlanes(dt); tickLive(dt); if (pinBall) kmSync(pinBall, cam, renderer.domElement); tickAlt(dt); tickSky(dt); tickWind(dt); placeOrbs(); tickAmb();
       if (visGo.wait > 0) visGo.wait -= dt; else { const hiV = Math.max(0, Math.min(1, 1 - (cam.position.y - 60) / 40)); visU.value += Math.max(-dt * Math.max(visGo.rate, 1), Math.min(dt * visGo.rate, Math.min(visGo.to, hiV) - visU.value)); }   // up at the Radar height the 3D clouds (radar circle only) step aside
       deckU.value += (deckGo.to - deckU.value) * Math.min(1, dt * .8);
       if (sheet){ const above = Math.min(1, Math.max(0, (cam.position.y - sheet.position.y + 1) / 5)); sheet.material.opacity = .62 * visU.value * Math.min(1, deckU.value * 1.5) * above; sheet.visible = above > .01 && !volMesh; }   // the sheet only shows when you're looking down on it
@@ -1489,7 +1489,7 @@
       }
       if (playing){ if (ft >= frames.length - 1){ hold2 -= dt; if (hold2 <= 0){ ft = 0; hold2 = 1.5; } } else ft = Math.min(frames.length - 1, ft + dt * Math.max(1, nowIdx) / 15); show(ft); }
       tickLabels(dt); tickLightning(dt);
-      glows.forEach(g => { const d2 = Math.hypot(cam.position.x - g.position.x, cam.position.z - g.position.z) + (cam.position.y - g.position.y) * 2; g.material.opacity = g.userData.op * lightsK * Math.max(0, Math.min(1, (d2 - 1.5) / 4)); g.visible = lightsK > .01; });
+      glows.forEach(g => { const d2 = Math.hypot(cam.position.x - g.position.x, cam.position.z - g.position.z) + (cam.position.y - g.position.y) * 2; g.material.opacity = g.userData.op * lightsK * Math.max(0, Math.min(1, (d2 - 1.5) / 4)); g.visible = lightsK > .01 && !(window.r3Layers && window.r3Layers.lights === false); });   // Settings › Town lights turns them off
       { const dh = Math.hypot(cam.position.x - fc.x, cam.position.z - fc.z), op = Math.max(0, Math.min(1, (dh - 1) / 3)); pin.material.opacity = .7 * op; pin.visible = dot.visible = op > .02; }
       { const hg = cam.position.y - hAt(cam.position.x, cam.position.z), nn = Math.max(.0008, Math.min(2.5, hg * .08)); if (Math.abs(cam.near - nn) > nn * .2){ cam.near = nn; cam.updateProjectionMatrix(); } }
       tickWxFx(dt); tickWideRadar(); scene.fog.far = (170 + cam.position.y * 2) * (1 - fogK * .5); scene.fog.near = (60 + cam.position.y) * (1 - fogK * .7);   // fog = the distance closes in (no flat sheets: they looked like a grey wall)
@@ -1615,7 +1615,7 @@
       const md = moonDir(here.lat, here.lon, Date.now()); moonV = md.v; const sd0 = sunDir(here.lat, here.lon, Date.now()); sunV = sd0.v;
       const k = (1 - Math.cos(sunV.angleTo(moonV))) / 2; if (Math.abs(k - moonK) > .01){ moonK = k; paintMoon(k); }
       moonS.material.opacity = .55 + .45 * (1 - Math.max(0, Math.min(1, (Math.sin(sd0.el) + .1) / .35)));
-      const sd = sd0, e = Math.sin(sd.el), day = Math.max(0, Math.min(1, (e + .1) / .35)), tw = Math.exp(-(((sd.el * 180 / Math.PI) / 7) ** 2)); lightsK = Math.max(0, Math.min(1, 1 - day * 1.6));
+      const sd = sd0, e = Math.sin(sd.el), day = Math.max(0, Math.min(1, (e + .1) / .35)), tw = Math.exp(-(((sd.el * 180 / Math.PI) / 7) ** 2)); lightsK = Math.max(0, Math.min(1, 1 - day * 1.6)); ambDay = day;
       const col = i => mixC(mixC(SK.night[i], SK.day[i], day), SK.dawn[i], tw * .75);
       const top = col(0), mid = col(1), hor = col(2); paintSky('#' + top.getHexString(), '#' + mid.getHexString(), '#' + hor.getHexString());
       const fogc = mixC(hor, mid, .35); scene.fog.color.copy(fogc); skyU.hor.value.copy(fogc); scene.background.copy(fogc); cloudMat.uniforms.fogC.value.copy(fogc); mat.uniforms.fogC.value.copy(fogc); far.material.color.copy(fogc);
@@ -1629,6 +1629,12 @@
     const wGeo = new THREE.BufferGeometry(); wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
     const wLines = new THREE.LineSegments(wGeo, new THREE.LineBasicMaterial({ color: 0xE6F0FF, transparent: true, opacity: 0, depthWrite: false })); wLines.frustumCulled = false; scene.add(wLines);
     const wv = new THREE.Vector2(); let wKmh = 0;
+    function tickAmb(){ if (!amb.ctx) return; const cl = v => Math.max(0, Math.min(1, v)), hh = cam.position.y - hAt(cam.position.x, cam.position.z), c = wxNow || {}, pr = +c.precipitation || 0, wc = +c.weather_code || 0;
+      const wet = pr > 0 || (wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 99), tC = c.temperature_2m == null ? 15 : c.temperature_2m, low = cl(1 - (hh - 3) / 10), A = amb.A.ground;
+      A.wind = (.1 + .9 * cl(wKmh / 45)) * (.55 + .45 * cl(hh / 30));   // the place's real wind, a little stronger up high
+      A.rain = wet ? cl(.35 + Math.sqrt(pr / 6)) * cl(1 - (hh - TOP) / 20) : 0;   // raining here now (current conditions)
+      A.birds = !wet && wc < 70 && tC > 3 && wKmh < 45 ? cl((ambDay - .25) / .5) * low : 0;
+      A.crickets = !wet && ambDay < .1 && tC >= 15 && wKmh < 25 ? low * .8 : 0; }
     const getWx = (tries) => omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${here.lat.toFixed(3)}&longitude=${here.lon.toFixed(3)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,weather_code,temperature_2m,relative_humidity_2m,precipitation&wind_speed_unit=kmh&timezone=auto`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
       if (j.timezone){ placeTZ = j.timezone; lastLabel = ''; startClock(j.timezone, j.utc_offset_seconds); }   // redraw the timeline in local time
       const c = j.current; if (!c) return; wKmh = c.wind_speed_10m;
@@ -1825,9 +1831,7 @@
       return true;
     }
     // -- thunder: a low rumble after nearby flashes, delayed by distance like the real thing
-    let actx = null, noise = null; const soundOn = () => { try { return localStorage.getItem('wx_r3_sound') !== '0'; } catch { return true; } };
-    el.addEventListener('pointerdown', () => { if (actx || !soundOn()) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); const n2 = actx.sampleRate * 4, b2 = actx.createBuffer(1, n2, actx.sampleRate), d2 = b2.getChannelData(0); let last2 = 0;
-      for (let i = 0; i < n2; i++){ const w2 = Math.random() * 2 - 1; last2 = (last2 + .02 * w2) / 1.02; d2[i] = last2 * 3.5; } noise = b2; } catch {} }, { once: false });
+    const soundOn = svSoundOn;
     // ---- real detected lightning (weather-lightning function: Xweather or Weatherbit, when a key is set) ----
     // strikes from the last 15 minutes are marked where they hit (fading as they age); new ones flash in the cloud above
     let realL = null, realLAt = 0, realQ = [];
@@ -1860,14 +1864,14 @@
     }
     getRealL(); const realLTimer = setInterval(() => { if (st) getRealL(); else clearInterval(realLTimer); }, 120e3);
     function thunder(at){
-      if (!actx || !noise || !soundOn() || visU.value < .5) return; const km = Math.hypot(at.x - fc.x, at.z - fc.z) * cellKm; if (km > 45) return;
+      const actx = amb.ctx, noise = amb.brown; if (!actx || !noise || !soundOn() || visU.value < .5) return; const km = Math.hypot(at.x - fc.x, at.z - fc.z) * cellKm; if (km > 45) return;
       const src = actx.createBufferSource(), lp = actx.createBiquadFilter(), gn = actx.createGain(), t0 = actx.currentTime + Math.min(6, km / 3.4 * .5);
       src.buffer = noise; lp.type = 'lowpass'; lp.frequency.value = 140 + 260 / (1 + km / 6); const v = Math.min(.9, 1.1 / (1 + km / 8));
       gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(v, t0 + .08); gn.gain.setValueAtTime(v * .7, t0 + .5); gn.gain.exponentialRampToValueAtTime(.001, t0 + 3.6);
-      src.connect(lp).connect(gn).connect(actx.destination); src.start(t0, Math.random() * .3, 3.8);
+      src.connect(lp).connect(gn).connect(amb.out); src.start(t0, Math.random() * .3, 3.8);
     }
     const sndBtn = document.getElementById('r3Snd'); const paintSnd = () => { if (sndBtn) sndBtn.classList.toggle('off', !soundOn()); }; paintSnd();
-    if (sndBtn) sndBtn.onclick = () => { try { localStorage.setItem('wx_r3_sound', soundOn() ? '0' : '1'); } catch {} paintSnd(); };
+    if (sndBtn) sndBtn.onclick = () => { try { localStorage.setItem('wx_r3_sound', soundOn() ? '0' : '1'); } catch {} paintSnd(); amb.unlock(); };
     // -- record a 10-second clip of the view to share
     const recBtn = document.getElementById('r3Rec'); let recState = null;
     if (recBtn) recBtn.onclick = async () => {
@@ -1890,6 +1894,59 @@
 
   // a pink ball with the distance written in it (the pin's head while travelling)
   // ===== ride-along models (plane, hot-air balloon, spaceship): shared by the map view and the globe flight. +z is forward, +y is up
+  // ===== ambient sound: made in the browser (no sound files). Wind and rain follow this place's current weather;
+  // birds by day and crickets on warm nights when it's dry and you're near the ground; a low rush when flying far away;
+  // a soft hum in space and a swish as you pass satellites. Settings › Sound turns all of it off.
+  const svSoundOn = () => { try { return localStorage.getItem('wx_r3_sound') !== '0'; } catch { return true; } };
+  const amb = (() => {
+    let ctx = null, master = null, brown = null, white = null, beds = null, timer = 0, gust = 0, gustTo = 0, lastPass = 0;
+    const A = { ground: { wind: 0, rain: 0, birds: 0, crickets: 0 }, fly: 0, space: 0 };
+    const buf = kind => { const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let l = 0;
+      for (let i = 0; i < n; i++){ const w = Math.random() * 2 - 1; if (kind === 'b'){ l = (l + .02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w * .5; } return b; };
+    const loop = (b, ...nodes) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; let p = s; nodes.forEach(nd => { p.connect(nd); p = nd; }); p.connect(g).connect(master); s.start(0, Math.random() * 3); return g; };
+    const filt = (type, f, q) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+    function unlock(){ if (!svSoundOn()) return;
+      try { if (!ctx){ ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = .8; master.connect(ctx.destination); brown = buf('b'); white = buf('w');
+          const wLp = filt('lowpass', 380), wBp = filt('bandpass', 700, 1.4), fLp = filt('lowpass', 260);
+          beds = { wind: loop(brown, wLp), whistle: loop(white, wBp), rain: loop(white, filt('highpass', 900), filt('lowpass', 6500)), rainLow: loop(brown, filt('lowpass', 900)), fly: loop(brown, fLp), wLp, wBp, fLp };
+          const hum = ctx.createGain(); hum.gain.value = 0; [44, 66, 99.5].forEach((f, i) => { const o = ctx.createOscillator(); o.frequency.value = f; const g = ctx.createGain(); g.gain.value = [.5, .3, .12][i]; o.connect(g).connect(hum); o.start(); });
+          hum.connect(master); beds.hum = hum; }
+        if (ctx.state === 'suspended') ctx.resume(); if (!timer) timer = setInterval(tick, 100); } catch {} }
+    const set = (g, v, tc = .5) => g.gain.setTargetAtTime(v, ctx.currentTime, tc);
+    function tick(){ if (!ctx) return;
+      if (document.hidden || !svSoundOn()){ if (ctx.state === 'running') ctx.suspend(); return; } if (ctx.state === 'suspended') ctx.resume();
+      const pg = document.getElementById('r3Page'), live = !!(st && pg && pg.classList.contains('open')), sp = A.space ? 1 : 0, gm = live ? (1 - A.fly) * (1 - sp) : 0, G2 = A.ground;
+      if ((gust -= .1) < 0){ gust = 1 + Math.random() * 4; gustTo = .55 + Math.random() * .9; }   // gusts: wind rises and falls every few seconds
+      const wd = G2.wind * gm * gustTo;
+      set(beds.wind, wd * .55, .9); set(beds.whistle, Math.max(0, wd - .45) * .05, 1.2);
+      beds.wLp.frequency.setTargetAtTime(260 + 520 * wd, ctx.currentTime, .9); beds.wBp.frequency.setTargetAtTime(500 + 900 * wd, ctx.currentTime, 1.5);
+      set(beds.rain, G2.rain * gm * .22, .8); set(beds.rainLow, G2.rain * gm * .3, .8);
+      set(beds.fly, A.fly * .5, .35); beds.fLp.frequency.setTargetAtTime(160 + 700 * A.fly, ctx.currentTime, .4);
+      set(beds.hum, sp * .05, 1.2);
+      if (G2.birds * gm > .05 && Math.random() < G2.birds * gm * .07) birdCall(G2.birds * gm);
+      if (G2.crickets * gm > .05 && Math.random() < .35) crickets(G2.crickets * gm);
+      if (sp && Math.random() < .012) pass(.5);   // in orbit: now and then a satellite slips past
+    }
+    const pan = v => { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = v; p.connect(master); return p; };
+    function birdCall(k){ const t0 = ctx.currentTime + Math.random() * .3, f0 = 2200 + Math.random() * 2400, notes = 2 + (Math.random() * 5 | 0), out = pan(Math.random() * 1.6 - .8), sty = Math.random();
+      for (let i = 0; i < notes; i++){ const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * (.09 + sty * .12), d = .05 + sty * .07, f = f0 * (1 + (Math.random() - .5) * .15);
+        o.type = 'sine'; o.frequency.setValueAtTime(sty > .5 ? f : f * 1.35, t); o.frequency.exponentialRampToValueAtTime(sty > .5 ? f * 1.45 : f * .8, t + d);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.035 * k, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + d);
+        o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); } }
+    function crickets(k){ const t0 = ctx.currentTime + Math.random() * .1, f = 4300 + Math.random() * 500, out = pan(Math.random() * 1.4 - .7);
+      for (let i = 0; i < 3; i++){ const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * .045; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.012 * k, t + .008); g.gain.linearRampToValueAtTime(0, t + .03); o.connect(g).connect(out); o.start(t); o.stop(t + .04); } }
+    function pass(k){ if (!ctx || !svSoundOn() || ctx.currentTime - lastPass < 2.5) return; lastPass = ctx.currentTime; const t = ctx.currentTime + .05, side = Math.random() < .5 ? -1 : 1;
+      const s = ctx.createBufferSource(), bp = filt('bandpass', 2600, 3), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      s.buffer = white; bp.frequency.setValueAtTime(2600, t); bp.frequency.exponentialRampToValueAtTime(700, t + 1.4);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 * k, t + .6); g.gain.exponentialRampToValueAtTime(.001, t + 1.5);
+      if (p){ p.pan.setValueAtTime(-side * .9, t); p.pan.linearRampToValueAtTime(side * .9, t + 1.5); s.connect(bp).connect(g).connect(p).connect(master); } else s.connect(bp).connect(g).connect(master);
+      s.start(t, Math.random() * 2, 1.6);
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(1180, t + .45); o.frequency.exponentialRampToValueAtTime(1040, t + 1.1);   // a faint beep with a doppler drop
+      og.gain.setValueAtTime(0, t + .45); og.gain.linearRampToValueAtTime(.018 * k, t + .5); og.gain.exponentialRampToValueAtTime(.0005, t + 1.1); o.connect(og).connect(master); o.start(t + .45); o.stop(t + 1.15); }
+    return { unlock, pass, A, get ctx(){ return ctx; }, get brown(){ return brown; }, get out(){ return master; } };
+  })();
+  ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { const pg = document.getElementById('r3Page'); if (pg && pg.classList.contains('open')) amb.unlock(); }, true));
   function rideModel(k){
     const g = new THREE.Group(), U = { blink: [], strobe: [], flames: [], chase: [], beam: null, ring: null, env: null, under: null, eng: [] };
     const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .5, metalness: .1, ...o }), B = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });
@@ -2071,9 +2128,10 @@
       tick(0, true); });
     function where(sat, when){ try { const pv = satLib.propagate(sat.rec, when); if (!pv.position) return null; const gd = satLib.eciToGeodetic(pv.position, satLib.gstime(when));
       return V(satLib.degreesLat(gd.latitude), satLib.degreesLong(gd.longitude), gd.height / KU); } catch { return null; } }
-    function tick(dt, force){ if (!pts) return; t0 += dt; if (!force && t0 < .25) return; t0 = 0; const now = new Date();
+    function tick(dt, force, cp){ if (!pts) return; t0 += dt; if (!force && t0 < .25) return; t0 = 0; const now = new Date();
       list.forEach((sat, i) => { const p = where(sat, now); if (p) pos.set([p.x, p.y, p.z], i * 3); else pos.set([0, 0, 0], i * 3); });
-      pts.geometry.attributes.position.needsUpdate = true; tagged.forEach(({ i, sp }) => sp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])); }
+      pts.geometry.attributes.position.needsUpdate = true; tagged.forEach(({ i, sp }) => sp.position.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));
+      if (cp){ let m = 1e9; for (let j = 0; j < pos.length; j += 3){ const d = (pos[j] - cp.x) ** 2 + (pos[j + 1] - cp.y) ** 2 + (pos[j + 2] - cp.z) ** 2; if (d < m) m = d; } m = Math.sqrt(m); if (m < 1.6) amb.pass(.35 + (1 - m / 1.6) * .65); } }   // passing close to a satellite: a swish
     return { tick };
   }
   // ===== Earth from space: look down from the ISS, Tiangong or Hubble as they really move, or see the whole planet from a weather satellite.
@@ -2084,7 +2142,7 @@
   async function space(kind){
     spaceClose(); const page = document.getElementById('r3Page'), view = document.getElementById('r3View'), cfg0 = SPACE[kind]; if (!cfg0) return false; let cfg = cfg0, kindNow = kind;
     if (!THREE) THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-    const ov = document.createElement('div'); ov.className = 'r3-space'; view.after(ov); page.classList.add('spacing');
+    const ov = document.createElement('div'); ov.className = 'r3-space'; view.after(ov); page.classList.add('spacing'); amb.A.space = 1;
     const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(W, H); ov.appendChild(ren.domElement);
     const hud = document.createElement('div'); hud.className = 'r3-shud'; hud.innerHTML = `<b>${cfg[1]}</b><span>Loading the Earth…</span>`; ov.appendChild(hud);
     const bar = document.createElement('div'); bar.className = 'r3-sbar'; ov.appendChild(bar);
@@ -2217,7 +2275,7 @@
       ren.render(scene, cam); };
     markChip(); pickSat(cfg).then(() => { const t0 = satPose(); if (t0) apply(t0); }); loop();
     const onRes = () => { const w = ov.clientWidth, h = ov.clientHeight; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', onRes);
-    const me2 = spaceSt = { stop(){ cancelAnimationFrame(raf); clearInterval(cloudTimer); removeEventListener('resize', onRes); ren.dispose(); ren.forceContextLoss(); ov.remove(); page.classList.remove('spacing'); } };
+    const me2 = spaceSt = { stop(){ cancelAnimationFrame(raf); clearInterval(cloudTimer); removeEventListener('resize', onRes); ren.dispose(); ren.forceContextLoss(); ov.remove(); page.classList.remove('spacing'); amb.A.space = 0; } };
     if (st && st.still) st.still(true);
     return true;
   }
@@ -2306,10 +2364,10 @@
     travel.lastAng = await new Promise(done => {
       const step = now => { raf = requestAnimationFrame(step); try { stepBody(now); } catch (err) { r3Report(err); } };
       const stepBody = now => {
-        const raw = Math.min(.1, (now - last) / 1000); try { sats.tick(raw); } catch {} last = now; dtS += (raw - dtS) * .15; const dt = dtS; hold -= dt; if (hold < 0) t += dt;   // a moment to read the distance first
+        const raw = Math.min(.1, (now - last) / 1000); try { sats.tick(raw, false, cam.position); } catch {} last = now; dtS += (raw - dtS) * .15; const dt = dtS; hold -= dt; if (hold < 0) t += dt;   // a moment to read the distance first
         upT += raw; if (dirty.size && upT > .35){ upT = 0; const t2 = dirty.values().next().value; dirty.delete(t2); t2.needsUpdate = true; }   // one texture per upload slot
         if (!nearSent && (t / dur > .8 || hold < -dur)){ nearSent = true; onNear && onNear(); }
-        const u = Math.min(1, t / dur), e = u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2, h = h0 + Math.sin(Math.PI * e) * lift;
+        const u = Math.min(1, t / dur), e = u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2, h = h0 + Math.sin(Math.PI * e) * lift; amb.A.fly = hold < 0 && u < 1 ? .25 + .75 * Math.sin(Math.PI * u) : .12;   // the rush of air: loudest mid-flight
         const nrm = slerp(e).normalize(), pos = nrm.clone().multiplyScalar(RE + h); dot.position.copy(pos);
         dot.setText(u < 1 ? kmTxt(dKm * (1 - e)) : '✓');
         if (n < 800 && u < 1 && hold < 0){ tp.set([pos.x, pos.y, pos.z], n * 3); n++; trailG.setDrawRange(0, n); trailG.attributes.position.needsUpdate = true; }
@@ -2344,7 +2402,7 @@
       };
       raf = requestAnimationFrame(step);
     });
-    return { ang: travel.lastAng, finish(){ kmSync(null); rideNote(''); ov.style.opacity = 0; page.classList.remove('flying'); setTimeout(() => { cancelAnimationFrame(raf); ren.dispose(); ren.forceContextLoss(); texs.forEach(t2 => t2.dispose()); ov.remove(); }, 900); } };
+    return { ang: travel.lastAng, finish(){ amb.A.fly = 0; kmSync(null); rideNote(''); ov.style.opacity = 0; page.classList.remove('flying'); setTimeout(() => { cancelAnimationFrame(raf); ren.dispose(); ren.forceContextLoss(); texs.forEach(t2 => t2.dispose()); ov.remove(); }, 900); } };
   }
   async function flyTo(to, bomP){
     if (!st) return false; const from = st.where();

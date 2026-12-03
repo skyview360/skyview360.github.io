@@ -22,3 +22,6 @@
 - 3 Dec 2026: Magnifier again jumps to the top of search; favourites sort Recent / A–Z.
 - 3 Dec 2026: Altitude meter; missing satellite photos fall back to the zoom-out photo instead of a plain map.
 - 3 Dec 2026: Wide view shows all satellite clouds (not just rain) at the Radar height.
+
+- Ambient sound (synthesised, no files): wind and rain from the place's current weather, birds by day and crickets on warm nights near the ground, a rush of air when flying far away, a hum in space and a swish passing satellites. Settings › Sound turns it off.
+- Settings › Town lights toggle.

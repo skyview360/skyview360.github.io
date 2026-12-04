@@ -25,11 +25,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - name: Build APK
         run: |
+          if [ -n "$KS" ]; then printf '%s' "$KS" | base64 -d > android/app/release.jks; fi   # before logging starts: the published log must never contain the key
           exec > >(tee build.log) 2>&1
+          echo "signing: $([ -f android/app/release.jks ] && echo 'permanent key' || echo 'debug key')"
           set -x
           java -version
           echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > android/app/release.jks; fi
           cd android
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew

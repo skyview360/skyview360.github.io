@@ -2470,15 +2470,16 @@
       latS = Math.max(-85, latS); latN = Math.min(85, latN);
       const mx0 = mX(lonW), mx1 = mX(lonE), my0 = mY(latN), my1 = mY(latS), N = 2 ** z;
       const lim = 1024, cw = Math.min(lim, Math.max(256, Math.round((mx1 - mx0) * N * 256))), ch = Math.min(lim, Math.max(256, Math.round((my1 - my0) * N * 256)));
-      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d'); x.fillStyle = '#0B2340'; x.fillRect(0, 0, cw, ch);
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d'); if (!feather){ x.fillStyle = '#0B2340'; x.fillRect(0, 0, cw, ch); }   // a sharper patch starts see-through: a missing photo shows the globe under it, never a dark hole
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; texs.push(tex);
-      let left = 0; const fade = () => { if (!feather) return; const m = document.createElement('canvas'); m.width = cw; m.height = ch; const mx = m.getContext('2d');
+      let left = 0, faded = false, mesh = null; const fade = () => { if (!feather || faded) return; faded = true; const m = document.createElement('canvas'); m.width = cw; m.height = ch; const mx = m.getContext('2d');
         mx.drawImage(cv, 0, 0); x.clearRect(0, 0, cw, ch); x.drawImage(m, 0, 0); x.globalCompositeOperation = 'destination-in';
         const f = Math.round(Math.min(cw, ch) * .18); for (const [g, rx, ry, rw, rh] of [[x.createLinearGradient(0, 0, f, 0), 0, 0, cw, ch], [x.createLinearGradient(cw, 0, cw - f, 0), 0, 0, cw, ch], [x.createLinearGradient(0, 0, 0, f), 0, 0, cw, ch], [x.createLinearGradient(0, ch, 0, ch - f), 0, 0, cw, ch]]){
-          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(rx, ry, rw, rh); } x.globalCompositeOperation = 'source-over'; tex.needsUpdate = true; };
+          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(rx, ry, rw, rh); } x.globalCompositeOperation = 'source-over'; tex.needsUpdate = true; if (mesh) mesh.visible = true; };
+      if (feather) setTimeout(fade, 6000);   // a photo that never arrives must not hold the patch back: show what's there after a few seconds
       for (let X = Math.floor(mx0 * N); X <= Math.floor(mx1 * N - 1e-9); X++) for (let Y = Math.max(0, Math.floor(my0 * N)); Y <= Math.min(N - 1, Math.floor(my1 * N - 1e-9)); Y++){
         left++; const im = new Image(); im.crossOrigin = 'anonymous';
-        im.onload = im.onerror = () => { if (im.naturalWidth){ const px = (X / N - mx0) / (mx1 - mx0) * cw, py = (Y / N - my0) / (my1 - my0) * ch, w = cw / ((mx1 - mx0) * N), h = ch / ((my1 - my0) * N); x.drawImage(im, px, py, w + .6, h + .6); if (!feather) dirty.add(tex); } if (--left === 0) fade(); };
+        im.onload = im.onerror = () => { if (faded && feather) return; if (im.naturalWidth){ const px = (X / N - mx0) / (mx1 - mx0) * cw, py = (Y / N - my0) / (my1 - my0) * ch, w = cw / ((mx1 - mx0) * N), h = ch / ((my1 - my0) * N); x.drawImage(im, px, py, w + .6, h + .6); if (!feather) dirty.add(tex); } if (--left === 0) fade(); };
         im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${Y}/${wrapX(X, z)}`;
       }
       if (!left) fade();
@@ -2487,7 +2488,7 @@
         pos.push(v.x, v.y, v.z); uv.push((mX(lon) - mx0) / (mx1 - mx0), 1 - (mY(lat) - my0) / (my1 - my0)); }
       for (let i = 0; i < nLat; i++) for (let j = 0; j < nLon; j++){ const a2 = i * (nLon + 1) + j, b2 = a2 + 1, c2 = a2 + nLon + 1, d2 = c2 + 1; idx.push(a2, c2, b2, b2, c2, d2); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: !!feather, depthWrite: !feather })); scene.add(m); return m;
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: !!feather, depthWrite: !feather })); scene.add(m); if (feather && !faded){ m.visible = false; mesh = m; } return m;   // hidden until its photos are in and its edges softened
     }
     cap(-85, 85, -180, 180, 3, 96, 192, 0, false);                                   // whole Earth
     const det = (p, d) => { const dl = d, dn = d / Math.max(.3, Math.cos(p.lat * rad)); cap(p.lat - dl, p.lat + dl, p.lon - dn, p.lon + dn, d > 3 ? 6 : 7, 32, 32, .01, true).renderOrder = 1; };

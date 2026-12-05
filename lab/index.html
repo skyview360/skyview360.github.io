@@ -268,23 +268,44 @@ const showLast = () => { const l = store.get('last', DEFAULT_PLACE); $('lastName
 showLast();
 // enter a location: search places as you type, tap one to open SkyView there
 async function geocode(q){
-  try { const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`)).json();
-    if (j && j.results) return j.results.map(x => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })); } catch {}
-  try { const j = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en`)).json();   // backup: OpenStreetMap search
-    return (j.features || []).map(f => ({ name: f.properties.name, sub: [f.properties.state, f.properties.country].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] })).filter(p => p.name); } catch {}
-  return null;
+  const get = async u => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 7000); try { const r = await fetch(u, { signal: ac.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } };   // a hung search gives up after 7 s
+  let a = null;
+  try { const j = await get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`);
+    a = (j.results || []).map(x => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })); if (a.length) return a; } catch {}
+  try { const j = await get(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en`), seen = new Set();   // backup (also when the first search finds nothing): OpenStreetMap search
+    return (j.features || []).map(f => { const pr = f.properties || {}, g = (f.geometry && f.geometry.coordinates) || []; return { name: pr.name, sub: [pr.state, pr.country].filter(Boolean).join(', '), lat: +g[1], lon: +g[0] }; })
+      .filter(x => x.name && isFinite(x.lat) && isFinite(x.lon) && !seen.has(x.name + '|' + x.sub) && seen.add(x.name + '|' + x.sub)); } catch {}
+  return a;
 }
-let findRes = [], findT = 0;
-$('findBtn').onclick = () => { const f = $('findForm'), open = f.hidden; f.hidden = !open; $('findBtn').setAttribute('aria-expanded', String(open)); document.body.classList.toggle('finding', open); if (open) $('findQ').focus(); else status(''); };
-$('findQ').oninput = () => { clearTimeout(findT); findT = setTimeout(async () => {
-  const q = $('findQ').value.trim(); if (q.length < 2){ $('findRes').innerHTML = ''; return; }
-  const r = await geocode(q); if ($('findQ').value.trim() !== q) return; findRes = r || [];
+// coordinates typed in ("-36.95, 143.73" or "36.95 S 143.73 E") open that exact spot
+function parseLatLon(q){
+  const m = q.trim().match(/^([-+]?\d{1,3}(?:\.\d+)?)\s*°?\s*([NS])?\s*[,;\s]\s*([-+]?\d{1,3}(?:\.\d+)?)\s*°?\s*([EW])?$/i); if (!m) return null;
+  let la = +m[1], lo = +m[3]; if (/s/i.test(m[2] || '')) la = -Math.abs(la); if (/w/i.test(m[4] || '')) lo = -Math.abs(lo);
+  return Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { lat: la, lon: lo } : null;
+}
+const llTxt = (la, lo) => `${Math.abs(la).toFixed(4)}° ${la < 0 ? 'S' : 'N'}, ${Math.abs(lo).toFixed(4)}° ${lo < 0 ? 'W' : 'E'}`;
+let findRes = [], findFor = '', findT = 0;
+const findClose = () => { $('findForm').hidden = true; document.body.classList.remove('finding'); $('findBtn').setAttribute('aria-expanded', 'false'); };
+// one search: results always belong to what is in the box now (findFor says which words findRes answers)
+async function findRun(){
+  const q = $('findQ').value.trim(); if (q.length < 2){ findRes = []; findFor = ''; $('findRes').innerHTML = ''; status(''); return; }
+  if (q === findFor) return;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ll = parseLatLon(q); let r;
+  if (ll) r = [{ name: llTxt(ll.lat, ll.lon), sub: 'Coordinates', lat: ll.lat, lon: ll.lon }];
+  else { if (!$('findRes').children.length) $('findRes').innerHTML = '<p>Searching…</p>'; r = await geocode(q); }
+  if ($('findQ').value.trim() !== q) return; findRes = r || []; findFor = r == null ? '' : q;   // a failed search can be tried again
   status(r == null ? 'Search isn’t answering right now' : r.length ? `${r.length} place${r.length > 1 ? 's' : ''} found` : 'No places found');
-  $('findRes').innerHTML = r == null ? '<p>Search isn’t answering right now, try again in a moment</p>' : r.length ? r.map((p, i) => `<button type="button" data-i="${i}">${esc(p.name)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</button>`).join('') : '<p>No places found</p>'; }, 280); };
-$('findRes').onclick = e => { const b = e.target.closest('[data-i]'); if (b){ const p = findRes[+b.dataset.i]; if (p){ $('findForm').hidden = true; document.body.classList.remove('finding'); $('findBtn').setAttribute('aria-expanded', 'false'); openAt(p); } } };
+  $('findRes').innerHTML = r == null ? '<p>Search isn’t answering right now, try again in a moment</p>' : r.length ? r.map((p, i) => `<button type="button" data-i="${i}">${esc(p.name)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</button>`).join('') : '<p>No places found. Check the spelling, or try a nearby town.</p>';
+}
+$('findBtn').onclick = () => { const f = $('findForm'), open = f.hidden; f.hidden = !open; $('findBtn').setAttribute('aria-expanded', String(open)); document.body.classList.toggle('finding', open); if (open) $('findQ').focus(); else status(''); };
+$('findQ').oninput = () => { clearTimeout(findT); findT = setTimeout(findRun, 280); };
+$('findRes').onclick = e => { const b = e.target.closest('[data-i]'); if (b){ const p = findRes[+b.dataset.i]; if (p){ findClose(); openAt(p); } } };
 $('findQ').addEventListener('keydown', e => { if (e.key === 'Escape' && !$('findForm').hidden){ e.preventDefault(); $('findBtn').click(); $('findBtn').focus(); } });   // Escape closes the search box
-$('findForm').onsubmit = e => { e.preventDefault(); if (findRes[0]){ $('findForm').hidden = true; document.body.classList.remove('finding'); $('findBtn').setAttribute('aria-expanded', 'false'); openAt(findRes[0]); } };
+// Enter opens the first result for what is typed now: if you pressed it before the list caught up, it searches first (it used to open the previous search's first result, or do nothing)
+$('findForm').onsubmit = async e => { e.preventDefault(); const q = $('findQ').value.trim(); if (q.length < 2) return; clearTimeout(findT);
+  if (findFor !== q) await findRun(); if ($('findQ').value.trim() !== q || findFor !== q || $('findForm').hidden) return;
+  if (findRes[0]){ findClose(); openAt(findRes[0]); } };
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>

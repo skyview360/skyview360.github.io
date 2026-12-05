@@ -1982,7 +1982,12 @@
       gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(v, t0 + .08); gn.gain.setValueAtTime(v * .7, t0 + .5); gn.gain.exponentialRampToValueAtTime(.001, t0 + 3.6);
       src.connect(lp).connect(gn).connect(amb.out); src.start(t0, Math.random() * .3, 3.8);
     }
-    const sndBtn = document.getElementById('r3Snd'); const paintSnd = () => { if (sndBtn) sndBtn.classList.toggle('off', !soundOn()); }; paintSnd();
+    const sndBtn = document.getElementById('r3Snd'); const sndHelp = document.getElementById('r3SndHelp'); if (sndHelp && !sndHelp.dataset.on) sndHelp.dataset.on = sndHelp.textContent;   /* remembered on the element: this runs again for every new map */
+    const sndHelpOn = sndHelp ? sndHelp.dataset.on : '';
+    const paintSnd = () => { if (!sndBtn) return; const on = soundOn(), em = sndBtn.querySelector('em'), set = sndBtn.closest('.r3-set');
+      sndBtn.classList.toggle('off', !on); sndBtn.setAttribute('aria-pressed', String(on)); if (em) em.textContent = on ? 'On' : 'Off';
+      if (set) set.classList.toggle('r3-snd-off', !on);   /* dims the Sounds list while everything is muted, so its "On" pills don't mislead */
+      if (sndHelp) sndHelp.textContent = on ? sndHelpOn : 'All sounds are off. Turn on All sounds (under More) to hear these.'; }; paintSnd();
     if (sndBtn) sndBtn.onclick = () => { try { localStorage.setItem('wx_r3_sound', soundOn() ? '0' : '1'); } catch {} paintSnd(); amb.unlock(); };
     // -- record a 10-second clip of the view to share
     const recBtn = document.getElementById('r3Rec'); let recState = null;

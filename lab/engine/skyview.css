@@ -194,6 +194,9 @@
 .r3-set-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .r3-sbtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:600 13px/1 'Outfit',system-ui,sans-serif;cursor:pointer}
 .r3-sbtn svg{width:18px;height:18px}
+.r3-sbtn em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.4px;padding:3px 7px;border-radius:999px;background:#2FB36A;color:#fff}
+.r3-sbtn[aria-pressed=false] em{background:#5A6578}
+.r3-snd-off [aria-label="Sounds"],.r3-snd-off [aria-label="Sound volume"],.r3-snd-off .r3-vol-l{opacity:.45}
 .r3-gfxw .r3-gfx{min-height:28px;border-radius:999px;border:1px solid rgba(127,212,255,.6);background:rgba(79,195,247,.2);color:#fff;cursor:pointer}
 .r3-set-help{font-size:13px!important;opacity:.85!important;line-height:1.4;margin:0 0 8px!important}
 .r3-set .r3-src{display:inline-block;margin:0;padding:6px 0;background:none;border:0;color:#9FD8FF;font:600 13px/1 'Outfit',system-ui,sans-serif;cursor:pointer}

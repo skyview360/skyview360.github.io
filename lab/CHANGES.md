@@ -70,3 +70,4 @@
 - Phones: the weather card's close, star and share buttons are finger-sized (close was 13 px wide), as are its bottom buttons and the radar loop's play/pause. Keyboard: during a World Tour, Space on a button presses that button instead of only pausing the tour.
 - Home screen: the Account window works as a proper dialog with a keyboard (focus moves into it and stays, Escape closes it and returns you to where you were); Escape closes the 'Enter a location' box; the tab title goes back to 'SkyView360 Lab' after closing SkyView; the footer says 'based on 1.3.6' (was a stale 1.2.2).
 - Weather card: sunrise and sunset read like the other times (5:59 am, 8:30 pm) instead of 05:59 / 20:30.
+- Settings: the master sound switch is now labelled "All sounds" and shows On or Off like the other switches (it only changed its icon before); while it is off the individual sounds and volume are dimmed and the note says why you can't hear them.

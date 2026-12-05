@@ -20,7 +20,7 @@
   }
   const MARKUP = `<div class="r3" id="r3Page">
   <div id="r3View"></div>
-  <div class="r3-find" id="r3Find" style="display:none"><form id="r3Form" autocomplete="off"><input id="r3Q" type="search" placeholder="Search a town or flight (QF1, VH-OQA)" enterkeyhint="go"><button type="button" class="r3-x" onclick="r3FindClose()">Done</button></form><span class="r3-sr" id="r3FindSay" role="status" aria-live="polite"></span><div id="r3List"></div></div>
+  <div class="r3-find" id="r3Find" style="display:none"><form id="r3Form" autocomplete="off"><input id="r3Q" type="search" placeholder="Search a town or flight (QF1, VH-OQA)" enterkeyhint="go" aria-label="Search a town or flight"><button type="button" class="r3-x" onclick="r3FindClose()">Done</button></form><span class="r3-sr" id="r3FindSay" role="status" aria-live="polite"></span><div id="r3List"></div></div>
   <div class="r3-top">
     <div class="r3-head"><b class="r3-brand">SkyView<span>360</span></b><small id="r3Time"></small><div class="r3-chips" id="r3Chips"></div></div>
     <span style="display:flex;gap:8px"><button class="icon-btn" id="r3LayBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
@@ -151,7 +151,8 @@
     function r3Find(){ const box = $('r3Find'), wasOpen = box.style.display !== 'none';
       if (wasOpen){ box.scrollTo({ top: 0, behavior: 'smooth' }); $('r3Q').focus(); return; }   // already open: tap the magnifier again to jump back up to the search box
       if (tour && !tour.flying){ tour.paused = true; tourBar(); } box.style.display = ''; box.scrollTop = 0; $('r3Q').value = ''; r3Res = []; r3Down = false; r3Edit = false; $('r3FindSay').textContent = '';
-      $('r3Q').placeholder = innerWidth < 440 ? 'Search a town or flight' : 'Search a town or flight (QF1, VH-OQA)'; r3Draw(); }   // phones: the short prompt fits the box
+      $('r3Q').placeholder = innerWidth < 440 ? 'Search a town or flight' : 'Search a town or flight (QF1, VH-OQA)'; r3Draw();
+      try { if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('r3Q').focus({ preventScroll: true }); } catch {} }   /* with a mouse and keyboard you can type straight away; phones don't get the keyboard thrown up over the list */   // phones: the short prompt fits the box
     // place search: Open-Meteo first; if it is down or finds nothing, OpenStreetMap search (Photon). null = neither answered
     let r3Down = false;
     async function r3Geo(q){

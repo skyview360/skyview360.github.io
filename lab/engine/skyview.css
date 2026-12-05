@@ -59,6 +59,8 @@
 .r3-find .r3-a{display:flex;gap:4px;flex:none}.r3-find .r3-a i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;color:rgba(255,255,255,.75);background:rgba(255,255,255,.06)}
 .r3-find .r3-a i svg{width:18px;height:18px}.r3-find .r3-a i.star.on{color:#FFC94D}.r3-find .r3-a i.del{color:#FF7A7A}.r3-find .r3-a i.off{opacity:.25;pointer-events:none}
 .r3-find h6{display:flex;justify-content:space-between;align-items:center}.r3-find .r3-ed{border:0;background:none;color:#8FCBFF;font:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;padding:2px 4px}
+/* finger-sized: Edit/Done (was 32 x 20 px) and the World capitals opener (was a 16 px strip); the negative margins keep the layout as it was */
+.r3-find .r3-ed{padding:12px 10px;margin:-12px -6px -12px 0;cursor:pointer}.r3-find .r3-wh{min-height:44px;margin-bottom:0}
 .r3-find .r3-empty{font-size:13px;opacity:.6;margin:4px 8px 8px}.r3-find .r3-row:active{background:rgba(255,255,255,.1)}
 @media (min-width:700px){ .r3-find{left:auto;width:440px;right:16px;max-height:min(70dvh,640px)} .r3-find .r3-row:hover{background:rgba(255,255,255,.07)} }
 .r3-find .r3-row b{font-size:15px;font-weight:600}.r3-find .r3-row small{display:block;font-size:12px;opacity:.6}

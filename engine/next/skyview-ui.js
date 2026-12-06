@@ -18,12 +18,12 @@
   function rvMaps(){ if (!rvMapsP || Date.now() - rvMapsAt > 120e3){ rvMapsAt = Date.now(); rvMapsP = fetch('https://api.rainviewer.com/public/weather-maps.json').then(r => { if (!r.ok) throw 0; return r.json(); }); rvMapsP.catch(() => { rvMapsP = null; }); } return rvMapsP; }
   function loadEngine(){
     if (window.Rain3D) return Promise.resolve();
-    if (!engineP){ engineP = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = BASE + 'skyview-engine.js' + (VERSION === 'next' ? '?t=' + Math.floor(Date.now() / 6e4) : ''); s.onload = ok; s.onerror = e => { engineP = null; bad(e); }; document.head.appendChild(s); }); }
+    if (!engineP){ engineP = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = BASE + 'skyview-engine.js' + (!/^\d/.test(VERSION) ? '?t=' + Math.floor(Date.now() / 6e4) : ''); s.onload = ok; s.onerror = e => { engineP = null; bad(e); }; document.head.appendChild(s); }); }
     return engineP;
   }
   const MARKUP = `<div class="r3" id="r3Page">
   <div id="r3View"></div>
-  <div class="r3-find" id="r3Find" style="display:none"><form id="r3Form" autocomplete="off"><input id="r3Q" type="search" placeholder="Search a town or flight (QF1, VH-OQA)" enterkeyhint="go"><button type="button" class="r3-x" onclick="r3FindClose()">Done</button></form><div id="r3List"></div></div>
+  <div class="r3-find" id="r3Find" style="display:none"><form id="r3Form" autocomplete="off"><input id="r3Q" type="search" placeholder="Search a town or flight (QF1, VH-OQA)" enterkeyhint="go" aria-label="Search a town or flight"><button type="button" class="r3-x" onclick="r3FindClose()">Done</button></form><span class="r3-sr" id="r3FindSay" role="status" aria-live="polite"></span><div id="r3List"></div></div>
   <div class="r3-top">
     <div class="r3-head"><b class="r3-brand">SkyView<span>360</span></b><small id="r3Time"></small><div class="r3-chips" id="r3Chips"></div></div>
     <span style="display:flex;gap:8px"><button class="icon-btn" id="r3LayBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" onclick="r3Find()" aria-label="Find a place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
@@ -56,8 +56,8 @@
     <h6>Sounds</h6>
     <div class="r3-togs" role="group" aria-label="Sounds"><button class="r3-tog" data-snd="wind" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></svg><span>Wind</span><em></em></button><button class="r3-tog" data-snd="rain" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.3-8A5.5 5.5 0 0 1 17 7.5a3.5 3.5 0 0 1 0 7.5z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg><span>Rain</span><em></em></button><button class="r3-tog" data-snd="nature" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c3-1 5-4 8-4s4 2 6 2l2-2M12 10l-1-3M18 12l1 4"/></svg><span>Birds &amp; crickets</span><em></em></button><button class="r3-tog" data-snd="thunder" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span>Thunder</span><em></em></button><button class="r3-tog" data-snd="planes" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg><span>Planes</span><em></em></button><button class="r3-tog" data-snd="travel" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h13M12 7l5 5-5 5"/><circle cx="20" cy="12" r="1.5"/></svg><span>Flying &amp; space</span><em></em></button></div>
     <div class="r3-rot"><span class="r3-vol-l">Volume</span><div class="r3-spd" role="group" aria-label="Sound volume"><button data-vol="0.45">Quiet</button><button data-vol="1">Normal</button><button data-vol="1.8">Loud</button></div></div>
-    <p class="r3-set-help">Sound in More turns all of them off at once. Wind and rain follow this place's current weather.</p>
-    <h6>More</h6><div class="r3-set-row"><button class="r3-sbtn r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Record a clip</span></button><button class="r3-sbtn r3-snd" id="r3Snd" aria-label="Sound: wind, rain, birds, thunder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg><span>Sound</span></button><label class="r3-sbtn r3-gfxw"><span>Graphics</span><button class="r3-gfx" id="r3Gfx" aria-label="Graphics quality"></button></label></div>
+    <p class="r3-set-help" id="r3SndHelp">All sounds (under More) turns all of them off at once. Wind and rain follow this place's current weather.</p>
+    <h6>More</h6><div class="r3-set-row"><button class="r3-sbtn r3-rec" id="r3Rec" aria-label="Record a clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Record a clip</span></button><button class="r3-sbtn r3-snd" id="r3Snd" aria-pressed="true" title="All sounds: wind, rain, birds, thunder, planes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg><span>All sounds</span><em></em></button><label class="r3-sbtn r3-gfxw"><span>Graphics</span><button class="r3-gfx" id="r3Gfx" aria-label="Graphics quality"></button></label></div>
     <h6>How to use</h6><p class="r3-set-help">Drag to spin · tap a town to fly there · tap a storm to track it · tap the compass to face your way · press and hold the map to pin a spot (right-click on a computer), then tap a gold pin to go back there. With a keyboard: Tab to the view, then arrow keys turn and zoom, Enter shows the weather for the town in the middle, and P pins the spot in the middle. Lightning is drawn from heavy radar rain, not detected strikes.</p>
     <button class="r3-src" onclick="const c=document.getElementById('r3Credit');c.hidden=!c.hidden;this.textContent=c.hidden?'Sources ›':'Hide sources'">Sources ›</button>
     <p id="r3Credit" hidden></p>
@@ -132,7 +132,7 @@
     function r3Draw0(){
       const q = $('r3Q').value.trim();
       if (q.length >= 2){ const fl = r3Fl.length ? '<h6>Flights</h6>' + r3Fl.map((a, i) => `<div class="r3-row" data-fl="${i}"><span class="r3-n">✈️ ${esc(a[1] || a[8] || a[0].toUpperCase())}<small>${esc([a[8], a[7], a[9] ? 'on the ground' : a[4] != null ? Math.round(a[4] / 100) * 100 + ' ft' : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('') : '';
-        $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : '') + fl + (r3Res.length ? (fl ? '<h6>Places</h6>' : '') + r3Rows(r3Res, 'r') : fl ? '' : '<h6>No places found</h6>'); return; }
+        $('r3List').innerHTML = (tourBuild ? tourBuilderHTML() : '') + fl + (r3Res.length ? (fl ? '<h6>Places</h6>' : '') + r3Rows(r3Res, 'r') : r3Down ? '<p class="r3-empty">Search isn’t answering right now. Check your connection and try again in a moment.</p>' : fl ? '' : '<h6>No places found</h6>'); return; }
       const edit = `<button class="r3-ed" data-edit>${r3Edit ? 'Done' : 'Edit'}</button>`;
       $('r3List').innerHTML = (tourBuild ? '' : navigator.geolocation ? `<button class="r3-tourbtn r3-here" data-here><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>My location</b><small>SkyView over where you are (only used to centre the view)</small></span></button>` : '') + (tourBuild ? tourBuilderHTML() : `<button class="r3-tourbtn" data-tour>${PLANE}<span><b>World Tour</b><small>Pick up to ${TOUR_MAX} places and SkyView flies between them</small></span></button>`) + `<h6>Favourites ${H.favs().length > 1 && !r3Edit ? `<span class="r3-fsort" role="group" aria-label="Sort favourites"><button data-fsort="recent" aria-pressed="${favSort() === 'recent'}" class="${favSort() === 'recent' ? 'on' : ''}">Recent</button><button data-fsort="az" aria-pressed="${favSort() === 'az'}" class="${favSort() === 'az' ? 'on' : ''}">A–Z</button></span>` : ''}${H.favs().length || r3Recent.length ? edit : ''}</h6>${(() => { const all = favView(), pl = all.filter(q => !isPinFav(q)), pn = all.filter(isPinFav);
           return (pl.length ? r3Rows(pl, 'f') : '<p class="r3-empty">Tap ☆ next to a place to add it here</p>') + (`<h6>Pinned locations</h6>` + (pn.length ? r3Rows(pn, 'f') : '<p class="r3-empty">Press and hold the map to pin any spot (right-click on a computer), then tap ☆ to keep it</p>')); })()}
@@ -153,7 +153,21 @@
     const r3Pick = k => ({ f: H.favs(), c: r3Recent, r: r3Res, w: WORLD_CAPS }[k[0]] || [])[+k.slice(1)];
     function r3Find(){ const box = $('r3Find'), wasOpen = box.style.display !== 'none';
       if (wasOpen){ box.scrollTo({ top: 0, behavior: 'smooth' }); $('r3Q').focus(); return; }   // already open: tap the magnifier again to jump back up to the search box
-      if (tour && !tour.flying){ tour.paused = true; tourBar(); } box.style.display = ''; box.scrollTop = 0; $('r3Q').value = ''; r3Res = []; r3Edit = false; r3Draw(); }
+      if (tour && !tour.flying){ tour.paused = true; tourBar(); } box.style.display = ''; box.scrollTop = 0; $('r3Q').value = ''; r3Res = []; r3Down = false; r3Edit = false; $('r3FindSay').textContent = '';
+      $('r3Q').placeholder = innerWidth < 440 ? 'Search a town or flight' : 'Search a town or flight (QF1, VH-OQA)'; r3Draw();
+      try { if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('r3Q').focus({ preventScroll: true }); } catch {} }   /* with a mouse and keyboard you can type straight away; phones don't get the keyboard thrown up over the list */   // phones: the short prompt fits the box
+    // place search: Open-Meteo first; if it is down or finds nothing, OpenStreetMap search (Photon). null = neither answered
+    let r3Down = false;
+    async function r3Geo(q){
+      const get = async u => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 7000); try { const r = await fetch(u, { signal: ac.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); } };
+      let a = null;
+      try { const j = await get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=7&language=en&format=json`);
+        a = (j.results || []).map(x => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })); if (a.length) return a; } catch {}
+      try { const j = await get(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=7&lang=en`), seen = new Set();
+        return (j.features || []).map(f => { const pr = f.properties || {}, g = (f.geometry && f.geometry.coordinates) || []; return { name: pr.name, sub: [pr.city !== pr.name && pr.city, pr.state, pr.country].filter(Boolean).join(', '), lat: +g[1], lon: +g[0] }; })
+          .filter(x => x.name && isFinite(x.lat) && isFinite(x.lon) && !seen.has(x.name + '|' + x.sub) && seen.add(x.name + '|' + x.sub)); } catch {}
+      return a;
+    }
     function r3FindClose(){ $('r3Find').style.display = 'none'; $('r3Q').blur(); }
     // coordinates typed in: "29.9792, 31.1342", "29.9792° N latitude, 31.1342° E longitude", "-37.81 144.96", 29°58'45"N 31°8'3"E
     function parseLatLon(q){
@@ -166,18 +180,17 @@
     }
     const llTxt = (la, lo) => `${Math.abs(la).toFixed(4)}° ${la < 0 ? 'S' : 'N'}, ${Math.abs(lo).toFixed(4)}° ${lo < 0 ? 'W' : 'E'}`;
     $('r3Q').oninput = () => { clearTimeout(r3T); r3T = setTimeout(async () => {
-      const q = $('r3Q').value.trim(); if (q.length < 2){ r3Res = []; r3Fl = []; return r3Draw(); }
+      const q = $('r3Q').value.trim(); if (q.length < 2){ r3Res = []; r3Fl = []; r3Down = false; $('r3FindSay').textContent = ''; return r3Draw(); }
       const ll = parseLatLon(q);
-      if (ll){ r3Fl = []; const tx = llTxt(ll.lat, ll.lon); r3Res = [{ name: tx, sub: 'Coordinates', lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw();
+      if (ll){ r3Fl = []; r3Down = false; $('r3FindSay').textContent = '1 result found'; const tx = llTxt(ll.lat, ll.lon); r3Res = [{ name: tx, sub: 'Coordinates', lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw();
         try { const nm = H.placeName ? await H.placeName(ll.lat, ll.lon) : null; if (nm && nm.name && $('r3Q').value.trim() === q){ r3Res = [{ name: nm.name, sub: tx + (nm.sub ? ' · ' + nm.sub : ''), lat: ll.lat, lon: ll.lon, pin: true }]; r3Draw(); } } catch {}
         return; }
       // looks like a flight number (QF435, JQ773, VOZ091), a registration (VH-VXH) or a transponder code: look for the plane too
       const flightish = /^[A-Za-z0-9]{2,3}\s?\d{1,4}[A-Za-z]?$|^[A-Za-z]{1,2}-[A-Za-z0-9]{2,5}$|^[0-9a-fA-F]{6}$/.test(q);
       const fl = flightish ? fetch(`${SB}/functions/v1/weather-flights?find=${encodeURIComponent(q)}`).then(r => r.json()).then(j => j.ac || []).catch(() => []) : Promise.resolve([]);
-      try { const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=7&language=en&format=json`)).json();
-        r3Res = (j.results || []).map(x => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })); } catch { r3Res = []; }
-      r3Fl = flightish ? await fl : []; if ($('r3Q').value.trim() !== q) return;
-      r3Draw(); }, 300); };
+      const res = await r3Geo(q), fls = flightish ? await fl : []; if ($('r3Q').value.trim() !== q) return;   // an answer to an older search is dropped whole
+      r3Down = res == null; r3Res = res || []; r3Fl = fls;
+      r3Draw(); const n = r3Res.length + r3Fl.length; $('r3FindSay').textContent = n ? `${n} result${n > 1 ? 's' : ''} found` : r3Down ? 'Search isn’t answering right now' : 'No places found'; }, 300); };
     $('r3Form').onsubmit = e => { e.preventDefault(); if (r3Fl[0]) r3GoPlane(r3Fl[0]); else if (r3Res[0]) r3Go(r3Res[0]); };
     $('r3List').onclick = e => {
       { const fr = e.target.closest('[data-fl]'); if (fr){ e.stopPropagation(); return r3GoPlane(r3Fl[+fr.dataset.fl]); } }
@@ -300,7 +313,7 @@
       if (t.left <= 0) tourGo(t.i + 1); }, 250); }
     // take over at any time: dragging, zooming or tapping the view pauses the tour (Resume picks up where it left off)
     ['pointerdown', 'wheel'].forEach(ev => $('r3View').addEventListener(ev, () => { if (tour && !tour.paused && !tour.flying){ tour.paused = true; tourBar(); } }, { passive: true }));
-    addEventListener('keydown', e => { if (tour && e.key === ' ' && $('r3Page').classList.contains('open') && !e.target.closest('input')){ e.preventDefault(); tour.paused = !tour.paused; tourBar(); } });
+    addEventListener('keydown', e => { if (tour && e.key === ' ' && $('r3Page').classList.contains('open') && !e.target.closest('input,button,a,select,textarea,[role=button],[role=slider]')){ e.preventDefault(); tour.paused = !tour.paused; tourBar(); } });   // Space on a button presses that button (it used to be swallowed during a tour)
     window.r3Ride = 'orbit';   // the plane / balloon / spaceship ride-alongs were removed (Dec 2026); SkyView orbits
     // live flights on or off (remembered)
     window.r3Planes = store.get('wx_planes', false);   // off until you turn them on

@@ -1363,7 +1363,7 @@
         if (a.dataset.a === 'wx' && window.r3OpenWeather) window.r3OpenWeather({ name: l.name, lat: l.lat, lon: l.lon }); };
     }
     // tap the town you're orbiting again: a card with what the weather is doing there right now
-    const WMO = c => c === 0 ? ['☀️', 'Clear'] : c <= 2 ? ['🌤️', 'Partly cloudy'] : c === 3 ? ['☁️', 'Overcast'] : c <= 48 ? ['🌫️', 'Fog'] : c <= 57 ? ['🌦️', 'Drizzle'] : c <= 67 ? ['🌧️', 'Rain'] : c <= 77 ? ['🌨️', 'Snow'] : c <= 82 ? ['🌧️', 'Showers'] : c <= 86 ? ['🌨️', 'Snow showers'] : ['⛈️', 'Thunderstorm'];
+    const WMO = (c, night) => c === 0 ? [night ? '🌙' : '☀️', 'Clear'] : c <= 2 ? (night ? [c === 1 ? '🌙' : '☁️', c === 1 ? 'Mostly clear' : 'Partly cloudy'] : ['🌤️', 'Partly cloudy']) : c === 3 ? ['☁️', 'Overcast'] : c <= 48 ? ['🌫️', 'Fog'] : c <= 57 ? [night ? '🌧️' : '🌦️', 'Drizzle'] : c <= 67 ? ['🌧️', 'Rain'] : c <= 77 ? ['🌨️', 'Snow'] : c <= 82 ? ['🌧️', 'Showers'] : c <= 86 ? ['🌨️', 'Snow showers'] : ['⛈️', 'Thunderstorm'];
     const compass16 = d => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(d / 22.5) % 16];
     const isFocus = l => l && Math.hypot(l.x - fc.x, l.z - fc.z) < .3;
     function hideInfo(){ const c = document.getElementById('r3Info'); if (c) c.hidden = true; if (pinMk && !(c && c._l && c._l.pin && !c.hidden)) pinMk.visible = false; }
@@ -1383,14 +1383,14 @@
       if (!l.wx || Date.now() - l.wx.at > 10 * 60e3){
         c.innerHTML = mkHead() + '<div class="r3-info-load">Getting the weather…</div>';
         try {
-          const r = await omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${l.lat.toFixed(3)}&longitude=${l.lon.toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,precipitation,cloud_cover,uv_index,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset&timezone=auto&forecast_days=2`);
+          const r = await omFetch(`https://api.open-meteo.com/v1/forecast?latitude=${l.lat.toFixed(3)}&longitude=${l.lon.toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,precipitation,cloud_cover,uv_index,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset&timezone=auto&forecast_days=2`);
           if (!r.ok) throw 0; l.wx = { at: Date.now(), j: await r.json() };
         } catch { if (c._l === l) c.innerHTML = mkHead() + '<div class="r3-info-load">Couldn’t get the weather here. Try again soon.</div>'; return; }
       }
       if (c._l !== l || c.hidden) return;
-      const j = l.wx.j, cu = j.current, d = j.daily, [ic, tx] = WMO(cu.weather_code), hm = s => s ? s.slice(11, 16) : '–';
+      const j = l.wx.j, cu = j.current, d = j.daily, [ic, tx] = WMO(cu.weather_code, cu.is_day === 0), hm = s => { if (!s) return '–'; const h = +s.slice(11, 13); return `${h % 12 || 12}:${s.slice(14, 16)} ${h < 12 ? 'am' : 'pm'}`; };   // 5:59 am, like every other time on the card
       const i0 = Math.max(0, j.hourly.time.findIndex(t => t >= cu.time.slice(0, 13)));
-      const hrs = j.hourly.time.slice(i0 + 1, i0 + 7).map((t, k) => { const i = i0 + 1 + k; return `<div><small>${+t.slice(11, 13) % 12 || 12}${+t.slice(11, 13) < 12 ? 'am' : 'pm'}</small><span>${WMO(j.hourly.weather_code[i])[0]}</span><b>${Math.round(j.hourly.temperature_2m[i])}°</b><em>${j.hourly.precipitation_probability[i] ?? 0}%</em></div>`; }).join('');
+      const hrs = j.hourly.time.slice(i0 + 1, i0 + 7).map((t, k) => { const i = i0 + 1 + k; return `<div><small>${+t.slice(11, 13) % 12 || 12}${+t.slice(11, 13) < 12 ? 'am' : 'pm'}</small><span>${WMO(j.hourly.weather_code[i], !!j.hourly.is_day && j.hourly.is_day[i] === 0)[0]}</span><b>${Math.round(j.hourly.temperature_2m[i])}°</b><em>${j.hourly.precipitation_probability[i] ?? 0}%</em></div>`; }).join('');
       c.innerHTML = mkHead() + `<div class="r3-info-now"><span class="ic">${ic}</span><span class="r3t">${Math.round(cu.temperature_2m)}°</span><span class="tx"><b>${tx}</b>Feels like ${Math.round(cu.apparent_temperature)}° · <em>${Math.round(d.temperature_2m_max[0])}°</em> / <i>${Math.round(d.temperature_2m_min[0])}°</i></span></div>
         <div class="r3-info-grid">
           <div><small>Wind</small><b>${Math.round(cu.wind_speed_10m)} km/h ${compass16(cu.wind_direction_10m)}</b><span>gusts ${Math.round(cu.wind_gusts_10m)}</span></div>
@@ -1987,7 +1987,12 @@
       gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(v, t0 + .08); gn.gain.setValueAtTime(v * .7, t0 + .5); gn.gain.exponentialRampToValueAtTime(.001, t0 + 3.6);
       src.connect(lp).connect(gn).connect(amb.out); src.start(t0, Math.random() * .3, 3.8);
     }
-    const sndBtn = document.getElementById('r3Snd'); const paintSnd = () => { if (sndBtn) sndBtn.classList.toggle('off', !soundOn()); }; paintSnd();
+    const sndBtn = document.getElementById('r3Snd'); const sndHelp = document.getElementById('r3SndHelp'); if (sndHelp && !sndHelp.dataset.on) sndHelp.dataset.on = sndHelp.textContent;   /* remembered on the element: this runs again for every new map */
+    const sndHelpOn = sndHelp ? sndHelp.dataset.on : '';
+    const paintSnd = () => { if (!sndBtn) return; const on = soundOn(), em = sndBtn.querySelector('em'), set = sndBtn.closest('.r3-set');
+      sndBtn.classList.toggle('off', !on); sndBtn.setAttribute('aria-pressed', String(on)); if (em) em.textContent = on ? 'On' : 'Off';
+      if (set) set.classList.toggle('r3-snd-off', !on);   /* dims the Sounds list while everything is muted, so its "On" pills don't mislead */
+      if (sndHelp) sndHelp.textContent = on ? sndHelpOn : 'All sounds are off. Turn on All sounds (under More) to hear these.'; }; paintSnd();
     if (sndBtn) sndBtn.onclick = () => { try { localStorage.setItem('wx_r3_sound', soundOn() ? '0' : '1'); } catch {} paintSnd(); amb.unlock(); };
     // -- record a 10-second clip of the view to share
     const recBtn = document.getElementById('r3Rec'); let recState = null;

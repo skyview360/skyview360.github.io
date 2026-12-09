@@ -35,7 +35,7 @@
     let r = null; if (!(/api\.open-meteo\.com/.test(url) && omBlocked())){ try { r = await fetch(url, opts); } catch {} }
     if (r && r.ok) return r;
     if (r && r.status === 429){ try { localStorage.setItem('sv_om_block', String(Date.now() + 3600e3)); } catch {} }
-    try { const b = await fetch('https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/weather-forecast?q=' + encodeURIComponent(url.split('?')[1] || ''), opts); if (b.ok) return b; } catch {}
+    try { const b = await fetch('https://ykhrfyodjlccxytkjfvm.supabase.co/functions/v1/weather-forecast?q=' + encodeURIComponent(url.split('?')[1] || ''), opts); if (b.ok) return b; } catch {}
     if (r) return r; throw new Error('forecast unavailable');
   }
   async function omJSON(url, ttl){   // omFetch + a small cache in localStorage (keys "svc:…", oldest dropped first)
@@ -967,7 +967,7 @@
     async function getPlanes(){
       if (planesBusy || window.r3Planes === false || document.hidden) return; planesBusy = true;
       try { const [[s0, w0], [n0, e0]] = bom.bounds, nm = Math.min(250, Math.round(bom.km * 1.45 / 1.852));
-        const r = await fetch(`https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/weather-flights?lat=${((s0 + n0) / 2).toFixed(3)}&lon=${((w0 + e0) / 2).toFixed(3)}&nm=${nm}`); if (!r.ok) throw 0;
+        const r = await fetch(`https://ykhrfyodjlccxytkjfvm.supabase.co/functions/v1/weather-flights?lat=${((s0 + n0) / 2).toFixed(3)}&lon=${((w0 + e0) / 2).toFixed(3)}&nm=${nm}`); if (!r.ok) throw 0;
         const j = await r.json(); if (!st) return; planesSrc = j.src || ''; const now = performance.now(), seen = new Set();
         for (const [hex, cs, lat, lon, alt, gs, trk, type, reg, gnd] of j.ac || []){
           if (gnd || alt == null || alt < 300) continue; const [x, z] = toXZ(lat, lon); if (Math.abs(x) > G * 1.45 || Math.abs(z) > G * 1.45) continue;
@@ -1015,7 +1015,7 @@
     }
     async function planeRoute(o){
       if (o.route !== undefined || o.routeLoading || !o.cs) return; o.routeLoading = true;
-      try { const r = await fetch(`https://nkkhbtrrytctpfwjenrz.supabase.co/functions/v1/weather-flights?route=${encodeURIComponent(o.cs)}&lat=${(o.lat || 0).toFixed(3)}&lon=${(o.lon || 0).toFixed(3)}`); const j = await r.json(); o.route = j.route || null; } catch { o.route = null; } o.routeLoading = false;
+      try { const r = await fetch(`https://ykhrfyodjlccxytkjfvm.supabase.co/functions/v1/weather-flights?route=${encodeURIComponent(o.cs)}&lat=${(o.lat || 0).toFixed(3)}&lon=${(o.lon || 0).toFixed(3)}`); const j = await r.json(); o.route = j.route || null; } catch { o.route = null; } o.routeLoading = false;
       if (selP === o){ selDraw(); planeCard(o, true); }
     }
     function hideTempLabel(){ if (!followName) return; const l = labels.find(q => q.name === followName && !q.home0); if (l){ l.sp.visible = false; l.gone = true; } }

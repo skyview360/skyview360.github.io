@@ -102,7 +102,7 @@
 const APP_VERSION = '1.3.6';
 const CHANNEL = /\/preview\//.test(location.pathname) ? 'next' : 'stable';
 const ENGINE = new URL('/engine/', location.origin).href;
-const SB_URL = 'https://nkkhbtrrytctpfwjenrz.supabase.co';
+const SB_URL = 'https://ykhrfyodjlccxytkjfvm.supabase.co';
 const DEFAULT_PLACE = { name: 'Melbourne', sub: 'Victoria, Australia', lat: -37.81, lon: 144.96 };
 const NS = CHANNEL === 'next' ? 'svp.' : 'sv.';   // the preview keeps its own settings
 const store = {
@@ -179,7 +179,7 @@ if (navigator.geolocation) $('hereBtn').onclick = locate; else $('hereBtn').hidd
 
 /* ---------- account: the Weather app's login (Supabase), so favourites and recent searches are the same in both apps.
    Only SkyView's own keys are touched in the shared profile (weather_profiles.data); everything else the Weather app keeps is left as it is. ---------- */
-const SB_KEY = 'sb_publishable_1bZLkfdxFTM4w3SWqPklDw_l3leLxxl';   // public key (row-level security protects each account's data)
+const SB_KEY = 'sb_publishable_bhXtIIz0IBX7HoqDyrYS4w_WYC6aIj3';   // public key (row-level security protects each account's data)
 const WX_ACCOUNT = 'https://benwintle73.github.io/throttle/weather/';
 let sb = null, user = null, acctErr = '', acctMsg = '', acctMode = 'in', acctBusy = false, syncT = 0;
 const sameP = (a, b) => a && b && Math.abs(a.lat - b.lat) < .01 && Math.abs(a.lon - b.lon) < .01;
